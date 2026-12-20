@@ -1,5 +1,7 @@
 package cloudy.autume.addition.tracker;
 
+import cloudy.autume.addition.weather.IslandWeatherParser;
+import cloudy.autume.addition.weather.WeatherSnapshot;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.Objective;
@@ -15,6 +17,7 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 final class SidebarScoreboardReaderTest {
     @Test
@@ -31,6 +34,70 @@ final class SidebarScoreboardReaderTest {
 
         assertEquals(List.of("SKYBLOCK", "12:34 " + glyph),
                 SidebarScoreboardReader.read(scoreboard, "local"));
+    }
+
+    @Test
+    void recoversAllWeatherClocksSplitAroundScoreHoldersWithoutChangingTheOtherReaders() {
+        String clock = "7:30pm \uE094";
+        for (String key : List.of("⚽", "🍫", "internal0")) {
+            for (int split = 0; split <= clock.length(); split++) {
+                Scoreboard board = new Scoreboard();
+                Objective sidebar = objective(board, "sidebar", "SKYBLOCK");
+                board.setDisplayObjective(DisplaySlot.SIDEBAR, sidebar);
+                String prefix = clock.substring(0, split);
+                String suffix = clock.substring(split);
+                teamScore(board, sidebar, key, 1, prefix, suffix);
+                assertEquals(List.of(clock), SidebarScoreboardReader.weatherRows(board, "local"));
+                assertEquals(List.of("SKYBLOCK", prefix + key + suffix), SidebarScoreboardReader.read(board, "local"));
+                assertEquals(List.of("SKYBLOCK", clock), SidebarScoreboardReader.questRows(board, "local"));
+            }
+        }
+    }
+
+    @Test
+    void preservesRealIconsAndExplicitDisplaysAndRejectsUnknownOrConflictingHolders() {
+        Scoreboard board = new Scoreboard();
+        Objective sidebar = objective(board, "sidebar", "\uE094");
+        board.setDisplayObjective(DisplaySlot.SIDEBAR, sidebar);
+        teamScore(board, sidebar, "\uE094", 4, "7:30pm ", "");
+        teamScore(board, sidebar, "id", 3, "7:30pm ", "").display(Component.literal("\uE094"));
+        teamScore(board, sidebar, "id2", 2, "7:30pm ", "\uE094").display(Component.literal("Guild"));
+        teamScore(board, sidebar, "⚽", 1, "§b\uE094", "§r");
+        assertEquals(List.of("7:30pm \uE094", "7:30pm \uE094", "7:30pm Guild\uE094", "\uE094"),
+                SidebarScoreboardReader.weatherRows(board, "local"));
+
+        for (String key : List.of("\uE091", "\uE7FF")) {
+            Scoreboard other = new Scoreboard();
+            Objective obj = objective(other, "other", "\uE094");
+            other.setDisplayObjective(DisplaySlot.SIDEBAR, obj);
+            teamScore(other, obj, key, 1, "7:30pm ", "\uE094");
+            var rows = SidebarScoreboardReader.weatherRows(other, "local");
+            assertEquals(List.of("7:30pm " + key + "\uE094"), rows);
+            assertFalse(IslandWeatherParser.parse(IslandArea.DWARVEN_MINES,
+                    WeatherSnapshot.EvidenceSource.SCOREBOARD, rows).recognized());
+        }
+    }
+
+    @Test
+    void pairsAReconstructedClockWithTheSameVisibleSidebarLocation() {
+        Scoreboard board = new Scoreboard();
+        Objective sidebar = objective(board, "sidebar", "SKYBLOCK");
+        board.setDisplayObjective(DisplaySlot.SIDEBAR, sidebar);
+        teamScore(board, sidebar, "internal0", 3, "7:30p", "m \uE094");
+        teamScore(board, sidebar, "internal1", 2, "\uE067 Dwarven Mi", "nes");
+        score(board, sidebar, "Travel to Crystal Hollows", 1);
+        var rows = SidebarScoreboardReader.weatherRows(board, "local");
+        assertEquals("\uE067 Dwarven Mines", SidebarScoreboardReader.read(board, "local").get(2));
+        HypixelSessionTracker.markLocation("test", "SKYBLOCK", "", "", "");
+        try {
+            IslandArea area = LocationTracker.weatherIsland(rows);
+            assertEquals(IslandArea.DWARVEN_MINES, area);
+            assertEquals("dwarven_mines.breeze", IslandWeatherParser.parse(area,
+                    WeatherSnapshot.EvidenceSource.SCOREBOARD, rows).snapshot().weather().id());
+            assertEquals(IslandArea.NONE, LocationTracker.weatherIsland(List.of("Travel to Crystal Hollows")));
+        } finally {
+            HypixelSessionTracker.reset();
+        }
     }
 
     @Test

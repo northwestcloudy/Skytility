@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.14-alpha18] - 2026-12-20
+
+- Fixed **Island Weather HUD** missing brief weather icons, clocks and locations split across the sidebar, and weather in subareas such as Garden plots.
+
 ## [0.3.14-alpha17] - 2026-12-20
 
 - Fixed **Terminal Middle Click** picking up items when the F7/M7 floor name was split across the sidebar. The Name terminal now supports both five and six rows.

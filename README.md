@@ -115,7 +115,7 @@ Foraging and Hunting are separate top-level settings categories, while Safari is
 
 ### Events
 
-- **Island Weather HUD** — reads the received scoreboard weather symbol together with the current island. It supports all 11 weather islands, keeps the panel through brief icon blinking, and expires missing scoreboard evidence after 15 seconds. Island/world changes clear it immediately; unknown symbols and Glacite Mineshafts never receive guessed weather. A symbol does not supply a remaining-time countdown.
+- **Island Weather HUD** shows the current weather and optional bonuses on 11 islands. **0.3.14-alpha18+26.3** recognizes split sidebar clocks and location names and checks for short-lived icons every five ticks. A brief blink keeps the panel visible for up to 15 seconds. Switching islands or worlds clears it. Only an explicit time value supplies a countdown. Glacite Mineshafts are excluded.
 
 ### Combat
 

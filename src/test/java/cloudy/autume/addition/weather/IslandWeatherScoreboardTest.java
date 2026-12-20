@@ -176,6 +176,17 @@ final class IslandWeatherScoreboardTest {
     }
 
     @Test
+    void decorativeClockSymbolsAndFormattingNeverSupplyWeatherByThemselves() {
+        for (String clock : List.of("7:30\u202fpm\u2009☽\uFE0F", "7:3\u200B0pm ⚡", "7:30pm ☔\uFE0E")) {
+            assertFalse(scoreboard(IslandArea.DWARVEN_MINES, clock).recognized());
+            assertTrue(scoreboard(IslandArea.DWARVEN_MINES, clock + "\u202f" + BREEZE).active());
+            assertFalse(scoreboard(IslandArea.DWARVEN_MINES, clock + BREEZE + "\uE7FF").recognized());
+        }
+        assertFalse(IslandWeatherParser.isSplitWeatherRow(BREEZE, "Guild: "));
+        assertFalse(IslandWeatherParser.isSplitWeatherRow("Party 7:30pm " + BREEZE, "⚽"));
+    }
+
+    @Test
     void unknownPrivateUseGlyphDoesNotInventWeather() {
         assertFalse(scoreboard(IslandArea.DWARVEN_MINES, "7:30pm \uE7FF").recognized());
     }

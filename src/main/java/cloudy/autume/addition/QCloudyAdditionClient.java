@@ -162,14 +162,18 @@ public final class QCloudyAdditionClient implements ClientModInitializer {
                 IslandWeatherTracker.onIslandChanged(LocationTracker.area());
                 IslandWeatherTracker.observe(LocationTracker.area(), WeatherSnapshot.EvidenceSource.TAB,
                         TabListTracker.lines());
-                IslandWeatherTracker.observe(LocationTracker.area(), WeatherSnapshot.EvidenceSource.SCOREBOARD,
-                        LocationTracker.scoreboardLines());
-                IslandWeatherMenuObserver.observe(client, LocationTracker.area());
                 HuntingTracker.updateReceivedText(TabListTracker.lines(), LocationTracker.scoreboardLines());
                 HotmSlotTracker.update(client);
                 PetSkinTracker.update(client);
                 ShardWarehouseManager.update(client);
                 CenturyCakeManager.tick(client);
+            }
+            // Catch brief weather symbols between the one-second Tab and menu updates.
+            if (ticks % 5 == 0 && LocationTracker.isSkyBlock()) {
+                var rows = LocationTracker.liveWeatherRows(client);
+                var island = LocationTracker.weatherIsland(rows);
+                IslandWeatherTracker.observe(island, WeatherSnapshot.EvidenceSource.SCOREBOARD, rows);
+                if (ticks % 20 == 0) IslandWeatherMenuObserver.observe(client, island);
             }
             HuntingTracker.tick(client);
             WolfSlayerClient.tick(client);

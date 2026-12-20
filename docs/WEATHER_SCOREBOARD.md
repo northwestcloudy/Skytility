@@ -1,6 +1,6 @@
 # Weather scoreboard evidence
 
-Verified on 2026-11-03. The Weather HUD accepts the weather symbol received in the local SkyBlock sidebar and resolves it only within the currently identified island. It does not require an English weather name in that sidebar.
+Font checked on 2026-11-03 and again on 2026-12-20. The Weather HUD accepts the weather symbol received in the local SkyBlock sidebar and resolves it only within the currently identified island. It does not require an English weather name in that sidebar.
 
 ## Official font evidence
 
@@ -23,6 +23,8 @@ U+E09F U+E100 U+E101 U+0000 U+0000
 ```
 
 This directly verifies the 18 weather code points and their bitmap positions. The resource pack does not contain an English weather-name table or establish which island currently emits each symbol. The official bitmap is inspected for provenance only; QCA does not bundle it or download it at runtime.
+
+The local 2026-12-08 SkyBlock pack (SHA-1 `0d096b1ad9ca9700a7cf7c90ec43f55b9617d517`) contains the same grid and matching weather bitmap SHA-256. This check only establishes the local font mapping.
 
 ## Island and name association
 
@@ -52,7 +54,15 @@ Glyph recognition is limited to the `SCOREBOARD` evidence source. Only listed we
 
 The tracker keeps accepted scoreboard evidence for at most 15 seconds without a refresh. This short freshness bound bridges the server's alternating clock/weather display; it is not a weather duration or a prediction. Once evidence expires, the HUD hides the unconfirmed weather. Island/world changes clear the previous island's state immediately. An explicit recognized weather-clear message also clears state. A weather glyph alone supplies no remaining-time value, and the HUD does not manufacture a countdown from it or from a published weather schedule.
 
+## Split sidebar rows in 0.3.14-alpha18+26.3
+
+Every five client ticks QCA pairs the current visible location with the weather icon. A synthetic score holder between the team prefix and suffix can interrupt a clock, for example `7:30p` + `internal0` + `m U+E094`. The weather reader checks the joined text for a complete clock with a catalog icon. An isolated icon can also be recovered around a symbol separator. It keeps explicit displays and private-use holder characters so that an actual weather icon, a conflicting icon or an unknown custom-font character cannot be silently removed. Other scoreboard consumers keep their own clock and quest text.
+
+The location reader can reassemble a split location when the full row was unrecognized. It also uses received island modes for subareas such as Garden plots. Glacite Tunnels use the current subarea within the Dwarven Mines mode. A Mineshaft remains ineligible.
+
 ## Validation boundary
+
+In an isolated Minecraft 26.3 client, Alpha 18 restored all 30 missing panels in 70 paired display cases. The remaining 40 draw results matched Alpha 17. Six separate real-time checks covered a five-tick icon, a split clock, a brief blink, expiry, recovery and an island change. These checks used constructed sidebars and read the actual HUD text drawn by the client.
 
 The user's live report establishes that the affected sidebar contains a weather icon rather than an English weather sentence. The official cached font verifies the supported characters, and regression checks can exercise their parsing, island scoping, conflicts, freshness, and invalidation.
 

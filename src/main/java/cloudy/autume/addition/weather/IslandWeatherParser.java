@@ -44,6 +44,20 @@ public final class IslandWeatherParser {
     private IslandWeatherParser() {
     }
 
+    /** Only reconstruct complete weather clocks or a lone icon around a scoreboard separator. */
+    public static boolean isSplitWeatherRow(String joined, String holder) {
+        if (joined.isEmpty() || joined.codePoints().noneMatch(IslandWeatherCatalog.instance()::isWeatherGlyph)) {
+            return false;
+        }
+        String line = IslandWeatherScoreboardParser.clean(joined);
+        if (IslandWeatherScoreboardParser.isClockWithGlyph(line)) return true;
+        // Do not turn a player or guild label into a standalone weather symbol.
+        return holder.codePointCount(0, holder.length()) == 1
+                && Character.getType(holder.codePointAt(0)) == Character.OTHER_SYMBOL
+                && line.codePoints().allMatch(cp -> Character.isWhitespace(cp)
+                        || IslandWeatherCatalog.instance().isWeatherGlyph(cp));
+    }
+
     public static ParseResult parse(IslandArea island,
                                     WeatherSnapshot.EvidenceSource source,
                                     Iterable<String> receivedTexts) {

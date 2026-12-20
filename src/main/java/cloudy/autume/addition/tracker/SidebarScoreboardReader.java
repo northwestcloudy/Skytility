@@ -1,6 +1,7 @@
 package cloudy.autume.addition.tracker;
 
 import cloudy.autume.addition.compat.MinecraftClientCompat;
+import cloudy.autume.addition.weather.IslandWeatherParser;
 import net.minecraft.ChatFormatting;
 import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.Objective;
@@ -22,7 +23,7 @@ final class SidebarScoreboardReader {
     private SidebarScoreboardReader() {
     }
 
-    private enum Projection { VISIBLE, QUEST, TERMINAL }
+    private enum Projection { VISIBLE, QUEST, TERMINAL, WEATHER }
 
     static List<String> read(Scoreboard scoreboard, String localScoreboardName) {
         return read(scoreboard, localScoreboardName, Projection.VISIBLE);
@@ -36,12 +37,18 @@ final class SidebarScoreboardReader {
         return read(scoreboard, localScoreboardName, Projection.TERMINAL);
     }
 
+    static List<String> weatherRows(Scoreboard scoreboard, String localScoreboardName) {
+        return read(scoreboard, localScoreboardName, Projection.WEATHER);
+    }
+
     private static List<String> read(Scoreboard scoreboard, String localScoreboardName, Projection projection) {
         Objective objective = displayedObjective(scoreboard, localScoreboardName);
         if (objective == null) return List.of();
 
         List<String> lines = new ArrayList<>();
-        if (projection != Projection.TERMINAL) lines.add(plain(objective.getDisplayName().getString()));
+        if (projection == Projection.VISIBLE || projection == Projection.QUEST) {
+            lines.add(plain(objective.getDisplayName().getString()));
+        }
         scoreboard.listPlayerScores(objective).stream()
                 .filter(entry -> !entry.isHidden())
                 .sorted(DISPLAY_ORDER)
@@ -51,18 +58,27 @@ final class SidebarScoreboardReader {
     }
 
     private static void appendRow(List<String> lines, PlayerTeam team, PlayerScoreEntry entry, Projection projection) {
-        // A Hypixel score holder can be a separator inside a word or carry real text.
-        // Check both readings for floors, without stripping an explicit display or a weather glyph.
-        String joined = "";
-        if (projection != Projection.VISIBLE && team != null && entry.display() == null) {
-            joined = plain(team.getPlayerPrefix().getString() + team.getPlayerSuffix().getString());
-            if (!joined.isEmpty()) {
-                lines.add(joined);
-                if (projection == Projection.QUEST) return;
+        String visible = plain(PlayerTeam.formatNameForTeam(team, entry.ownerName()).getString());
+        if (team != null && entry.display() == null) {
+            String joined = plain(team.getPlayerPrefix().getString() + team.getPlayerSuffix().getString());
+            if (!joined.isEmpty() && !joined.equals(visible)) {
+                switch (projection) {
+                    case QUEST -> visible = joined;
+                    case TERMINAL -> lines.add(joined); // Both readings can reveal conflicting floors.
+                    case WEATHER, VISIBLE -> {
+                        // Never discard a real custom-font holder, even an unknown or conflicting icon.
+                        boolean hasIcon = entry.owner().codePoints()
+                                .anyMatch(cp -> Character.getType(cp) == Character.PRIVATE_USE);
+                        if (!hasIcon && (LocationTracker.isSplitLocation(visible, joined)
+                                || projection == Projection.WEATHER
+                                && IslandWeatherParser.isSplitWeatherRow(joined, plain(entry.owner())))) {
+                            visible = joined;
+                        }
+                    }
+                }
             }
         }
-        String visible = plain(PlayerTeam.formatNameForTeam(team, entry.ownerName()).getString());
-        if (!visible.isEmpty() && !visible.equals(joined)) lines.add(visible);
+        if (!visible.isEmpty()) lines.add(visible);
     }
 
     private static Objective displayedObjective(Scoreboard scoreboard, String localScoreboardName) {

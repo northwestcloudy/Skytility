@@ -54,11 +54,23 @@ public final class LocationTracker {
         rift = containsAny(apiLocation, "the rift", "rift")
                 || containsAny(joined, "the rift", "rift time", "wizard tower");
 
-        visibleLocation = lines.stream()
+        visibleLocation = locationRow(lines);
+        area = resolveArea(mode, map, visibleLocation, joined);
+    }
+
+    private static String locationRow(List<String> lines) {
+        return lines.stream()
                 .filter(line -> LOCATION_MARKER.matcher(line).find())
                 .findFirst()
                 .orElse("");
-        area = resolveArea(mode, map, visibleLocation, joined);
+    }
+
+    static boolean isSplitLocation(String visible, String joined) {
+        if (!LOCATION_MARKER.matcher(joined).lookingAt() || classifyEvidence(visible) != IslandArea.NONE) {
+            return false;
+        }
+        IslandArea restored = classifyEvidence(joined);
+        return restored.isWeatherIsland() || restored == IslandArea.MINESHAFT;
     }
 
     // The Mod API mode identifies the entire island, even in shared subareas such as
@@ -68,6 +80,16 @@ public final class LocationTracker {
             case "hub" -> IslandArea.HUB;
             case "mining_1", "golemforge" -> IslandArea.GOLEMFORGE;
             case "mining_2", "deep_caverns" -> IslandArea.DEEP_CAVERNS;
+            case "mineshaft" -> IslandArea.MINESHAFT;
+            case "mining_3" -> dwarvenArea(visible, map);
+            case "crystal_hollows" -> IslandArea.CRYSTAL_HOLLOWS;
+            case "garden" -> IslandArea.GARDEN;
+            case "winter" -> IslandArea.JERRYS_WORKSHOP;
+            case "combat_1" -> IslandArea.SPIDERS_DEN;
+            case "combat_3" -> IslandArea.THE_END;
+            case "crimson_isle" -> IslandArea.CRIMSON_ISLE;
+            case "fishing_1" -> IslandArea.BACKWATER_BAYOU;
+            case "lotus_atoll" -> IslandArea.LOTUS_ATOLL;
             case "", "skyblock" -> switch (map) {
                 case "hub" -> IslandArea.HUB;
                 case "golemforge", "gold mine" -> IslandArea.GOLEMFORGE;
@@ -90,6 +112,14 @@ public final class LocationTracker {
         }
         if (island == IslandArea.NONE && !visible.isEmpty()) island = classifyRegionalEvidence(joined);
         return island;
+    }
+
+    // The Tunnels share mining_3 with the Dwarven Mines, but have separate weather effects.
+    private static IslandArea dwarvenArea(String visible, String map) {
+        IslandArea location = classifyRegionalEvidence(visible);
+        if (location == IslandArea.MINESHAFT || map.contains("mineshaft")) return IslandArea.MINESHAFT;
+        if (location == IslandArea.GLACITE_TUNNELS || map.equals("glacite tunnels")) return IslandArea.GLACITE_TUNNELS;
+        return IslandArea.DWARVEN_MINES;
     }
 
     static IslandArea classifyEvidence(String evidence) {
@@ -238,6 +268,21 @@ public final class LocationTracker {
     public static List<String> liveTerminalRows(Minecraft client) {
         if (client == null || client.level == null || client.player == null) return List.of();
         return SidebarScoreboardReader.terminalRows(client.level.getScoreboard(), client.player.getScoreboardName());
+    }
+
+    public static List<String> liveWeatherRows(Minecraft client) {
+        if (client == null || client.level == null || client.player == null) return List.of();
+        return SidebarScoreboardReader.weatherRows(client.level.getScoreboard(), client.player.getScoreboardName());
+    }
+
+    /** Pair each clock with its own location row, never an island named in a task or a previous sample. */
+    public static IslandArea weatherIsland(List<String> rows) {
+        if (!isSkyBlock() || HypixelSessionTracker.hasAuthoritativeLocation()
+                && !HypixelSessionTracker.isSkyBlockConfirmed()) return IslandArea.NONE;
+        String mode = HypixelSessionTracker.mode().strip().toLowerCase(Locale.ROOT);
+        if (mode.equals("dungeon") || mode.equals("dungeon_hub") || mode.equals("rift")
+                || mode.equals("dynamic") || mode.equals("kuudra")) return IslandArea.NONE;
+        return resolveArea(mode, HypixelSessionTracker.map().strip().toLowerCase(Locale.ROOT), locationRow(rows), "");
     }
 
     public static void reset() {

@@ -4,7 +4,7 @@
 
 ## External resource packs
 
-With **0.3.14-alpha17+26.3**, place the mod JAR in `mods` and the compatible `.qca.zip` or `.qca` file directly in the same instance’s `resourcepacks` folder. Use **Options → Resource Packs** to enable, reorder or disable it. No separate QCA switch is needed.
+With **0.3.14-alpha18+26.3**, place the mod JAR in `mods` and the compatible `.qca.zip` or `.qca` file directly in the same instance’s `resourcepacks` folder. Use **Options → Resource Packs** to enable, reorder or disable it. No separate QCA switch is needed.
 
 Keep the full filename and leave the archive packed. A file manager that hides known extensions shows `Example.qca.zip` as `Example.qca` with the ZIP icon. Minecraft can list the ZIP without QCA, but the resources inside its `qca/` folder require the mod. Renaming an old ZIP does not convert its contents.
 
@@ -77,7 +77,7 @@ With an empty cursor, an ordinary left click on an occupied upper slot becomes o
 
 ### SkyBlock 0.27.2 additions
 
-- **Island Weather HUD:** resolves the received scoreboard weather symbol against the current island across 11 weather islands. Brief icon blinking retains observed state; missing scoreboard evidence expires after 15 seconds. Island/world changes clear immediately; unknown, cross-island, and conflicting symbols never create weather, and Mineshafts are excluded. Symbols supply no countdown; existing explicit remaining-time text support is retained.
+- **Island Weather HUD** pairs a received clock or standalone weather icon with the current island. It supports 11 islands, including Garden plots. QCA checks the sidebar every five ticks, even when the server splits the time or location into several parts. A brief blink keeps the last observation for up to 15 seconds. An island or world change clears it. Unknown, conflicting and cross-island icons cannot establish weather. Glacite Mineshafts are excluded. A countdown requires an explicit remaining time.
 - **Safari Eagle:** the Safari Dashboard can show directly observed unlock, presence, and tier evidence from the Safari Essence Shop or bounded Safari widget. An arbitrary nearby Eagle is never assigned to the local player.
 - **Pets and Hunting data:** received Pets-menu `petInfo` supplies authoritative tier and UUID. SPECIAL/VERY_SPECIAL Phoenix tiers do not borrow an old colour-based XP curve; Precursor Drone state is per instance, with Contraband, Grungle, and Mining Off Camera bundled as Drone Mods. Mango Dye is an individually switchable Tree Gift reward, and mob-level parsing accepts only a strict leading `[Lv N]` tag.
 

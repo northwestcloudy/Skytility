@@ -91,6 +91,33 @@ final class TrackerParsingTest {
     }
 
     @Test
+    void resolvesWeatherModesEvenInsideUnlistedSubareas() {
+        assertEquals(IslandArea.GARDEN, LocationTracker.resolveArea("garden", "the garden", "⏣ Plot - 5", ""));
+        assertEquals(IslandArea.JERRYS_WORKSHOP, LocationTracker.resolveArea("winter", "", "", ""));
+        assertEquals(IslandArea.CRIMSON_ISLE, LocationTracker.resolveArea("crimson_isle", "", "", ""));
+        assertEquals(IslandArea.SPIDERS_DEN, LocationTracker.resolveArea("combat_1", "", "", ""));
+        assertEquals(IslandArea.THE_END, LocationTracker.resolveArea("combat_3", "", "", ""));
+        assertEquals(IslandArea.LOTUS_ATOLL, LocationTracker.resolveArea("lotus_atoll", "", "", ""));
+        assertEquals(IslandArea.BACKWATER_BAYOU, LocationTracker.resolveArea("fishing_1", "", "", ""));
+        assertEquals(IslandArea.CRYSTAL_HOLLOWS, LocationTracker.resolveArea("crystal_hollows", "", "", ""));
+        assertEquals(IslandArea.MOONGLADE_MARSH,
+                LocationTracker.resolveArea("foraging_2", "galatea", "⏣ Moonglade Marsh", ""));
+        assertEquals(IslandArea.GALATEA, LocationTracker.resolveArea("foraging_2", "galatea", "⏣ Galatea", ""));
+    }
+
+    @Test
+    void miningWeatherUsesTheCurrentSubareaAndExcludesMineshafts() {
+        assertEquals(IslandArea.DWARVEN_MINES,
+                LocationTracker.resolveArea("mining_3", "", "", "travel to glacite tunnels"));
+        for (String subarea : List.of("Glacite Tunnels", "Dwarven Base Camp", "Great Glacite Lake", "Fossil Research Center")) {
+            assertEquals(IslandArea.GLACITE_TUNNELS,
+                    LocationTracker.resolveArea("mining_3", "dwarven mines", "⏣ " + subarea, ""));
+        }
+        assertEquals(IslandArea.MINESHAFT, LocationTracker.resolveArea("mining_3", "", "⏣ Glacite Mineshaft", ""));
+        assertEquals(IslandArea.MINESHAFT, LocationTracker.resolveArea("mineshaft", "", "⏣ Glacite Tunnels", ""));
+    }
+
+    @Test
     void classifiesEveryAdditionalWeatherIslandAndKeepsMineshaftSeparate() {
         assertEquals(IslandArea.SPIDERS_DEN, LocationTracker.classifyEvidence("⏣ Spider's Den"));
         assertEquals(IslandArea.MOONGLADE_MARSH, LocationTracker.classifyEvidence("⏣ Moonglade Marsh"));

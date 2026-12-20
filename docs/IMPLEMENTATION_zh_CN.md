@@ -4,7 +4,7 @@ Release `0.3.13` 面向 Minecraft 26.2 和 26.3。两个版本的依赖要求见
 
 ## 外置资源包
 
-**0.3.14-alpha17+26.3** 支持直接放在本地 `resourcepacks` 文件夹中的两种 ZIP 布局。两种格式都在根目录放置 `pack.mcmeta`，可选图标为根目录的 `pack.png`。原版负责校验元数据、选择、排序和重载。QCA 直接读取压缩包内的资源，不落盘解压，也不执行包内代码。
+**0.3.14-alpha18+26.3** 支持直接放在本地 `resourcepacks` 文件夹中的两种 ZIP 布局。两种格式都在根目录放置 `pack.mcmeta`，可选图标为根目录的 `pack.png`。原版负责校验元数据、选择、排序和重载。QCA 直接读取压缩包内的资源，不落盘解压，也不执行包内代码。
 
 - 原有 `.qca` 包继续在根目录放置 `assets/`。QCA 扩展原版的资源包后缀检查以识别该格式。
 - 新的 `.qca.zip` 包将资源放在 `qca/assets/`，保留 `assets/` 下的相对路径。原版通过根目录的元数据列出压缩包。选中后由 QCA 读取 `qca/` 覆盖层。未安装 QCA 时，这一层的资源不生效。
@@ -116,7 +116,9 @@ Feesh 使用 Kotlin 委托设置，而不是可直接修改的公开字段。适
 
 ### 1.3 SkyBlock 0.27.2 证据生命周期
 
-`SidebarScoreboardReader` 按原版可见计分板顺序读取完整显示名称（包括 team prefix/owner/suffix 或现代 displayName），保留 Unicode 天气图标。`IslandWeatherScoreboardParser` 仅在 SCOREBOARD 来源识别独立天气图标或时钟行中的已列出图标，并用当前 `IslandArea` 选择具体天气；跨岛或冲突图标拒绝。已收到的计分板天气证据最多保留 15 秒以跨过闪烁，真实图标刷新续期；时间行、未知图标与无关消息不能续期。换岛、换世界或明确结束立即清除，图标不产生倒计时；既有明确文字路径保留。来源、18 个字体码点及名称兼容关联见 [WEATHER_SCOREBOARD.md](WEATHER_SCOREBOARD.md)。
+`SidebarScoreboardReader.weatherRows` 每 5 个客户端刻读取当前计分板，按原版显示顺序取最多 15 条可见记录，排除标题。若分段时钟或独立图标中夹有占位符，会检查队伍前后缀拼成的文字。显式显示名和私用区图标保持原样。`LocationTracker` 用同一批记录中的地点和当前 Mod API 模式确定岛屿，支持岛内子区域。Dwarven Mines 与 Glacite Tunnels 分开识别，Glacite Mineshaft 不显示天气。
+
+未知、跨岛或冲突图标不能确认天气，单独的日月和雷雨装饰也不算天气。天气图标短暂消失时最多保留 15 秒。换岛、换世界或收到明确结束提示时清除。仅在收到明确剩余时间时显示计时。字体证据和离线验收见 [WEATHER_SCOREBOARD.md](WEATHER_SCOREBOARD.md)。
 
 `SafariEagleTracker` 只保存本次会话证据，当前只接入单个 Safari Essence Shop 物品或本机 Safari Widget。纯实体辅助函数在调用方没有独立证明本机归属时会拒绝，因此 QCA 不扫描任意附近 Eagle。没有可接受证据时，解锁、在场与品质保持未知；离开 Safari 或换世界即重置。`PetSkinTracker` 另行读取 Pets 菜单收到的 `petInfo`：只有受支持 tier 才参与经验曲线，UUID 用于精确实例存储，未知 UUID 的 Precursor Drone 不会读取或写入类型级配件状态。三种 Drone Mod 离线打包。换世界时清理 Tab、Hunting、天气、钓鱼、Deployable、Dungeon 发布、PartyInfo 与队伍成员的追踪状态。[当前宠物 HUD](#10-pet-hud) 在同一档案内转场时可保留已确认的出战宠物。
 

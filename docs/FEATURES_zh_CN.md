@@ -4,7 +4,7 @@
 
 ## 外置资源包
 
-使用 **0.3.14-alpha17+26.3** 时，将模组安装包放入 `mods`，将适配版 `.qca.zip` 或 `.qca` 文件直接放入同一实例的 `resourcepacks` 文件夹。在「选项 → 资源包」中启用、排序或停用，QCA 内没有额外开关。
+使用 **0.3.14-alpha18+26.3** 时，将模组安装包放入 `mods`，将适配版 `.qca.zip` 或 `.qca` 文件直接放入同一实例的 `resourcepacks` 文件夹。在「选项 → 资源包」中启用、排序或停用，QCA 内没有额外开关。
 
 保留完整文件名，无需解压。系统隐藏已知扩展名时，`Example.qca.zip` 显示为 `Example.qca`，保留 ZIP 压缩包图标。未安装 QCA 时，游戏仍可列出该 ZIP，但包内 `qca/` 目录下的资源不会生效。旧版 ZIP 仅改后缀无法完成格式转换。
 
@@ -77,7 +77,7 @@ Slayer Boss 和小 Boss、绯红岛小 Boss、M7 龙、特殊生物、星标怪�
 
 ### SkyBlock 0.27.2 新增适配
 
-- **Island Weather HUD：**结合计分板天气图标与当前岛屿识别天气，支持 11 个天气岛。图标短暂闪烁时保留已观察状态，持续 15 秒未收到有效图标后清除；换岛或换世界立即清除。未知、跨岛及冲突图标不创建天气，Glacite Mineshaft 排除。图标不提供倒计时；既有明确剩余时间文本支持保留。
+- **岛屿天气 HUD** 位于「活动 → 岛屿天气」。每 5 刻读取时钟行或单独显示的天气图标，再结合所在岛屿识别天气。支持 11 个岛屿、Garden 地块和分段显示的时间与地点。图标闪烁时最多保留 15 秒，换岛或换世界立即清空。未知、跨岛和冲突图标不能确认天气。Glacite Mineshaft 不显示天气。仅在明确收到剩余时间时显示计时。
 - **Safari Eagle：**Safari Dashboard 只显示从 Safari Essence Shop 或限定 Safari Widget 直接观察到的解锁、在场与品质。不会把附近任意 Eagle 归属给本地玩家。
 - **宠物与 Hunting 数据：**Pets 菜单收到的 `petInfo` 提供权威品质和 UUID；SPECIAL/VERY_SPECIAL Phoenix 不借用旧颜色经验曲线，Precursor Drone 按实例隔离，内置 Contraband、Grungle、Mining Off Camera 三种 Drone Mod。Mango Dye 可作为独立 Tree Gift 奖励开关，生物等级只接受严格行首 `[Lv N]`。
 
