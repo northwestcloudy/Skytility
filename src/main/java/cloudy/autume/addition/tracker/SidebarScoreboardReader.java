@@ -22,39 +22,47 @@ final class SidebarScoreboardReader {
     private SidebarScoreboardReader() {
     }
 
+    private enum Projection { VISIBLE, QUEST, TERMINAL }
+
     static List<String> read(Scoreboard scoreboard, String localScoreboardName) {
-        return read(scoreboard, localScoreboardName, false);
+        return read(scoreboard, localScoreboardName, Projection.VISIBLE);
     }
 
     static List<String> questRows(Scoreboard scoreboard, String localScoreboardName) {
-        return read(scoreboard, localScoreboardName, true);
+        return read(scoreboard, localScoreboardName, Projection.QUEST);
     }
 
-    private static List<String> read(Scoreboard scoreboard, String localScoreboardName, boolean quest) {
+    static List<String> terminalRows(Scoreboard scoreboard, String localScoreboardName) {
+        return read(scoreboard, localScoreboardName, Projection.TERMINAL);
+    }
+
+    private static List<String> read(Scoreboard scoreboard, String localScoreboardName, Projection projection) {
         Objective objective = displayedObjective(scoreboard, localScoreboardName);
         if (objective == null) return List.of();
 
         List<String> lines = new ArrayList<>();
-        lines.add(plain(objective.getDisplayName().getString()));
+        if (projection != Projection.TERMINAL) lines.add(plain(objective.getDisplayName().getString()));
         scoreboard.listPlayerScores(objective).stream()
                 .filter(entry -> !entry.isHidden())
                 .sorted(DISPLAY_ORDER)
                 .limit(MAX_VISIBLE_ENTRIES)
-                .map(entry -> row(scoreboard.getPlayersTeam(entry.owner()), entry, quest))
-                .map(SidebarScoreboardReader::plain)
-                .filter(line -> !line.isEmpty())
-                .forEach(lines::add);
+                .forEach(entry -> appendRow(lines, scoreboard.getPlayersTeam(entry.owner()), entry, projection));
         return List.copyOf(lines);
     }
 
-    private static String row(PlayerTeam team, PlayerScoreEntry entry, boolean quest) {
-        // Hypixel splits text across the prefix and suffix of a synthetic score holder.
-        // Keep the normal projection for weather icons, explicit displays and teamless scores.
-        if (quest && team != null && entry.display() == null) {
-            String joined = team.getPlayerPrefix().getString() + team.getPlayerSuffix().getString();
-            if (!plain(joined).isEmpty()) return joined;
+    private static void appendRow(List<String> lines, PlayerTeam team, PlayerScoreEntry entry, Projection projection) {
+        // A Hypixel score holder can be a separator inside a word or carry real text.
+        // Check both readings for floors, without stripping an explicit display or a weather glyph.
+        String joined = "";
+        if (projection != Projection.VISIBLE && team != null && entry.display() == null) {
+            joined = plain(team.getPlayerPrefix().getString() + team.getPlayerSuffix().getString());
+            if (!joined.isEmpty()) {
+                lines.add(joined);
+                if (projection == Projection.QUEST) return;
+            }
         }
-        return PlayerTeam.formatNameForTeam(team, entry.ownerName()).getString();
+        String visible = plain(PlayerTeam.formatNameForTeam(team, entry.ownerName()).getString());
+        if (!visible.isEmpty() && !visible.equals(joined)) lines.add(visible);
     }
 
     private static Objective displayedObjective(Scoreboard scoreboard, String localScoreboardName) {

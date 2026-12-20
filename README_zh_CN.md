@@ -157,9 +157,9 @@ Quick View 只连接固定的 `https://api.qcloudy.net`；模组不包含也不�
 
 ## 终端中键点击
 
-“地牢 → 终端 → 终端中键点击”是独立、默认关闭的开关，不依赖 Dungeon Quick View。启用后，只在已确认的 Hypixel SkyBlock F7/M7 中，将 Order、Name、Panes、Same Color/Rubix 和 Melody 原版箱子菜单上方有物品格子的普通左键转换为一次中键。Color（选指定颜色）保持原样，右键、Shift 点击、玩家背包和拖拽保持原样。每次物理按下只产生一次标准容器点击；玩家仍自行选择格子和 Melody 点击时机。
+在「地牢 → 终端」开启「终端中键点击」后，F7/M7 中的一次普通左键会转换成一次中键。开关默认关闭，独立于 Dungeon Quick View。**0.3.14-alpha17+26.3** 修复了楼层文字分段时左键仍会拿起物品的问题，并支持五行和六行首字母终端。
 
-该功能会向服务器发送替换后的容器点击，并非纯显示。它不识别答案、不选择时机或自动连点；其他模组的自定义 Terminal GUI 不属于本次原版 ChestMenu 路径，未承诺所有 Mod 兼容，也未完成实服验收。
+光标为空时，点击原版 Order、Name、Panes、Same Color/Rubix 或 Melody 终端上方有物品的格子即可。玩家自行选择格子和时机，QCA 只向服务器发送一次替换后的点击。Select Color、右键、Shift 点击、拖拽和玩家背包保持原样。此功能仅适用于原版箱子界面。
 
 ## 安装
 

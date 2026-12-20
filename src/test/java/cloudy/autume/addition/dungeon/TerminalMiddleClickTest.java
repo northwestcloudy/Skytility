@@ -52,8 +52,19 @@ final class TerminalMiddleClickTest {
     void acceptsTheNameTerminalWithDifferentRequestedLetters() {
         for (String letter : List.of("A", "Z", "a")) {
             String title = "What starts with: '" + letter + "'?";
-            assertEquals(TerminalMiddleClick.TerminalType.NAME,
-                    TerminalMiddleClick.terminalType(title, 45));
+            for (int slots : List.of(45, 54)) {
+                assertEquals(TerminalMiddleClick.TerminalType.NAME, TerminalMiddleClick.terminalType(title, slots));
+            }
+        }
+    }
+
+    @Test
+    void sixRowNameConvertsThroughTheLastUpperSlotOnly() {
+        var name = new Terminal("What starts with: 'A'?", 54, TerminalMiddleClick.TerminalType.NAME);
+        for (var floor : List.of(F7, M7)) {
+            var base = context(name, floor);
+            assertTrue(convert(base, true, true, 53, true, true, true, 0, ContainerInput.PICKUP, false));
+            assertFalse(convert(base, true, true, 54, true, true, true, 0, ContainerInput.PICKUP, false));
         }
     }
 
@@ -69,7 +80,7 @@ final class TerminalMiddleClickTest {
     void rejectsTheRightTitleInAContainerWithTheWrongSize() {
         for (Terminal terminal : supported()) {
             for (int slots : List.of(9, 27, 36, 45, 54, 90)) {
-                if (slots == terminal.slots()) continue;
+                if (slots == terminal.slots() || terminal.type() == TerminalMiddleClick.TerminalType.NAME && slots == 54) continue;
                 assertEquals(TerminalMiddleClick.TerminalType.NONE,
                         TerminalMiddleClick.terminalType(terminal.title(), slots),
                         terminal.title() + " / " + slots);
@@ -107,6 +118,13 @@ final class TerminalMiddleClickTest {
     }
 
     @Test
+    void invisibleFormattingAndHorizontalSpacingDoNotBreakTheFloor() {
+        assertTrue(TerminalMiddleClick.isSeventhFloor(List.of("\u200b⏣\u202fThe\u00a0Cata\u200bcombs  (F7)")));
+        assertTrue(TerminalMiddleClick.isSeventhFloor(List.of("§7\uE067 The Catacombs\u2009(M7)§r")));
+        assertFalse(TerminalMiddleClick.isSeventhFloor(List.of("Queued:\u200b The Catacombs (F7)")));
+    }
+
+    @Test
     void doesNotUsePartyFinderQueueOrArbitraryFloorMentionsAsRunEvidence() {
         for (List<String> lines : List.of(
                 List.of("Queued: The Catacombs", "Tier: Floor VII"),
@@ -135,7 +153,8 @@ final class TerminalMiddleClickTest {
         for (List<String> lines : List.of(
                 List.of("⏣ The Catacombs (F7)", "⏣ The Catacombs (F6)"),
                 List.of("⏣ The Catacombs (F7)", "⏣ The Catacombs (M7)"),
-                List.of("⏣ The Catacombs (M7)", "⏣ The Catacombs (M6)"))) {
+                List.of("⏣ The Catacombs (M7)", "⏣ The Catacombs (M6)"),
+                List.of("⏣ The Catacombs (E)", "⏣ The Catacombs (F7)"))) {
             assertFalse(TerminalMiddleClick.isSeventhFloor(lines), lines.toString());
             assertFalse(TerminalMiddleClick.shouldConvert(context(supported().getFirst(), lines)));
         }

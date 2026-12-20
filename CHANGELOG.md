@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.14-alpha17] - 2026-12-20
+
+- Fixed **Terminal Middle Click** picking up items when the F7/M7 floor name was split across the sidebar. The Name terminal now supports both five and six rows.
+
 ## [0.3.14-alpha16] - 2026-12-16
 
 - **Hide regular mob nameplates** now works for ordinary mobs with new names. It checks active boss bars and keeps quest markers visible. A nearby starred mob no longer prevents a regular nameplate from being hidden.

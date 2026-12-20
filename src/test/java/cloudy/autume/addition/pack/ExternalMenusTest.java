@@ -121,9 +121,9 @@ final class ExternalMenusTest {
 
     @Test
     void terminalsRemainUntouchedEvenWithNavigationAndActionEvidence() {
-        var titles = List.of("Click in order!", "What starts with: 'A'?", "Correct all the panes!",
+        var titles = List.of("Click in order!", "What starts with: 'A'?", "What starts with: 'B'?", "Correct all the panes!",
                 "Change all to same color!", "Click the button on time!", "Select all the RED items!");
-        int[] rows = {4, 5, 5, 5, 6, 6};
+        int[] rows = {4, 5, 6, 5, 5, 6, 6};
         var menu = cells(1, 2);
         menu.navigation = true;
         menu.action = true;

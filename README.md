@@ -163,9 +163,9 @@ Inventory and menu tools include the Attribute Shard Fusion Guide, item timestam
 
 ## Terminal Middle Click
 
-**Dungeons → Terminals → Terminal Middle Click** is independent and off by default; it does not depend on Dungeon Quick View. When enabled in confirmed Hypixel SkyBlock F7/M7, an ordinary left click on an occupied upper-menu slot becomes one middle click in the vanilla Order, Name, Panes, Same Color/Rubix, or Melody chest menu. Select Color remains unchanged, as do right clicks, Shift clicks, player-inventory slots, and dragging. Each physical press sends one standard container click; the player chooses the slot and Melody timing.
+Enable **Dungeons → Terminals → Terminal Middle Click** to turn one ordinary left click into one middle click in F7/M7. The toggle defaults to off and works independently of Dungeon Quick View. **0.3.14-alpha17+26.3** fixes missed clicks when the sidebar splits the floor name and supports five- and six-row Name terminals.
 
-This is an active replacement container input sent to the server, not a display-only feature. It neither solves a terminal nor chooses timing or repeats clicks. Other mods' custom Terminal GUIs are outside this vanilla ChestMenu path; compatibility with every mod is not claimed, and authenticated live acceptance remains unverified.
+With an empty cursor, click an occupied slot in the upper part of a vanilla Order, Name, Panes, Same Color/Rubix or Melody menu. You choose the slot and timing. QCA sends one replacement click to the server. Select Color, right clicks, Shift clicks, dragging and your inventory keep their usual behavior. Custom terminal screens from other mods are outside this feature's scope.
 
 ## Installation
 

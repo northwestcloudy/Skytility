@@ -58,6 +58,48 @@ final class SidebarScoreboardReaderTest {
     }
 
     @Test
+    void terminalRowsRecoverFloorsSplitAroundSyntheticHoldersAndKeepConflictingEvidence() {
+        Scoreboard board = new Scoreboard();
+        Objective sidebar = objective(board, "sidebar", "SKYBLOCK");
+        board.setDisplayObjective(DisplaySlot.SIDEBAR, sidebar);
+        teamScore(board, sidebar, "internal0", 3, "§7⏣ The Catacombs (F", "7)");
+        teamScore(board, sidebar, "⚽", 2, "\uE067 The Cata", "combs (M7)");
+        score(board, sidebar, "The Catacombs (F6)", 1);
+
+        assertEquals(List.of("⏣ The Catacombs (F7)", "⏣ The Catacombs (Finternal07)",
+                "\uE067 The Catacombs (M7)", "\uE067 The Cata⚽combs (M7)", "The Catacombs (F6)"),
+                SidebarScoreboardReader.terminalRows(board, "local"));
+        assertEquals("⏣ The Catacombs (Finternal07)", SidebarScoreboardReader.read(board, "local").get(1));
+    }
+
+    @Test
+    void terminalRowsPreserveARealOwnerAndNeverStripAnExplicitDisplayToManufactureAFloor() {
+        Scoreboard board = new Scoreboard();
+        Objective sidebar = objective(board, "sidebar", "The Catacombs (F7)");
+        board.setDisplayObjective(DisplaySlot.SIDEBAR, sidebar);
+        teamScore(board, sidebar, "M7", 3, "⏣ The Catacombs (", ")");
+        teamScore(board, sidebar, "id", 2, "The Cata", "combs (F7)").display(Component.literal("other"));
+        score(board, sidebar, "alt", 1).display(Component.literal("The Catacombs (M7)"));
+
+        assertEquals(List.of("⏣ The Catacombs ()", "⏣ The Catacombs (M7)", "The Cataothercombs (F7)",
+                "The Catacombs (M7)"), SidebarScoreboardReader.terminalRows(board, "local"));
+    }
+
+    @Test
+    void terminalRowsApplyTheVisibleEntryLimitBeforeReconstructingSplitText() {
+        Scoreboard board = new Scoreboard();
+        Objective sidebar = objective(board, "sidebar", "SKYBLOCK");
+        board.setDisplayObjective(DisplaySlot.SIDEBAR, sidebar);
+        teamScore(board, sidebar, "#hidden", 100, "The Catacombs (F", "7)");
+        IntStream.range(0, 14).forEach(i -> score(board, sidebar, "line" + i, 30 - i));
+        teamScore(board, sidebar, "last", 2, "The Catacombs (M7)", "");
+        teamScore(board, sidebar, "outside", 1, "The Catacombs (F", "6)");
+
+        assertEquals(List.of("The Catacombs (M7)", "The Catacombs (M7)last"),
+                SidebarScoreboardReader.terminalRows(board, "local").stream().skip(14).toList());
+    }
+
+    @Test
     void usesModernDisplayNameWithoutLeakingItsHiddenOwnerIdentifier() {
         Scoreboard scoreboard = new Scoreboard();
         Objective objective = objective(scoreboard, "sidebar", "SKYBLOCK");
@@ -130,6 +172,15 @@ final class SidebarScoreboardReaderTest {
     private static Objective objective(Scoreboard scoreboard, String name, String title) {
         return scoreboard.addObjective(name, ObjectiveCriteria.DUMMY, Component.literal(title),
                 ObjectiveCriteria.RenderType.INTEGER, false, null);
+    }
+
+    private static ScoreAccess teamScore(Scoreboard board, Objective sidebar, String owner,
+                                         int value, String prefix, String suffix) {
+        PlayerTeam team = board.addPlayerTeam("team" + value);
+        team.setPlayerPrefix(Component.literal(prefix));
+        team.setPlayerSuffix(Component.literal(suffix));
+        board.addPlayerToTeam(owner, team);
+        return score(board, sidebar, owner, value);
     }
 
     private static ScoreAccess score(Scoreboard scoreboard, Objective objective, String owner, int value) {

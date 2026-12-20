@@ -19,7 +19,8 @@ public final class TerminalMiddleClick {
     private static final Pattern STARTS_WITH = Pattern.compile("^What starts with: '\\w'\\?$");
     private static final Pattern SELECT_COLOR = Pattern.compile("^Select all the [\\w ]+ items!$");
     private static final Pattern FLOOR_LOCATION = Pattern.compile(
-            "^(?:[\\uE067⏣\\uE020ф]\\s*)?The Catacombs \\(([FM][1-7])\\)$");
+            "^(?:[\\uE067⏣\\uE020ф]\\h*)?The\\h+Catacombs\\h*\\((E|[FM][1-7])\\)$");
+    private static final Pattern INVISIBLE_FORMAT = Pattern.compile("\\p{Cf}");
 
     private TerminalMiddleClick() {
     }
@@ -37,14 +38,15 @@ public final class TerminalMiddleClick {
                 || client.player.containerMenu != menu) return false;
 
         int containerSlots = menu.getRowCount() * 9;
-        TerminalType type = terminalType(screen.getTitle().getString(), containerSlots);
+        String title = screen.getTitle().getString();
+        TerminalType type = terminalType(title, containerSlots);
         if (type == TerminalType.NONE || type == TerminalType.COLOR) return false;
         boolean containerSlot = slotId >= 0 && slotId < containerSlots
                 && slot.index == slotId && menu.slots.get(slotId) == slot
                 && slot.container == menu.getContainer();
         return shouldConvert(new ClickContext(ConfigManager.get().dungeons.terminalMiddleClick,
-                HypixelSessionTracker.isSkyBlockConfirmed(), screen.getTitle().getString(),
-                containerSlots, LocationTracker.liveScoreboardLines(client), slotId, containerSlot,
+                HypixelSessionTracker.isSkyBlockConfirmed(), title,
+                containerSlots, LocationTracker.liveTerminalRows(client), slotId, containerSlot,
                 slot.hasItem(), menu.getCarried().isEmpty(), button, input, shiftDown));
     }
 
@@ -73,7 +75,7 @@ public final class TerminalMiddleClick {
             default -> STARTS_WITH.matcher(title).matches() ? TerminalType.NAME
                     : SELECT_COLOR.matcher(title).matches() ? TerminalType.COLOR : TerminalType.NONE;
         };
-        return type.containerSlots == containerSlots ? type : TerminalType.NONE;
+        return type.acceptsSize(containerSlots) ? type : TerminalType.NONE;
     }
 
     /** Uses current visible floor evidence, never a retained Party Finder selection. */
@@ -81,7 +83,7 @@ public final class TerminalMiddleClick {
         if (scoreboardLines == null) return false;
         String observed = null;
         for (String raw : scoreboardLines) {
-            var matcher = FLOOR_LOCATION.matcher(plain(raw));
+            var matcher = FLOOR_LOCATION.matcher(INVISIBLE_FORMAT.matcher(plain(raw)).replaceAll("").strip());
             if (!matcher.matches()) continue;
             String floor = matcher.group(1);
             if (!floor.equals("F7") && !floor.equals("M7")) return false;
@@ -97,12 +99,19 @@ public final class TerminalMiddleClick {
     }
 
     enum TerminalType {
-        ORDER(36), NAME(45), PANES(45), SAME_COLOR(45), MELODY(54), COLOR(54), NONE(0);
+        ORDER(36), NAME(45, 54), PANES(45), SAME_COLOR(45), MELODY(54), COLOR(54), NONE;
 
-        private final int containerSlots;
+        private final int[] sizes;
 
-        TerminalType(int containerSlots) {
-            this.containerSlots = containerSlots;
+        TerminalType(int... sizes) {
+            this.sizes = sizes;
+        }
+
+        boolean acceptsSize(int slots) {
+            for (int size : sizes) {
+                if (size == slots) return true;
+            }
+            return false;
         }
     }
 

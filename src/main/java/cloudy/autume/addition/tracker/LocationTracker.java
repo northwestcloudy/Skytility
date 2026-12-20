@@ -234,6 +234,12 @@ public final class LocationTracker {
         return SidebarScoreboardReader.questRows(client.level.getScoreboard(), client.player.getScoreboardName());
     }
 
+    /** Current sidebar entries only. Include split team text so a synthetic holder cannot break a floor name. */
+    public static List<String> liveTerminalRows(Minecraft client) {
+        if (client == null || client.level == null || client.player == null) return List.of();
+        return SidebarScoreboardReader.terminalRows(client.level.getScoreboard(), client.player.getScoreboardName());
+    }
+
     public static void reset() {
         area = IslandArea.NONE;
         skyBlock = false;
