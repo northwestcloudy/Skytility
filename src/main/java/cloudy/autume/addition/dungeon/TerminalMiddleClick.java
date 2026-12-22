@@ -25,40 +25,41 @@ public final class TerminalMiddleClick {
     private TerminalMiddleClick() {
     }
 
-    public static boolean shouldConvert(AbstractContainerScreen<?> screen, Slot slot,
-                                        int slotId, int button, ContainerInput input, boolean shiftDown) {
+    public enum LeftClick { UNCHANGED, SINGLE_LEFT, MIDDLE }
+
+    public static LeftClick leftClickAction(AbstractContainerScreen<?> screen, Slot slot,
+                                            int slotId, int button, ContainerInput input, boolean shiftDown) {
         if (!ConfigManager.get().dungeons.terminalMiddleClick
                 || !HypixelSessionTracker.isSkyBlockConfirmed()
-                || button != 0 || input != ContainerInput.PICKUP || shiftDown) return false;
+                || button != 0 || input != ContainerInput.PICKUP || shiftDown) return LeftClick.UNCHANGED;
         Minecraft client = Minecraft.getInstance();
         if (client == null || client.player == null || client.level == null
                 || client.gameMode == null || screen == null || slot == null
                 || MinecraftClientCompat.screen(client) != screen
                 || !(screen.getMenu() instanceof ChestMenu menu)
-                || client.player.containerMenu != menu) return false;
+                || client.player.containerMenu != menu) return LeftClick.UNCHANGED;
 
         int containerSlots = menu.getRowCount() * 9;
         String title = screen.getTitle().getString();
         TerminalType type = terminalType(title, containerSlots);
-        if (type == TerminalType.NONE || type == TerminalType.COLOR) return false;
+        if (type.leftClick == LeftClick.UNCHANGED) return LeftClick.UNCHANGED;
         boolean containerSlot = slotId >= 0 && slotId < containerSlots
                 && slot.index == slotId && menu.slots.get(slotId) == slot
                 && slot.container == menu.getContainer();
-        return shouldConvert(new ClickContext(ConfigManager.get().dungeons.terminalMiddleClick,
+        return leftClickAction(new ClickContext(ConfigManager.get().dungeons.terminalMiddleClick,
                 HypixelSessionTracker.isSkyBlockConfirmed(), title,
                 containerSlots, LocationTracker.liveTerminalRows(client), slotId, containerSlot,
                 slot.hasItem(), menu.getCarried().isEmpty(), button, input, shiftDown));
     }
 
-    static boolean shouldConvert(ClickContext context) {
+    static LeftClick leftClickAction(ClickContext context) {
         if (context == null || !context.enabled() || !context.skyBlockConfirmed()
                 || context.button() != 0 || context.input() != ContainerInput.PICKUP
                 || context.shiftDown() || !context.cursorEmpty() || !context.hasItem()
                 || !context.containerSlot() || context.slotIndex() < 0
-                || context.slotIndex() >= context.containerSlots()) return false;
-        TerminalType type = terminalType(context.title(), context.containerSlots());
-        return type != TerminalType.NONE && type != TerminalType.COLOR
-                && isSeventhFloor(context.scoreboardLines());
+                || context.slotIndex() >= context.containerSlots()
+                || !isSeventhFloor(context.scoreboardLines())) return LeftClick.UNCHANGED;
+        return terminalType(context.title(), context.containerSlots()).leftClick;
     }
 
     public static boolean isTerminal(String title, int containerSlots) {
@@ -99,11 +100,16 @@ public final class TerminalMiddleClick {
     }
 
     enum TerminalType {
-        ORDER(36), NAME(45, 54), PANES(45), SAME_COLOR(45), MELODY(54), COLOR(54), NONE;
+        ORDER(LeftClick.MIDDLE, 36), NAME(LeftClick.MIDDLE, 45, 54), PANES(LeftClick.MIDDLE, 45),
+        // Match uses the button to determine direction. Keep PICKUP/0 even with the toggle on.
+        SAME_COLOR(LeftClick.SINGLE_LEFT, 45), MELODY(LeftClick.MIDDLE, 54),
+        COLOR(LeftClick.UNCHANGED, 54), NONE(LeftClick.UNCHANGED);
 
+        private final LeftClick leftClick;
         private final int[] sizes;
 
-        TerminalType(int... sizes) {
+        TerminalType(LeftClick leftClick, int... sizes) {
+            this.leftClick = leftClick;
             this.sizes = sizes;
         }
 

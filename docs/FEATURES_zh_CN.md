@@ -4,7 +4,7 @@
 
 ## 外置资源包
 
-使用 **0.3.14-alpha18+26.3** 时，将模组安装包放入 `mods`，将适配版 `.qca.zip` 或 `.qca` 文件直接放入同一实例的 `resourcepacks` 文件夹。在「选项 → 资源包」中启用、排序或停用，QCA 内没有额外开关。
+使用 **0.3.14-alpha19+26.3** 时，将模组安装包放入 `mods`，将适配版 `.qca.zip` 或 `.qca` 文件直接放入同一实例的 `resourcepacks` 文件夹。在「选项 → 资源包」中启用、排序或停用，QCA 内没有额外开关。
 
 保留完整文件名，无需解压。系统隐藏已知扩展名时，`Example.qca.zip` 显示为 `Example.qca`，保留 ZIP 压缩包图标。未安装 QCA 时，游戏仍可列出该 ZIP，但包内 `qca/` 目录下的资源不会生效。旧版 ZIP 仅改后缀无法完成格式转换。
 
@@ -73,7 +73,7 @@ Slayer Boss 和小 Boss、绯红岛小 Boss、M7 龙、特殊生物、星标怪�
 
 「地牢 → 终端 → 终端中键点击」默认关闭，独立于 Dungeon Quick View。QCA 会核对 Hypixel SkyBlock 会话、实时 F7/M7 计分板、原版箱子菜单标题和格数。计分板分段显示楼层时也能识别。首字母终端支持五行和六行布局。
 
-光标为空时，在 Order、Name、Panes、Same Color/Rubix 或 Melody 终端上方有物品的格子按一次普通左键，QCA 将其转换为一次中键。玩家自行选择格子和时机。Select Color、右键、Shift 点击、拖拽和玩家背包格子保持原样。此功能仅适用于原版箱子界面。
+光标为空时，在 Order、Name、Panes 或 Melody 终端上方有物品的格子按一次普通左键，QCA 将其转换为一次中键。玩家自行选择格子和时机。Match（Same Color / Rubix）保留左键正向切色和右键反向切色。Select Color、其他终端的右键、Shift 点击、拖拽和玩家背包格子保持原样。此功能仅适用于原版箱子界面。
 
 ### SkyBlock 0.27.2 新增适配
 

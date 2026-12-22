@@ -19,7 +19,7 @@
   "config.group.dungeon_party": "DUNGEON PARTY",
   "config.group.dungeon_terminals": "TERMINALS",
   "config.dungeon.terminal_middle_click": "Terminal Middle Click",
-  "config.desc.dungeon.terminal_middle_click": "In F7/M7, converts each normal left click to one middle click in Order, Name, Panes, Same Color and Melody terminals. Select Color and right clicks stay unchanged.",
+  "config.desc.dungeon.terminal_middle_click": "In F7/M7, converts normal left clicks to middle clicks in Order, Name, Panes and Melody. Match (Same Color) and Select Color keep both mouse buttons unchanged.",
   "config.dungeon.quick_view": "Dungeon Player Quick View",
   "config.desc.dungeon.quick_view": "Shows a colored profile for each new member of your Dungeon Party Finder group. Optional per-floor requirements can automatically send /party kick after a confirmed failure.",
   "config.setting.dungeon_requirements": "Party Finder Requirements",

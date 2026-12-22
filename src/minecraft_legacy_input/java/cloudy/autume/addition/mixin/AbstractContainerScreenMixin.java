@@ -22,10 +22,13 @@ public abstract class AbstractContainerScreenMixin {
     @ModifyArgs(method = "mouseClicked", at = @At(value = "INVOKE", target =
             "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V"))
     private void qca$convertTerminalLeftClick(Args args, MouseButtonEvent click, boolean doubled) {
-        if (!TerminalMiddleClick.shouldConvert((AbstractContainerScreen<?>) (Object) this,
-                args.get(0), args.get(1), args.get(2), args.get(3), click.hasShiftDown())) return;
-        args.set(2, 2);
-        args.set(3, ContainerInput.CLONE);
+        var action = TerminalMiddleClick.leftClickAction((AbstractContainerScreen<?>) (Object) this,
+                args.get(0), args.get(1), args.get(2), args.get(3), click.hasShiftDown());
+        if (action == TerminalMiddleClick.LeftClick.UNCHANGED) return;
+        if (action == TerminalMiddleClick.LeftClick.MIDDLE) {
+            args.set(2, 2);
+            args.set(3, ContainerInput.CLONE);
+        }
         // Vanilla sets skipNextRelease after this invocation. PICKUP_ALL is
         // checked before that flag, so its double-click branch must also stop.
         doubleclick = false;

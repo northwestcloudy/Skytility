@@ -25,11 +25,15 @@ public abstract class AbstractContainerScreenMixin {
             "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;slotClicked(Lnet/minecraft/world/inventory/Slot;ILnet/minecraft/client/input/MouseButtonEvent;Lnet/minecraft/world/inventory/ContainerInput;)V"))
     private void qca$convertTerminalLeftClick(Args args, MouseButtonEvent click, boolean doubled) {
         MouseButtonEvent slotClick = args.get(2);
-        if (slotClick.button() != InputConstants.MOUSE_BUTTON_LEFT || !TerminalMiddleClick.shouldConvert((AbstractContainerScreen<?>) (Object) this,
-                args.get(0), args.get(1), 0, args.get(3), slotClick.hasShiftDown())) return;
-        args.set(2, new MouseButtonEvent(slotClick.x(), slotClick.y(),
-                new MouseButtonInfo(InputConstants.MOUSE_BUTTON_MIDDLE, slotClick.modifiers())));
-        args.set(3, ContainerInput.CLONE);
+        if (slotClick.button() != InputConstants.MOUSE_BUTTON_LEFT) return;
+        var action = TerminalMiddleClick.leftClickAction((AbstractContainerScreen<?>) (Object) this,
+                args.get(0), args.get(1), 0, args.get(3), slotClick.hasShiftDown());
+        if (action == TerminalMiddleClick.LeftClick.UNCHANGED) return;
+        if (action == TerminalMiddleClick.LeftClick.MIDDLE) {
+            args.set(2, new MouseButtonEvent(slotClick.x(), slotClick.y(),
+                    new MouseButtonInfo(InputConstants.MOUSE_BUTTON_MIDDLE, slotClick.modifiers())));
+            args.set(3, ContainerInput.CLONE);
+        }
         // Vanilla sets skipNextRelease after this invocation. PICKUP_ALL is
         // checked before that flag, so its double-click branch must also stop.
         doubleclick = false;

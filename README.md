@@ -163,9 +163,9 @@ Inventory and menu tools include the Attribute Shard Fusion Guide, item timestam
 
 ## Terminal Middle Click
 
-Enable **Dungeons → Terminals → Terminal Middle Click** to turn one ordinary left click into one middle click in F7/M7. The toggle defaults to off and works independently of Dungeon Quick View. **0.3.14-alpha17+26.3** fixes missed clicks when the sidebar splits the floor name and supports five- and six-row Name terminals.
+**Dungeons → Terminals → Terminal Middle Click** defaults to off and works independently of Dungeon Quick View. In the vanilla F7/M7 Order, Name, Panes and Melody terminals, an ordinary left click on an occupied upper slot becomes one middle click when the cursor is empty. You choose the slot and timing.
 
-With an empty cursor, click an occupied slot in the upper part of a vanilla Order, Name, Panes, Same Color/Rubix or Melody menu. You choose the slot and timing. QCA sends one replacement click to the server. Select Color, right clicks, Shift clicks, dragging and your inventory keep their usual behavior. Custom terminal screens from other mods are outside this feature's scope.
+As of **0.3.14-alpha19+26.3**, Match (Same Color / Rubix) keeps both mouse buttons. Left-click to cycle forward and right-click to cycle backward. Select Color, right clicks in other terminals, Shift clicks, dragging and inventory slots stay unchanged. This feature only applies to vanilla chest screens.
 
 ## Installation
 

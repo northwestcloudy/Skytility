@@ -4,7 +4,7 @@ Release `0.3.13` targets Minecraft 26.2 and 26.3. See the [installation table](.
 
 ## External resource packs
 
-**0.3.14-alpha18+26.3** supports two ZIP layouts for local files directly inside `resourcepacks`. Both use a root `pack.mcmeta` and an optional root `pack.png`. Minecraft validates the metadata and manages pack selection, order and reloads. QCA reads resources directly from the archive without extracting files to disk or executing code.
+**0.3.14-alpha19+26.3** supports two ZIP layouts for local files directly inside `resourcepacks`. Both use a root `pack.mcmeta` and an optional root `pack.png`. Minecraft validates the metadata and manages pack selection, order and reloads. QCA reads resources directly from the archive without extracting files to disk or executing code.
 
 - Original `.qca` packs keep `assets/` at the root. QCA extends vanilla pack discovery to recognize the suffix.
 - For `.qca.zip`, move the resource tree under `qca/assets/`, preserving all paths below `assets/`. Minecraft can list the ZIP from its root metadata. QCA reads the `qca/` overlay when the pack is selected. Without QCA, the overlay is inactive.
@@ -549,9 +549,11 @@ Release-check state and a confirmed remote result are process-memory only; no up
 
 On each eligible press, `LocationTracker.liveTerminalRows` reads up to 15 visible entries from the current sidebar, excluding the objective title. For team entries without an explicit display, it checks both the rendered text and the joined prefix and suffix so a synthetic holder cannot split the floor name. Only complete The Catacombs (F7) or (M7) location rows qualify. Missing or conflicting evidence preserves the original click. Queue selections and past floors never qualify. The Name terminal accepts 45 or 54 slots. External menu packs leave both layouts untouched.
 
-`dungeons.terminalMiddleClick` is an independent, default-off Dungeons → Terminals toggle, separate from Quick View. Each physical ordinary left click revalidates official Mod API SkyBlock authority, live F7/M7 sidebar evidence, the current screen and player's actual ChestMenu, exact title and upper-container size, an occupied upper slot, and an empty cursor. Order, Name, Panes, Same Color/Rubix, and Melody qualify; Select Color is explicitly excluded. Insufficient evidence preserves the original input. Right clicks, Shift input, player-inventory slots, and dragging are unchanged; the player chooses the target and Melody timing.
+`dungeons.terminalMiddleClick` is an independent, default-off Dungeons → Terminals toggle, separate from Quick View. Each physical ordinary left click revalidates official Mod API SkyBlock authority, live F7/M7 sidebar evidence, the current screen and player's actual ChestMenu, exact title and upper-container size, an occupied upper slot, and an empty cursor. Only Order, Name, Panes and Melody use middle clicks. Select Color keeps vanilla input. Insufficient evidence preserves the original input. Right clicks, Shift input, player-inventory slots, and dragging are unchanged; the player chooses the target and Melody timing.
 
-Minecraft 26.3 maps SDL left button 1 to container button 0. At the `slotClicked` invocation in `mouseClicked`, the `ModifyArgs` hook replaces that press with an SDL middle-button event (2) and changes `PICKUP` to `CLONE`. Minecraft 26.2 uses an integer button argument directly. Both paths produce one `CLONE` with button 2. Clearing `doubleclick` lets vanilla `skipNextRelease` consume the release without a second `PICKUP_ALL`. Group Builder observes clicks independently.
+Minecraft 26.3 maps SDL left button 1 to container button 0. At the `slotClicked` invocation in `mouseClicked`, the `ModifyArgs` hook replaces that press with an SDL middle-button event (2) and changes `PICKUP` to `CLONE`. Minecraft 26.2 uses an integer button argument directly. Both conversion paths produce one `CLONE` with button 2.
+
+Match (Same Color / Rubix) keeps the original mouse event and container input so that direction checks see `PICKUP/0` for left and `PICKUP/1` for right. With the toggle enabled, eligible Match left clicks share the double-click guard with the four converted terminals. Clearing `doubleclick` lets vanilla `skipNextRelease` consume the release without a second `PICKUP_ALL`. Group Builder observes clicks independently.
 
 The replacement is a standard container input sent to the server and must not be described as wholly passive or packet-free. Other mods' custom Terminal GUIs are outside this vanilla ChestMenu path. Authenticated live acceptance and every-modpack compatibility remain unverified.
 
@@ -559,7 +561,7 @@ The replacement is a standard container input sent to the server and must not be
 
 | Trigger | Exact action | Automatic? |
 |---|---|---|
-| Player ordinarily left-clicks an occupied upper slot in an eligible F7/M7 terminal with Terminal Middle Click enabled | Replace the same vanilla container input with button 2 + `ContainerInput.CLONE`; preserve Select Color, right/Shift clicks, inventory slots and dragging | No; the physical press is required, with no answer/timing selection, queue or repeat loop |
+| Player ordinarily left-clicks an occupied upper slot in an eligible F7/M7 terminal with Terminal Middle Click enabled | Use button 2 + `ContainerInput.CLONE` only in Order, Name, Panes and Melody. Keep both buttons in Match and Select Color. Preserve Shift clicks, inventory slots and dragging | No; the physical press is required, with no answer/timing selection, queue or repeat loop |
 | `/qca`, `/qc` | Opens the local QCA settings screen | No server payload |
 | `/qshard [English query]` | Opens the local offline Shard Fusion Guide and pre-fills its search | No server payload |
 | `/cake`, `/centurycakeeffect` | Opens the local Century Cake effects/timer screen | No server payload |

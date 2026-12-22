@@ -157,9 +157,9 @@ Quick View 只连接固定的 `https://api.qcloudy.net`；模组不包含也不�
 
 ## 终端中键点击
 
-在「地牢 → 终端」开启「终端中键点击」后，F7/M7 中的一次普通左键会转换成一次中键。开关默认关闭，独立于 Dungeon Quick View。**0.3.14-alpha17+26.3** 修复了楼层文字分段时左键仍会拿起物品的问题，并支持五行和六行首字母终端。
+「地牢 → 终端 → 终端中键点击」默认关闭，独立于 Dungeon Quick View。开启后，在 F7/M7 原版 Order、Name、Panes 和 Melody 终端中，光标为空时点击上方有物品的格子，一次普通左键会转换为一次中键。玩家自行选择格子和时机。
 
-光标为空时，点击原版 Order、Name、Panes、Same Color/Rubix 或 Melody 终端上方有物品的格子即可。玩家自行选择格子和时机，QCA 只向服务器发送一次替换后的点击。Select Color、右键、Shift 点击、拖拽和玩家背包保持原样。此功能仅适用于原版箱子界面。
+从 **0.3.14-alpha19+26.3** 起，Match（Same Color / Rubix）保留原生左右键，左键正向切色，右键反向切色。Select Color、其他终端的右键、Shift 点击、拖拽和玩家背包保持原样。此功能仅适用于原版箱子界面。
 
 ## 安装
 

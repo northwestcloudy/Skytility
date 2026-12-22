@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.14-alpha19] - 2026-12-22
+
+- Restored left and right clicks in Match (Same Color / Rubix). With **Terminal Middle Click** enabled, a correct left click could be blocked by a terminal solver.
+
 ## [0.3.14-alpha18] - 2026-12-20
 
 - Fixed **Island Weather HUD** missing brief weather icons, clocks and locations split across the sidebar, and weather in subareas such as Garden plots.
