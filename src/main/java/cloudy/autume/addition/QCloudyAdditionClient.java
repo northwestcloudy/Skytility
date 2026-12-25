@@ -83,7 +83,7 @@ import java.util.concurrent.CompletableFuture;
 
 public final class QCloudyAdditionClient implements ClientModInitializer {
     public static final String MOD_ID = "qcloudy_addition";
-    public static final Logger LOGGER = LoggerFactory.getLogger("QCloudy_Addition");
+    public static final Logger LOGGER = LoggerFactory.getLogger(ModText.DISPLAY_NAME);
     private static final FriendRosterStore FRIEND_ROSTERS = FriendRosterStore.createDefault();
     private static final GuildRosterStore GUILD_ROSTERS = GuildRosterStore.createDefault();
     private static final PartyAutoAcceptManager PARTY_AUTO_ACCEPT =
@@ -108,7 +108,6 @@ public final class QCloudyAdditionClient implements ClientModInitializer {
     private static final KeyMapping TOGGLE_EMPTY_HAND = KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.qcloudy_addition.toggle_empty_hand", MinecraftInputCompat.KEYBOARD,
             InputConstants.UNKNOWN.getValue(), KEY_CATEGORY));
-    private static final String[] COMMAND_ALIASES = {"qca", "qc"};
     private int ticks;
 
     @Override
@@ -234,18 +233,12 @@ public final class QCloudyAdditionClient implements ClientModInitializer {
                 Identifier.fromNamespaceAndPath(MOD_ID, "main_hud"), (graphics, tickCounter) -> HudRenderer.render(graphics));
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            for (String alias : COMMAND_ALIASES) {
-                if (dispatcher.getRoot().getChild(alias) != null) {
-                    LOGGER.warn("Skipping client command /{} because another mod already registered it", alias);
-                    continue;
-                }
-                dispatcher.register(ClientCommands.literal(alias).executes(context -> {
-                    var client = context.getSource().getClient();
-                    client.execute(() -> MinecraftClientCompat.setScreen(client,
-                            new ConfigScreen(MinecraftClientCompat.screen(client))));
-                    return 1;
-                }));
-            }
+            SettingsCommands.register(dispatcher, context -> {
+                var client = context.getSource().getClient();
+                client.execute(() -> MinecraftClientCompat.setScreen(client,
+                        new ConfigScreen(MinecraftClientCompat.screen(client))));
+                return 1;
+            });
             if (dispatcher.getRoot().getChild("th") == null) {
                 dispatcher.register(ClientCommands.literal("th").executes(context -> {
                     var connection = context.getSource().getClient().getConnection();
@@ -279,7 +272,7 @@ public final class QCloudyAdditionClient implements ClientModInitializer {
             registerPartyClientCommands(dispatcher);
         });
 
-        LOGGER.info("QCloudy_Addition initialized in client-side mode");
+        LOGGER.info("{} initialized in client-side mode", ModText.DISPLAY_NAME);
     }
 
     public static boolean matchesChord(ChordAction action, KeyEvent event) {
@@ -775,7 +768,7 @@ public final class QCloudyAdditionClient implements ClientModInitializer {
                 case NONE -> ModText.component("party.command.invalid_arguments");
             };
         }
-        client.player.sendSystemMessage(Component.literal("[QCA] ")
+        client.player.sendSystemMessage(Component.literal(ModText.CHAT_PREFIX)
                 .withStyle(ChatFormatting.AQUA).append(feedback.copy().withStyle(ChatFormatting.RED)));
         return localInput;
     }

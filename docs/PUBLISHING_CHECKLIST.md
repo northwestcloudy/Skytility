@@ -1,3 +1,15 @@
+# Skytility stable update checklist
+
+1. Check the [live manifest](https://www.qcloudy.net/assets/data/release-manifest.json). Leave it unchanged for Alpha and Beta. Set `release_baseline_sequence` in `gradle.properties` to the next stable sequence for a new Release so it cannot notify users about itself.
+2. Build both Release targets with `bash tools/build_all_versions.sh`. The playable and source JARs are in `release/`. The script stages two compatibility copies and a draft `release-manifest.json` in `release/update-compat/v<version>/`. For separate builds, check that both were built from the same revision before running `python3 tools/prepare_release_updates.py`.
+3. On the same `northwestcloudy/Skytility` GitHub Release tagged `v<version>`, include the Skytility playable JAR, sources and byte-identical QCloudy_Addition alias for each target. Tell players to install one copy. List only the Skytility builds on Modrinth and the website. Never reuse the old repository name.
+4. Check both URLs, lengths and SHA-256 digests for each target. New filenames use the new repository. Legacy URLs must retain `northwestcloudy/QCloudy-Addition`. If any link or digest fails, hold the manifest. Once the Release is public and verified, deploy the draft at the original endpoint with a direct HTTP 200 response. Keep the download and changelog pages available.
+5. Verify a single notification in eligible old and new clients, with no notice for an identical baseline, wrong Minecraft version or Alpha. Run the offline generator tests with `python3 tools/test_prepare_release_updates.py`.
+
+The following historical checklist applies to its original release.
+
+---
+
 # Release 0.3.9 publication checklist
 
 > This file preserves the Release 0.3.9 publication baseline. Release 0.3.9 did not contain the Release-update checker. Checker-specific items below are forward-looking requirements for the first later Beta/Release that contains it and must not be used to claim that the published 0.3.9 JARs already provide update notices.

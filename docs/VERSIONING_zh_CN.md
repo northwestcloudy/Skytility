@@ -1,6 +1,6 @@
 # 版本与产物命名规则
 
-QCloudy_Addition 将模组核心版本、Minecraft 目标版本、发布通道和 Alpha 迭代号分开管理。每次交付产物时，都必须明确并核对发布通道与完整版本号。
+Skytility 将模组核心版本、Minecraft 目标版本、发布通道和 Alpha 迭代号分开管理。每次交付产物时，都必须明确并核对发布通道与完整版本号。
 
 ## 通道判断
 
@@ -10,7 +10,7 @@ QCloudy_Addition 将模组核心版本、Minecraft 目标版本、发布通道�
 - 每一次新的 Alpha 产物交付都必须在构建前把 `alpha_iteration` 精确递增一次。即使只是纠正后重新构建，也不得复用上一份交付的 Alpha 编号。
 - Beta 是公开测试通道，但不是稳定更新候选；Release 是游戏内更新检查追踪的稳定通道。
 
-当前开发版本为 **0.3.14-alpha19+26.3**。稳定版仍为 0.3.13，更新基线为 3。
+当前开发版本为 **0.3.14-alpha20+26.3**。稳定版仍为 0.3.13，更新基线为 3。
 
 ## Alpha 序号重置
 
@@ -23,9 +23,9 @@ Alpha 序号只属于当前核心版本周期，不是跨版本永久累加的�
 
 ## 产物格式
 
-- Alpha：`QCloudy_Addition-0.3.14-alpha19+26.3.jar`。
-- Beta：`QCloudy_Addition-0.3.11+26.3-Beta.jar` 或 `QCloudy_Addition-0.3.11+26.2-Beta.jar`。
-- Release：`QCloudy_Addition-0.3.13+26.2-Release.jar` 和 `QCloudy_Addition-0.3.13+26.3-Release.jar`。
+- Alpha：`Skytility-0.3.14-alpha20+26.3.jar`。
+- Beta：`Skytility-<version>+26.3-Beta.jar` 或 `Skytility-<version>+26.2-Beta.jar`。
+- Release：`Skytility-<version>+26.2-Release.jar` 和 `Skytility-<version>+26.3-Release.jar`。
 - Sources 使用相同版本，并在 `.jar` 前增加 `-sources`。
 
 ## 构建属性
@@ -35,8 +35,9 @@ Alpha 序号只属于当前核心版本周期，不是跨版本永久累加的�
 ```properties
 minecraft_version=26.3
 release_channel=Alpha
+archives_base_name=Skytility
 mod_version=0.3.14
-alpha_iteration=19
+alpha_iteration=20
 release_baseline_sequence=3
 ```
 
@@ -44,8 +45,14 @@ release_baseline_sequence=3
 
 Fabric 内部元数据使用便于版本比较的格式：
 
-- Alpha：`0.3.14-alpha19+26.3`
-- Beta：`0.3.11-beta+26.3` 或 `0.3.11-beta+26.2`
-- Release：`0.3.13+26.2` 和 `0.3.13+26.3`
+- Alpha：`0.3.14-alpha20+26.3`
+- Beta：`<version>-beta+26.3` 或 `<version>-beta+26.2`
+- Release：`<version>+26.2` 和 `<version>+26.3`
 
 Gradle 会根据这些属性同时生成产物名称和内部元数据版本。不要再手动重命名已经构建的 JAR。
+
+## 更名后的兼容约定
+
+- 保持 Fabric ID、资源命名空间和配置文件 `config/qcloudy_addition.json` 不变。找不到该文件时，仍能读取早期的 `config/autumecloudyaddition.json`。不要同时安装新旧两份 JAR。
+- 0.3.13 及以前的历史文件名不改。Skytility 的版本号与稳定版发布序号沿用原有顺序。
+- 双版本正式构建通过 `tools/build_all_versions.sh` 调用 `tools/prepare_release_updates.py`。脚本只在本地生成旧名兼容副本和清单草稿。发布前请按[正式版检查清单](PUBLISHING_CHECKLIST_zh_CN.md)核对两套名称及下载链接。

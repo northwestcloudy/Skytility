@@ -1,3 +1,15 @@
+# Skytility 正式版更新提醒
+
+1. 核对[线上清单](https://www.qcloudy.net/assets/data/release-manifest.json)的 `releaseSequence`。Alpha 与 Beta 不更改线上清单。正式版使用下一个序号，写入 `gradle.properties` 中的 `release_baseline_sequence`，确保新包不会提示更新到自身。
+2. 使用 `bash tools/build_all_versions.sh` 构建 26.2 与 26.3 两个正式版。安装包和源码包位于 `release/`。脚本还会在 `release/update-compat/v<version>/` 生成两个旧名安装包和 `release-manifest.json` 草稿。手动分开构建两个版本时，请确认来自同一次源码，再执行 `python3 tools/prepare_release_updates.py`。
+3. 发布到 `northwestcloudy/Skytility` 同一个 `v<version>` Release。每个目标上传 Skytility 安装包、源码包和字节相同的 QCloudy_Addition 兼容安装包。注明只安装一份。Modrinth 和官网只展示新名安装包。不要复用旧仓库名。
+4. 核对两个目标的新旧链接、文件长度和 SHA-256。新名链接使用新仓库，旧名链接保留 `northwestcloudy/QCloudy-Addition` 原路径。若有一项下载失败或内容不同，暂停更新清单。只有正式版公开且链接全部验证通过后，才将该草稿部署到原地址，直接返回 HTTP 200。保持下载页和更新日志页地址有效。
+5. 使用旧版和新版检查器验证每个受支持目标都只提醒一次，同序号、不同 Minecraft 版本或 Alpha 不提示。检查清单生成器的离线测试可运行 `python3 tools/test_prepare_release_updates.py`。
+
+以下为历史记录，适用于当时的发布。
+
+---
+
 # Release 0.3.9 发布检查清单
 
 > 本文件保留 Release 0.3.9 的发布基线。Release 0.3.9 并未包含 Release 更新检查器。下方与检查器相关的条目是留给首个后续 Beta/Release 的前瞻要求，不能据此声称已经发布的 0.3.9 JAR 具备更新提醒。

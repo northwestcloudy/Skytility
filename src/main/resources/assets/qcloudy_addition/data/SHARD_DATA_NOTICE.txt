@@ -1,4 +1,4 @@
-QCloudy_Addition Attribute Shard reference data notice
+Skytility Attribute Shard reference data notice
 
 The normalized Attribute effect and acquisition summaries in shard_fusions.json
 are derived from the Hypixel SkyBlock Wiki Attributes tables and Attribute
@@ -12,5 +12,5 @@ https://creativecommons.org/licenses/by-nc-sa/3.0/
 The official Hypixel Bazaar resource list is used as the 320-Shard identity
 allow-list. Fusion identities and rules are cross-validated against the
 MIT-licensed SkyShards data described in the repository's
-THIRD_PARTY_NOTICES.md. QCloudy_Addition program code remains licensed under
+THIRD_PARTY_NOTICES.md. Skytility program code remains licensed under
 the repository's LGPL-3.0-or-later license.

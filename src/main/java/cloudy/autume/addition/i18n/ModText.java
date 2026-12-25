@@ -15,6 +15,9 @@ import java.util.Locale;
 import java.util.Map;
 
 public final class ModText {
+    public static final String DISPLAY_NAME = "Skytility";
+    public static final String CHAT_PREFIX = "[" + DISPLAY_NAME + "] ";
+
     private static final Type MAP_TYPE = new TypeToken<Map<String, String>>() { }.getType();
     private static final Map<String, String> ENGLISH = load("en_us");
     private static final Map<String, String> CHINESE = load("zh_cn");

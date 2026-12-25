@@ -87,7 +87,7 @@ public final class ReleaseUpdateChecker {
         return HttpRequest.newBuilder(MANIFEST_URI)
                 .timeout(REQUEST_TIMEOUT)
                 .header("Accept", "application/json")
-                .header("User-Agent", "QCloudy_Addition/" + build.version())
+                .header("User-Agent", "Skytility/" + build.version())
                 .GET()
                 .build();
     }

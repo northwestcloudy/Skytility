@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.14-alpha20] - 2026-12-25
+
+- **Skytility** is the new name for QCloudy Addition. Replace the old JAR to keep your settings, HUD layout, key bindings and resource packs.
+- Open settings with `/skytility`, `/qca` or `/qc`.
+- Future stable releases can notify clients under both names. Alpha builds still skip update checks.
+
 ## [0.3.14-alpha19] - 2026-12-22
 
 - Restored left and right clicks in Match (Same Color / Rubix). With **Terminal Middle Click** enabled, a correct left click could be blocked by a terminal solver.

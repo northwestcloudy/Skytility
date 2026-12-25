@@ -33,7 +33,7 @@ import java.util.Map;
 public final class CenturyCakeManager {
     static final long DURATION_MS = 48L * 60L * 60L * 1_000L;
     private static final int MAX_PROFILES = 64;
-    private static final Logger LOGGER = LoggerFactory.getLogger("QCloudy_Addition/CenturyCakes");
+    private static final Logger LOGGER = LoggerFactory.getLogger(ModText.DISPLAY_NAME + "/CenturyCakes");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir()
             .resolve("qcloudy_addition_century_cakes.json");

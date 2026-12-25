@@ -25,10 +25,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.ToIntFunction;
 
-/** Builds the colored, hover-first QCA Player Quick View chat component. */
+/** Builds the colored, hover-first Player Quick View chat component. */
 public final class DungeonQuickViewMessage {
     static final int TARGET_LINE_WIDTH = 330;
-    private static final String TITLE = " QCA Player Quick View ";
+    private static final String TITLE = " " + ModText.DISPLAY_NAME + " Player Quick View ";
     private static final String LINE_GLYPH = "─";
     private static final DungeonQuickViewSnapshot.DungeonClass[] ODIN_CLASS_ORDER = {
             DungeonQuickViewSnapshot.DungeonClass.ARCHER,
@@ -64,7 +64,7 @@ public final class DungeonQuickViewMessage {
     public static Component unavailable(String playerName, String reason) {
         Component detail = Component.literal(reason == null || reason.isBlank()
                 ? "Dungeon profile data is unavailable." : reason).withStyle(ChatFormatting.RED);
-        MutableComponent output = Component.literal("[QCA] ")
+        MutableComponent output = Component.literal(ModText.CHAT_PREFIX)
                 .withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD);
         output.append(Component.literal("Dungeon Quick View unavailable for ")
                 .withStyle(ChatFormatting.GRAY));
@@ -100,7 +100,7 @@ public final class DungeonQuickViewMessage {
     static Component failures(String playerName, String floor,
                               DungeonRequirementEvaluation evaluation,
                               String actionError) {
-        MutableComponent output = Component.literal("[QCA] ")
+        MutableComponent output = Component.literal(ModText.CHAT_PREFIX)
                 .withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD);
         output.append(Component.literal(ModText.get(
                 "dungeon.requirements.failed_header", playerName, floor))

@@ -1,3 +1,12 @@
+# Skytility 0.3.14-alpha20+26.3 · 2026-12-25
+
+- Built for Minecraft 26.3 with Java 25.0.3, Fabric Loader 0.20.1 and Fabric API 0.166.2+26.3. All 781 tests in 101 suites passed with no skips. Three release-manifest generator tests passed separately. The existing Hypixel Mod API version-format warning remains.
+- An isolated singleplayer client saved a test configuration with Alpha 19. The final Skytility JAR preserved language, HUD coordinates, player appearance, weather, Wolf Slayer, nameplates, Dungeon settings, a rebound key and modifiers. A separate run exercised the earlier configuration fallback. All three settings commands opened Skytility and the tested values survived a save and reload.
+- Six existing Beta and Release JARs recognized a simulated future stable release with matching aliases. None recognized a new-name-only manifest. Alpha 19 and 20 skipped the notice. In isolated clients, submitting the same local result twice produced one chat message, a system toast and the two expected links in both Release 0.3.13 and the new checker using simulated eligible build metadata.
+- The final installation and sources JARs passed CRC, JDK archive, metadata, 35 Mixin and 743 paired translation key checks. No live Hypixel validation, release publication or live manifest replacement was performed.
+
+---
+
 # QCloudy Addition 0.3.13 Release · 2026-12-15
 
 Both client-only Fabric builds were produced in separate clean directories with Java 25, Gradle 9.6.1 and Loom 1.17.17.

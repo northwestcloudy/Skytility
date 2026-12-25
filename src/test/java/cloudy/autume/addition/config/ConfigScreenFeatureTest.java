@@ -1,5 +1,6 @@
 package cloudy.autume.addition.config;
 
+import cloudy.autume.addition.i18n.ModText;
 import com.google.gson.Gson;
 import com.mojang.blaze3d.platform.InputConstants;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,27 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class ConfigScreenFeatureTest {
+    @Test
+    void bothLanguagesShowSkytilityForLegacyControlsProviderAndReleaseNotices() {
+        var provider = UnifiedModIntegration.Provider.valueOf("QCLOUDY");
+        assertEquals("qcloudy_addition", provider.modId);
+        assertEquals("Skytility", provider.displayName);
+        String originalLanguage = ConfigManager.get().language;
+        try {
+            for (String locale : List.of("en_us", "zh_cn")) {
+                ConfigManager.get().language = locale;
+                assertEquals("Skytility", ModText.get("key.category.qcloudy_addition.controls"));
+                assertEquals("Skytility", ModText.get("key.categories.qcloudy_addition.controls"));
+                assertTrue(ModText.get("update.release.toast.title").startsWith("Skytility "));
+                String message = ModText.get("update.release.chat", "0.3.14", "Release 0.3.13");
+                assertTrue(message.startsWith("[Skytility] "));
+                assertTrue(message.contains("0.3.14") && message.contains("Release 0.3.13"));
+            }
+        } finally {
+            ConfigManager.get().language = originalLanguage;
+        }
+    }
+
     @Test
     void hudAnimationsIsTheFirstFeatureAndUsesTheSharedAnimationSetting() {
         ConfigScreen.Feature feature = ConfigScreen.Feature.values()[0];

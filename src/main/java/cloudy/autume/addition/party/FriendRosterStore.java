@@ -1,5 +1,6 @@
 package cloudy.autume.addition.party;
 
+import cloudy.autume.addition.i18n.ModText;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
@@ -17,7 +18,7 @@ import java.util.Map;
 /** Persists observed friend classifications independently for each Minecraft account. */
 public final class FriendRosterStore {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Logger LOGGER = LoggerFactory.getLogger("QCloudy_Addition/Friends");
+    private static final Logger LOGGER = LoggerFactory.getLogger(ModText.DISPLAY_NAME + "/Friends");
     private static final int MAX_ACCOUNTS = 32;
     private static final int SCHEMA_VERSION = 3;
     private final Path file;

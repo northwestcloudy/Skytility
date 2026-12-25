@@ -1,5 +1,7 @@
 package cloudy.autume.addition.slayer;
 
+import cloudy.autume.addition.i18n.ModText;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -125,7 +127,7 @@ final class WolfSlayerDiagnostics {
 
     List<String> lines() {
         var result = new ArrayList<String>(entries.size() + 1);
-        result.add("QCA Wolf Slayer diagnostic v1 | local | no original chat or entity identifiers");
+        result.add(ModText.DISPLAY_NAME + " Wolf Slayer diagnostic v1 | local | no original chat or entity identifiers");
         for (Entry entry : entries) {
             result.add("+" + TimeUnit.NANOSECONDS.toMillis(entry.elapsed()) + "ms tick=" + entry.tick()
                     + " " + entry.data());

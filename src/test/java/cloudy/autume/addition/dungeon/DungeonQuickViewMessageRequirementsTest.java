@@ -64,7 +64,7 @@ final class DungeonQuickViewMessageRequirementsTest {
 
         assertEquals(RequirementStatus.FAIL, evaluation.status());
         assertEquals(9, evaluation.failures().size());
-        assertTrue(text.startsWith("[QCA] GhostsTM does not meet the M7 requirements:"));
+        assertTrue(text.startsWith("[Skytility] GhostsTM does not meet the M7 requirements:"));
         assertInOrder(text,
                 "M7 Completions: 312 / Required ≥ 400",
                 "Duplicate Class: Archer is already used by ExistingArcher",
@@ -75,7 +75,7 @@ final class DungeonQuickViewMessageRequirementsTest {
                 "Terminator: Not owned / Required: Owned",
                 "Golden Dragon: Not owned / Required: Owned",
                 "Ender Dragon: Not owned / Required: Owned");
-        assertFalse(text.contains("QCA Player Quick View"));
+        assertFalse(text.contains("Skytility Player Quick View"));
         assertFalse(text.contains("Catacombs:"));
         assertFalse(text.contains("CLICK HERE TO KICK"));
         assertTrue(flatten(message).stream()
@@ -130,9 +130,9 @@ final class DungeonQuickViewMessageRequirementsTest {
         assertEquals(RequirementStatus.FAIL, evaluation.status());
         assertInOrder(text,
                 "F7 Completions: 50 / Required ≥ 100",
-                "Duplicate Class: PartyInfo has 3 existing members, but QCA has 1 class records",
+                "Duplicate Class: PartyInfo has 3 existing members, but Skytility has 1 class records",
                 "Automatic party kick: You are no longer the party leader");
-        assertFalse(text.contains("QCA Player Quick View"));
+        assertFalse(text.contains("Skytility Player Quick View"));
         assertRemovedStatusLinesAreAbsent(text);
     }
 
@@ -181,7 +181,7 @@ final class DungeonQuickViewMessageRequirementsTest {
         String text = message.getString();
 
         assertEquals(RequirementStatus.UNKNOWN, evaluation.status());
-        assertTrue(text.contains("QCA Player Quick View"));
+        assertTrue(text.contains("Skytility Player Quick View"));
         assertTrue(text.contains("Catacombs:"));
         assertTrue(text.contains("Unable to verify:"));
         assertInOrder(text,
@@ -247,7 +247,7 @@ final class DungeonQuickViewMessageRequirementsTest {
         String text = message.getString();
 
         assertEquals(RequirementStatus.PASS, evaluation.status());
-        assertTrue(text.contains("QCA Player Quick View"));
+        assertTrue(text.contains("Skytility Player Quick View"));
         assertTrue(text.contains("Catacombs:"));
         assertFalse(text.contains("Requirements"));
         assertFalse(text.contains("Unable to verify:"));

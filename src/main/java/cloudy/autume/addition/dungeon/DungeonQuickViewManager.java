@@ -132,7 +132,7 @@ public final class DungeonQuickViewManager {
             Component status = floor == null
                     ? ModText.component("dungeon.party_finder_floor_missing")
                     : ModText.component("dungeon.party_finder_floor_detected", floor.id());
-            client.player.sendSystemMessage(Component.literal("[QCA] ")
+            client.player.sendSystemMessage(Component.literal(ModText.CHAT_PREFIX)
                     .withStyle(ChatFormatting.AQUA).append(status));
         }
         DungeonJoinParser.event(raw).ifPresent(event -> {

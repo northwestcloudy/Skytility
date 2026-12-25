@@ -1,5 +1,6 @@
 package cloudy.autume.addition.config;
 
+import cloudy.autume.addition.i18n.ModText;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -18,7 +19,7 @@ import java.util.function.BooleanSupplier;
 
 /** Imports the current instance's appearance settings. Either Fabric client entrypoint can run first. */
 public final class PlayerVisualMigration {
-    private static final Logger LOGGER = LoggerFactory.getLogger("QCloudy_Addition/Appearance");
+    private static final Logger LOGGER = LoggerFactory.getLogger(ModText.DISPLAY_NAME + "/Appearance");
     private static final Gson GSON = new Gson();
     private static final String SOURCE = "com.northwestcloudymac.dynamicplayermodel.config.PlayerScaleConfig";
     private static boolean initialized;
@@ -35,7 +36,7 @@ public final class PlayerVisualMigration {
         try {
             sync(ConfigManager.get(), read(file), ConfigManager::trySave);
         } catch (IOException | RuntimeException e) {
-            LOGGER.warn("Cannot import the player appearance file, keeping QCA settings", e);
+            LOGGER.warn("Cannot import the player appearance file, keeping {} settings", ModText.DISPLAY_NAME, e);
         }
     }
 

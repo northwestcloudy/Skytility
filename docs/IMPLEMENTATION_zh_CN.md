@@ -1,25 +1,25 @@
-# QCloudy_Addition 功能实现与数据流细致说明
+# Skytility 功能实现与数据流细致说明
 
-Release `0.3.13` 面向 Minecraft 26.2 和 26.3。两个版本的依赖要求见[安装说明](../README_zh_CN.md#安装)。
+QCloudy Addition 正式版 `0.3.13` 面向 Minecraft 26.2 和 26.3。两个版本的依赖要求见[安装说明](../README_zh_CN.md#安装)。
 
 ## 外置资源包
 
-**0.3.14-alpha19+26.3** 支持直接放在本地 `resourcepacks` 文件夹中的两种 ZIP 布局。两种格式都在根目录放置 `pack.mcmeta`，可选图标为根目录的 `pack.png`。原版负责校验元数据、选择、排序和重载。QCA 直接读取压缩包内的资源，不落盘解压，也不执行包内代码。
+**0.3.14-alpha20+26.3** 支持直接放在本地 `resourcepacks` 文件夹中的两种 ZIP 布局。两种格式都在根目录放置 `pack.mcmeta`，可选图标为根目录的 `pack.png`。原版负责校验元数据、选择、排序和重载。Skytility 直接读取压缩包内的资源，不落盘解压，也不执行包内代码。
 
-- 原有 `.qca` 包继续在根目录放置 `assets/`。QCA 扩展原版的资源包后缀检查以识别该格式。
-- 新的 `.qca.zip` 包将资源放在 `qca/assets/`，保留 `assets/` 下的相对路径。原版通过根目录的元数据列出压缩包。选中后由 QCA 读取 `qca/` 覆盖层。未安装 QCA 时，这一层的资源不生效。
+- 原有 `.qca` 包继续在根目录放置 `assets/`。Skytility 扩展原版的资源包后缀检查以识别该格式。
+- 新的 `.qca.zip` 包将资源放在 `qca/assets/`，保留 `assets/` 下的相对路径。原版通过根目录的元数据列出压缩包。选中后由 Skytility 读取 `qca/` 覆盖层。未安装 Skytility 时，这一层的资源不生效。
 
 以下路径均相对于资源根目录。新格式的资源根目录为 `qca/`。
 
 - 可选的 `assets/qcloudy_addition/menus/skyblock.json` 指定背景采样列，以及是否隐藏装饰玻璃板和纯菜单中的闲置空位。在 `.qca.zip` 中，完整路径为 `qca/assets/qcloudy_addition/menus/skyblock.json`。这些规则只影响 SkyBlock 按钮菜单的上半部分，保留按钮图标、实际输入格、玩家背包、原有点击逻辑和地牢终端。
   - 同一个资源包还需提供 `minecraft:textures/gui/container/generic_54.png`。将 `backgroundColumn` 设为左边距中没有图案的一列，取值为 1 到 6。
-  - 可从[通用菜单规则](examples/skyblock.json)开始适配。最简的 `<自选名称>.qca.zip` 只需根目录的兼容版 `pack.mcmeta`、上述规则文件和自己的 `qca/assets/minecraft/textures/gui/container/generic_54.png`。QCA 从同一个已启用的包读取规则和底图，不限定包名。若其他包覆盖了底图，隐藏空格的效果会停用。底图左侧没有干净边距时可省略规则。普通 ZIP 只改后缀无法完成转换。
+  - 可从[通用菜单规则](examples/skyblock.json)开始适配。最简的 `<自选名称>.qca.zip` 只需根目录的兼容版 `pack.mcmeta`、上述规则文件和自己的 `qca/assets/minecraft/textures/gui/container/generic_54.png`。Skytility 从同一个已启用的包读取规则和底图，不限定包名。若其他包覆盖了底图，隐藏空格的效果会停用。底图左侧没有干净边距时可省略规则。普通 ZIP 只改后缀无法完成转换。
   - 旧包继续使用 `navigation` 和 `displayOnly`。从 Alpha 12 起，包可用 `automatic` 按内容识别 1 至 6 行菜单。可通过导航按钮、`buttonHints` 操作提示或命名按钮与占位板组合识别。命中 `keepGrid` 的标题保留完整布局。命中 `keepEmpty` 或 `inputHints` 的输入界面仅隐藏装饰板。标题规则只识别首尾的 `*` 通配符。
   - `fillerPanes` 指定空名装饰板。`automatic.hiddenPanes` 按标题匹配隐藏整个提示框的装饰板，通用规则用 `*`。即使没有菜单按钮也可单独处理这些格子。保留命名按钮、有效说明、多件物品、附魔光效及真实 SkyBlock 物品。每个界面缓存上栏内容，容器内容、标题或包规则发生变化时重新识别。
 
 - 在 `assets/qcloudy_addition/items/overrides/minecraft/<物品名>.json` 中定义基础模型，在 `assets/qcloudy_addition/items/overrides/skyblock/<小写物品ID>.json` 中定义专用模型。贴图和模型使用独立命名空间。
 - 渲染时仅更换本地模型键。纸张、三种原版箭、SkyBlock 箭矢与钻头保留传入模型。钻头按工具 ID 识别，缺少 ID 时检查物品说明中的钻头类型行。其余物品先查 SkyBlock 精确映射（如 Katana），再按注册表中的 Minecraft ID 查基础模型。没有匹配规则或原本就没有模型时，保留传入值。优先级更高的普通资源包仍然生效。仅含专用规则的包不会改变普通物品。
-- 在匹配专用和基础模型前，QCA 保留 `hypixel_skyblock:item/cosmetic/` 下的传入模型及 `RUNE`、`UNIQUE_RUNE` 两种独立符文物品的图标。用于特效的染色物品可以没有 SkyBlock ID。装备上存在 `runes` 属性不影响正常匹配。
+- 在匹配专用和基础模型前，Skytility 保留 `hypixel_skyblock:item/cosmetic/` 下的传入模型及 `RUNE`、`UNIQUE_RUNE` 两种独立符文物品的图标。用于特效的染色物品可以没有 SkyBlock ID。装备上存在 `runes` 属性不影响正常匹配。
 
 - 若传入模型不同于基础物品，通用映射会跳过缺少 SkyBlock ID 的图标、地图和头颅等载体、其他模组的模型以及展示实体、盔甲架、投射物和物品粒子的特效。落地物品仍可按装备规则匹配。
 - 资源重载时读取模型定义并缓存状态条件。若通用模型缺少原模型的条件，保留服务器模型。单纯的手持与界面差异不触发保护。检查覆盖属性与相关参数，不逐一比较动画帧或数值阈值。
@@ -61,7 +61,7 @@ Minecraft 26.3 的 SDL3 输入与旧版 GLFW 通过各目标的 `MinecraftInputC
 
 ## 1. 总体架构
 
-QCA 是 Fabric 纯客户端入口。`QCloudyAdditionClient` 启动时完成以下工作：
+Skytility 沿用 QCloudy Addition 的 Fabric ID `qcloudy_addition`、资源命名空间、按键绑定标识及 `config/qcloudy_addition.json`。更名无需复制或重置配置。Fabric 客户端入口 `QCloudyAdditionClient` 负责以下启动工作。
 
 1. 加载并修复本地 JSON 配置及按账号/Profile保存的物品栏数据。
 2. 每秒读取一次原版 Tab 与计分板已经收到的文字。
@@ -86,7 +86,7 @@ Tab / 计分板 / 聊天 / 已打开菜单 / 标题 / 已加载实体 / 本地�
 
 > **实验性概念测试：**“统一设置编辑”和“统一 HUD 编辑”均默认关闭，目前尚不稳定。第三方模组更新可能让已识别结构失效。请先备份配置，并在对应模组原生编辑器中核对重要改动，谨慎使用。
 
-`UnifiedModIntegration` 识别 SkyHanni、Skyblocker、Firmament 与 BabyZombieAddons 的提供方 ID，但不会因为安装版本更高或版本号不在白名单中就拒绝整个模组。QCA 不对它们产生编译依赖。`ModConfig.Integrations` 中有两个相互独立且默认值为 false 的门控。未启用“统一设置编辑”时，普通设置目录只从 QCA 自身功能构建，不探测第三方配置；未启用“统一 HUD 编辑”时，`externalHuds()` 在探测提供方前直接返回空列表。只启用 HUD 总开关同样有效，此时仅进行识别第三方 HUD 所需的探测，不开放第三方设置卡片。QCA 自身设置与 HUD 不经过这两个门控。
+`UnifiedModIntegration` 识别 SkyHanni、Skyblocker、Firmament 与 BabyZombieAddons 的提供方 ID，但不会因为安装版本更高或版本号不在白名单中就拒绝整个模组。Skytility 不对它们产生编译依赖。`ModConfig.Integrations` 中有两个相互独立且默认值为 false 的门控。未启用“统一设置编辑”时，普通设置目录只从 Skytility 自身功能构建，不探测第三方配置；未启用“统一 HUD 编辑”时，`externalHuds()` 在探测提供方前直接返回空列表。只启用 HUD 总开关同样有效，此时仅进行识别第三方 HUD 所需的探测，不开放第三方设置卡片。Skytility 自身设置与 HUD 不经过这两个门控。
 
 没有有效会话快照时，普通卡片路径不会立刻切换关闭的集成总开关，而是先打开 `IntegrationScanConfirmScreen`，显示设置或 HUD 对应的扫描说明。确认后才会切换这一个总开关、创建 `ScanJob` 并打开进度页；取消会回到目录，总开关保持关闭且不会创建任务。两个总开关的页面都提供 Refresh；扫描运行时 Refresh 不可点击，空闲时点击会再次显示第二次确认，取消后继续使用上一份不可变 `ScanSnapshot`。重启后恢复为开启的总开关不会在首个 tick 自动创建任务；`IntegrationScanService.tick()` 只会在多个客户端 tick 中推进已经确认启动的检测、提供方读取、分类与校验。两个门控都关闭时会取消待处理工作并释放会话快照；普通打开设置界面不会触发扫描。
 
@@ -94,11 +94,11 @@ Tab / 计分板 / 聊天 / 已打开菜单 / 标题 / 已加载实体 / 本地�
 
 分类过程完全确定且只在本地运行。先使用提供方原生路径和已验证规则表，只有仍没有分类的功能才进入 `LocalFeatureClassifier`。这是一个针对路径、标题和说明的固定权重小型文字分类器；最低得分和领先差值门槛会拒绝不确定结果。分类器只能分配分类，无权判断跨模组功能等价、选择或关闭提供方、修改设置、移动 HUD，也不会在运行时训练。
 
-注册表以防御方式遍历实时配置，只开放可读写的布尔/枚举开关、带注解或其他明确范围的数值，以及已识别 HUD 位置结构。拥有标准 `enabled` 的对象可显示已验证的同级设置；未来版本中类似 `enabledCommissions` 的布局，只会关联同属 `commissions` 词干的 `commissionsX`、`commissionsY`、`commissionsScale`。单个字段无法访问或结构未知时，只省略该字段，不丢弃其他已识别分支。写入后调用对应模组自己的更新、保存或 dirty 机制，不直接修改其他模组的 JSON。只有明确的跨模组等价别名会合并为一个逻辑功能；开启所选提供方时，只关闭挂在同一别名下的其他实现。提供方选择保存在 QCA 配置中，各模组自身设置仍由各自保存。
+注册表以防御方式遍历实时配置，只开放可读写的布尔/枚举开关、带注解或其他明确范围的数值，以及已识别 HUD 位置结构。拥有标准 `enabled` 的对象可显示已验证的同级设置；未来版本中类似 `enabledCommissions` 的布局，只会关联同属 `commissions` 词干的 `commissionsX`、`commissionsY`、`commissionsScale`。单个字段无法访问或结构未知时，只省略该字段，不丢弃其他已识别分支。写入后调用对应模组自己的更新、保存或 dirty 机制，不直接修改其他模组的 JSON。只有明确的跨模组等价别名会合并为一个逻辑功能；开启所选提供方时，只关闭挂在同一别名下的其他实现。提供方选择保存在 Skytility 配置中，各模组自身设置仍由各自保存。
 
-Feesh 使用 Kotlin 委托设置，而不是可直接修改的公开字段。适配器只配对公开 getter/setter，只把能确定归属的设置挂到布尔功能根下，调用实时 setter 后再执行 Feesh 自己的 `Settings.save()`。无法安全归属的孤立枚举、数值或复合对象会进入兼容性缺失报告，不会被猜成一张功能卡。Feesh HUD 从实时 `FeeshGui` 注册表读取；QCA 在“编辑 HUD”的左上角坐标和 Feesh 的 LEFT/CENTER/RIGHT 锚点之间正确换算，松开鼠标后通过 Feesh 的 `PersistentDataManager` 保存。未启用、条件不成立或没有任何显示行的 Overlay 不会暴露为可移动面板。
+Feesh 使用 Kotlin 委托设置，而不是可直接修改的公开字段。适配器只配对公开 getter/setter，只把能确定归属的设置挂到布尔功能根下，调用实时 setter 后再执行 Feesh 自己的 `Settings.save()`。无法安全归属的孤立枚举、数值或复合对象会进入兼容性缺失报告，不会被猜成一张功能卡。Feesh HUD 从实时 `FeeshGui` 注册表读取；Skytility 在“编辑 HUD”的左上角坐标和 Feesh 的 LEFT/CENTER/RIGHT 锚点之间正确换算，松开鼠标后通过 Feesh 的 `PersistentDataManager` 保存。未启用、条件不成立或没有任何显示行的 Overlay 不会暴露为可移动面板。
 
-`HudLayoutScreen` 把 QCA 当前实际加载的面板与所选外部提供方中已经启用的 HUD 合并显示。拖动/缩放过程只保留临时预览，松开鼠标才写入原生坐标或缩放。能力探测会刻意排除 QCA 无法确认 setter、范围或校验契约的复杂颜色、快捷键、自定义编辑器对象和新结构；这些选项仍留在原模组中，不进行猜测写入。
+`HudLayoutScreen` 把 Skytility 当前实际加载的面板与所选外部提供方中已经启用的 HUD 合并显示。拖动/缩放过程只保留临时预览，松开鼠标才写入原生坐标或缩放。能力探测会刻意排除 Skytility 无法确认 setter、范围或校验契约的复杂颜色、快捷键、自定义编辑器对象和新结构；这些选项仍留在原模组中，不进行猜测写入。
 
 `IntegrationCompatibilityScreen` 与 `Feature`、`UnifiedFeature` 的功能开关完全分离。它读取最近一次完成的扫描快照；某个已命名功能的主控制、二级设置、分类或已识别 HUD 坐标契约不可用时，会分别标记“设置”或“HUD 编辑”，可完整管理的功能会被过滤。配置根为空或无法读取时显示提供方级缺失，不会错误显示“全部支持”。报告不会调用 setter 或保存路径。提供方分组在每次打开报告时只计算一次，已经换行的行布局会缓存到内容宽度改变，不会每个渲染帧重复生成。
 
@@ -106,13 +106,22 @@ Feesh 使用 Kotlin 委托设置，而不是可直接修改的公开字段。适
 
 ### 1.2 永久开启的 Release 更新提醒
 
-这是客户端生命周期基础设施，不是可配置玩法功能，因此没有 `ModConfig` 数值，也不显示功能卡片。`ReleaseBuildInfo` 会读取构建资源中内嵌的 QCA 通道、版本、Minecraft 目标与大于零的 Release 基线序号；Release 0.3.13 的两个构建均内嵌稳定更新基线 `3`。客户端入口会为所有通道注册进入世界监听器，但 Alpha 会在本地门控处直接返回，不会安排任务或构造 HTTP 请求。对 Beta 与 Release，`ReleaseUpdateChecker` 的原子进程门控保证整个客户端进程最多安排一次检查。第一次进入世界后延迟五秒执行，网络工作不占用渲染/客户端线程。
+这是客户端生命周期基础设施，不是可配置玩法功能，因此没有 `ModConfig` 数值，也不显示功能卡片。`ReleaseBuildInfo` 会读取构建资源中内嵌的 Skytility 通道、版本、Minecraft 目标与大于零的 Release 基线序号；Release 0.3.13 的两个构建均内嵌稳定更新基线 `3`。客户端入口会为所有通道注册进入世界监听器，但 Alpha 会在本地门控处直接返回，不会安排任务或构造 HTTP 请求。对 Beta 与 Release，`ReleaseUpdateChecker` 的原子进程门控保证整个客户端进程最多安排一次检查。第一次进入世界后延迟五秒执行，网络工作不占用渲染/客户端线程。
 
-`ReleaseUpdateChecker` 最多尝试向 `https://www.qcloudy.net/assets/data/release-manifest.json` 发送一次 HTTPS `GET`：连接超时五秒、请求超时十秒、重定向策略为 `NEVER`、只接受 HTTP 200、User-Agent 为 `QCloudy_Addition/<版本>`，响应上限为 128 KiB。`ReleaseManifest` 解析 schema 版本 1，并要求 `channel` 精确为 `Release`、`releaseSequence` 为大于零且高于内嵌基线的整数、版本为三段纯数字且 Tag 精确为 `v<版本>`，同时资产列表中必须只有一项与当前 Minecraft 完全匹配的可运行文件 `QCloudy_Addition-<版本>+<minecraft>-Release.jar`。该资产还必须包含小写 `sha256:<64 位十六进制>`，而且 HTTPS URL 的主机、仓库、精确 `v<版本>` Release Tag 与文件名都必须符合官方 `northwestcloudy/QCloudy-Addition` GitHub 资产路径；重复匹配直接判为无效。它不会选择第一个模糊匹配的 Release，也不会把 Alpha/Beta 后缀当成稳定版本比较。
+`ReleaseUpdateChecker` 使用 `Skytility/<版本>` 作为 User-Agent，向 `https://www.qcloudy.net/assets/data/release-manifest.json` 发送一次 HTTPS `GET`。连接超时五秒，请求超时十秒，禁止重定向，只接受 HTTP 200，响应上限为 128 KiB。
 
-网络失败、超时、格式错误、schema 不支持、通道为 Beta/Alpha、缺少或重复匹配资产、序号未增加、只有 Sources、重定向或链接不可信时，检查器只记日志并停止，不向玩家报错，本次进程内也不重试；下一次启动仍可重新检查。成功后会把不可变结果交回 Minecraft 客户端线程；若此时不存在玩家，则结果只保存在内存，等下次进入世界展示。整个进程最多通过各版本 `MinecraftClientCompat.toastManager` 展示一次原版 `SystemToast`，并发送一条本地可点击聊天消息；两个操作分别打开 `https://qcloudy.net/download/` 与 `https://qcloudy.net/changelog/`，都不是 JAR 直链。QCA 不会下载、安装、替换、启动任何文件，也不会重启游戏。
+`ReleaseManifest` 要求清单沿用 schema 1，`channel` 精确为 `Release`，整数 `releaseSequence` 高于构建基线，版本由三段数字组成且 Tag 精确为 `v<版本>`。为兼容老客户端，清单对每个 Minecraft 版本使用两个文件名列出同一份安装包。
 
-请求不会添加用户名、UUID、服务器地址、SkyBlock Profile、模组列表、玩法数值、遥测标识、Cookie、Token 或认证头。普通 HTTPS 传输仍会让目标服务器看到连接 IP 和 `QCloudy_Addition/<版本>` User-Agent。manifest 结果不会写入账号/Profile持久化文件。`ReleaseBuildInfoTest`、`ReleaseManifestTest`、`ReleaseUpdateCheckerTest` 与 `ReleaseUpdateStateTest` 覆盖构建门控、内嵌元数据、直连端点与传输边界、严格稳定通道/序号校验、精确资产选择、不可信 URL、畸形输入、重复匹配、进程级请求门控、等待结果保留与提醒只消费一次。
+| 客户端 | 清单中的 GitHub 仓库路径 | 安装包 |
+| --- | --- | --- |
+| Skytility | `northwestcloudy/Skytility` | `Skytility-<版本>+<Minecraft 版本>-Release.jar` |
+| QCloudy Addition | `northwestcloudy/QCloudy-Addition` | `QCloudy_Addition-<版本>+<Minecraft 版本>-Release.jar` |
+
+每项都需要小写的 `sha256:<64 位十六进制>` 摘要和与仓库、Tag、文件名严格匹配的 GitHub Release HTTPS 链接。Skytility 支持单独的新条目或旧条目。若两项同时出现，摘要必须一致。同名重复匹配或摘要冲突会使本次检查失效。Skytility 也支持新仓库路径下的旧文件名。旧客户端必须同时匹配旧文件名和旧仓库路径。要让这部分用户继续收到提醒，发布正式版时需在同一份清单中保留旧条目。
+
+网络失败、超时、格式错误、schema 不支持、通道为 Beta/Alpha、缺少安装包、同名重复或摘要冲突、序号未增加、只有 Sources、重定向或链接不可信时，检查器只记日志并停止，不向玩家报错，本次进程内也不重试；下一次启动仍可重新检查。成功后会把不可变结果交回 Minecraft 客户端线程；若此时不存在玩家，则结果只保存在内存，等下次进入世界展示。整个进程最多通过各版本 `MinecraftClientCompat.toastManager` 展示一次原版 `SystemToast`，并发送一条本地可点击聊天消息；两个操作分别打开 `https://qcloudy.net/download/` 与 `https://qcloudy.net/changelog/`，都不是 JAR 直链。Skytility 不会下载、安装、替换、启动任何文件，也不会重启游戏。
+
+请求不会添加用户名、UUID、服务器地址、SkyBlock Profile、模组列表、玩法数值、遥测标识、Cookie、Token 或认证头。普通 HTTPS 传输仍会让目标服务器看到连接 IP 和 `Skytility/<版本>` User-Agent。manifest 结果不会写入账号/Profile持久化文件。`ReleaseBuildInfoTest`、`ReleaseManifestTest`、`ReleaseUpdateCheckerTest` 与 `ReleaseUpdateStateTest` 覆盖构建门控、内嵌元数据、直连端点与传输边界、严格稳定通道/序号校验、精确资产选择、不可信 URL、畸形输入、重复匹配、进程级请求门控、等待结果保留与提醒只消费一次。
 
 ### 1.3 SkyBlock 0.27.2 证据生命周期
 
@@ -120,7 +129,7 @@ Feesh 使用 Kotlin 委托设置，而不是可直接修改的公开字段。适
 
 未知、跨岛或冲突图标不能确认天气，单独的日月和雷雨装饰也不算天气。天气图标短暂消失时最多保留 15 秒。换岛、换世界或收到明确结束提示时清除。仅在收到明确剩余时间时显示计时。字体证据和离线验收见 [WEATHER_SCOREBOARD.md](WEATHER_SCOREBOARD.md)。
 
-`SafariEagleTracker` 只保存本次会话证据，当前只接入单个 Safari Essence Shop 物品或本机 Safari Widget。纯实体辅助函数在调用方没有独立证明本机归属时会拒绝，因此 QCA 不扫描任意附近 Eagle。没有可接受证据时，解锁、在场与品质保持未知；离开 Safari 或换世界即重置。`PetSkinTracker` 另行读取 Pets 菜单收到的 `petInfo`：只有受支持 tier 才参与经验曲线，UUID 用于精确实例存储，未知 UUID 的 Precursor Drone 不会读取或写入类型级配件状态。三种 Drone Mod 离线打包。换世界时清理 Tab、Hunting、天气、钓鱼、Deployable、Dungeon 发布、PartyInfo 与队伍成员的追踪状态。[当前宠物 HUD](#10-pet-hud) 在同一档案内转场时可保留已确认的出战宠物。
+`SafariEagleTracker` 只保存本次会话证据，当前只接入单个 Safari Essence Shop 物品或本机 Safari Widget。纯实体辅助函数在调用方没有独立证明本机归属时会拒绝，因此 Skytility 不扫描任意附近 Eagle。没有可接受证据时，解锁、在场与品质保持未知；离开 Safari 或换世界即重置。`PetSkinTracker` 另行读取 Pets 菜单收到的 `petInfo`：只有受支持 tier 才参与经验曲线，UUID 用于精确实例存储，未知 UUID 的 Precursor Drone 不会读取或写入类型级配件状态。三种 Drone Mod 离线打包。换世界时清理 Tab、Hunting、天气、钓鱼、Deployable、Dungeon 发布、PartyInfo 与队伍成员的追踪状态。[当前宠物 HUD](#10-pet-hud) 在同一档案内转场时可保留已确认的出战宠物。
 
 ## 2. 设置、语言与 HUD
 
@@ -134,16 +143,16 @@ Feesh 使用 Kotlin 委托设置，而不是可直接修改的公开字段。适
 - `HudElementRegistry` 提交屏幕 HUD。
 - Minecraft 26.2 与 26.3 的 `GuiGraphicsExtractor` 绘制文字、物品、面板和贴图；版本差异隔离在 `MinecraftClientCompat` 中。
 - 本地 `qcloudy_addition.json` 保存配置。
-- 内置 `en_us.json`、`zh_cn.json` 翻译 QCA 自有文字。
+- 内置 `en_us.json`、`zh_cn.json` 翻译 Skytility 自有文字。
 
 界面层让输入框、按钮、列表、详情视口与点击范围共同引用布局记录。Shard 结果和详情分别保存滚动状态，获取速度控件固定在详情栏底部；窄 Planner/Settings 会在碰撞前重排；Fusion Lines 在需要时使用高于视口的画布。设置行只有与可见裁剪区域相交时才会注册点击范围。主功能目录、功能设置页、兼容性报告与组队白名单共用浏览器式纵向滚动条：抓住滑块时不会跳位，鼠标拖出轨道后仍保持捕获，点击轨道按一页移动，拖动滑块期间滚轮不会改变位置。
 
 ### 实现
 
-- `ConfigScreen` 提供一个可搜索的“功能”页并保留要求的分类顺序，但侧栏会从当前可用的 QCA 与提供方功能动态生成；像“地牢”这样没有任何可见功能的分类不会出现。钓鱼的本地提示归入“咬钩提示”下级组。
+- `ConfigScreen` 提供一个可搜索的“功能”页并保留要求的分类顺序，但侧栏会从当前可用的 Skytility 与提供方功能动态生成；像“地牢”这样没有任何可见功能的分类不会出现。钓鱼的本地提示归入“咬钩提示”下级组。
 - 左键卡片切换功能；右键只打开本功能真正拥有的二级设置。
-- 二级设置页的所有布尔值统一绘制为 QCA 青色开关，不再显示“开启/关闭”文字；左键切换。父项关闭时，子开关变暗但保留真实位置。只有确实拥有下级编辑器的开关响应右键，并在开关旁显示本地化“右键打开编辑”提示；Party Finder 入队要求由本页唯一持有总开关，右键可在关闭状态下预配置各楼层规则。
-- `HudLayoutScreen` 列出当前地点/状态实际加载的 QCA HUD，以及所选兼容提供方中已启用的 HUD。拖动改变位置；存在原生缩放项时，拖动边框或角落会修改该 HUD 的原生缩放。
+- 二级设置页的所有布尔值统一绘制为 Skytility 青色开关，不再显示“开启/关闭”文字；左键切换。父项关闭时，子开关变暗但保留真实位置。只有确实拥有下级编辑器的开关响应右键，并在开关旁显示本地化“右键打开编辑”提示；Party Finder 入队要求由本页唯一持有总开关，右键可在关闭状态下预配置各楼层规则。
+- `HudLayoutScreen` 列出当前地点/状态实际加载的 Skytility HUD，以及所选兼容提供方中已启用的 HUD。拖动改变位置；存在原生缩放项时，拖动边框或角落会修改该 HUD 的原生缩放。
 - `PanelStyle` 为 Map、Mining、Hunting、Pet 分别保存背景颜色/透明度、边框宽度/颜色、标题色、粗体、阴影与缩放。
 - `ColorPickerScreen` 提供 RGB/HSV、亮度、常用预设和透明背景。
 - 热键保存键盘键或鼠标键加 Ctrl/Shift/Alt/Super；监听时按 `Esc` 清空绑定。
@@ -154,7 +163,7 @@ Feesh 使用 Kotlin 委托设置，而不是可直接修改的公开字段。适
 
 ### 默认与对外行为
 
-默认英文、动画开启、Minecraft点阵字体、文字阴影开启、一像素青色边框和半透明深色背景。QCA语言切换不会翻译Hypixel返回的物品、任务、地点、宠物或HOTM预设名。无服务器操作。
+默认英文、动画开启、Minecraft点阵字体、文字阴影开启、一像素青色边框和半透明深色背景。Skytility 语言切换不会翻译Hypixel返回的物品、任务、地点、宠物或HOTM预设名。无服务器操作。
 
 ### 第三人称显示自己的名牌
 
@@ -170,13 +179,13 @@ Feesh 使用 Kotlin 委托设置，而不是可直接修改的公开字段。适
 - `PlayerHeldItemMixin` 保留手臂缩放，让原版先确定握点。关闭物品缩放时，直到调用 `ItemStackRenderState.submit` 前才抵消身体缩放，因此左右手的握点都保持不变。
 - `LivingEntityRendererMixin` 只调整站立或下蹲玩家已有的名牌位置，跳过倒立、旋转攻击和死亡动画。此时玩家渲染状态尚未填完，因此直接读取实体是否下蹲。下蹲时从头部旋转中心的高度中扣除原版下移的 4.2 个模型像素。
 - `FirstPersonViewMixin` 分别处理主副手的变换。使用望远镜或任一只手持地图时，跳过自定义变换。只有原版允许双手持地图时，地图选项才能将其改为单手。
-- 两个外观快捷键都要求游戏窗口处于活动状态、鼠标控制视角，且没有打开菜单、覆盖层或容器。打开外观页不受两个总开关限制。切换空手显示需要 QCA 的手持视角已生效，结果会保存到本地。鼠标快捷键生效时优先于 `/ld`。
+- 两个外观快捷键都要求游戏窗口处于活动状态、鼠标控制视角，且没有打开菜单、覆盖层或容器。打开外观页不受两个总开关限制。切换空手显示需要 Skytility 的手持视角已生效，结果会保存到本地。鼠标快捷键生效时优先于 `/ld`。
 
 #### 同一实例的设置迁移
 
-`PlayerVisualMigration` 读取当前实例的 `config/dynamic_player_model.json`。若 Dynamic Player Model 正在运行，QCA 会在其注册快捷键前检查已有文件并读取运行时设置。QCA 将 26 项设置规范化，并将这些值及其 SHA-256 摘要保存到 `config/qcloudy_addition.json`。摘要相同时保留用户后来在 QCA 中的修改，来源设置变化后可再次导入。原文件保持不变。
+`PlayerVisualMigration` 读取当前实例的 `config/dynamic_player_model.json`。若 Dynamic Player Model 正在运行，Skytility 会在其注册快捷键前检查已有文件并读取运行时设置。Skytility 将 26 项设置规范化，并将这些值及其 SHA-256 摘要保存到 `config/qcloudy_addition.json`。摘要相同时保留用户后来在 Skytility 中的修改，来源设置变化后可再次导入。原文件保持不变。
 
-迁移成功后，QCA 接管渲染和按键，并将对应的 Mod Menu 入口指向玩家外观页。若迁移失败，原有渲染继续生效。`scaleme` 和 `viewmodel` 也各自优先控制对应的渲染。加载 `options.txt` 时，`Options.load` 会检查两项旧快捷键，只导入有效且未占用的按键，且只导入一次，已有 QCA 绑定优先。若接管时没有原外观页按键记录，沿用默认的 F8。手动解绑的按键保持未绑定。旧条目仍保存在文件中，不会重复注册。
+迁移成功后，Skytility 接管渲染和按键，并将对应的 Mod Menu 入口指向玩家外观页。若迁移失败，原有渲染继续生效。`scaleme` 和 `viewmodel` 也各自优先控制对应的渲染。加载 `options.txt` 时，`Options.load` 会检查两项旧快捷键，只导入有效且未占用的按键，且只导入一次，已有 Skytility 绑定优先。若接管时没有原外观页按键记录，沿用默认的 F8。手动解绑的按键保持未绑定。旧条目仍保存在文件中，不会重复注册。
 
 ## 3. 手动重新连接
 
@@ -439,7 +448,7 @@ HUD 和信息行默认开启，配件默认显示图标和名称。恢复只使�
 
 - **输入与有限解析：**`PartyText` 会先移除 Minecraft 格式代码。`PartyChatLine` 只接受收到的英文 Party Chat 行，提取发送者后只接受已识别的、经空白规范化的 `!` 别名。`PrivatePartyRequestCommands` 只接受精确收到的英文私信内容 `!p`、`!party`、`!invite`。公屏、公会聊天、未识别 Party Chat 文字及其他私信都不会选中动作。
 - **成员名单与补全：**`PartyRosterTracker` 观察客户端可见的队伍成员名单，先按不区分大小写的精确名称解析玩家参数，再按唯一的不区分大小写前缀解析。前缀有歧义时不发送指令；未出现在已观察名单中的合法完整玩家名仍可使用。`!pt`/`!ptme` 把队长交给 Party Chat 发送者；`//pt`/`//ptme` 把队长交给本机玩家。同一解析器也给别名和玩家参数提供指令补全。
-- **快速组队指令：**父开关默认关闭，传送、All Invite、变更队长、踢出、坐标、晋升、Stream、地牢与 Kuudra 九个子开关默认开启。本机自己的 `!` 消息由一个独立开关控制；非本机 `!warp` 单独设置权限，其他全部 `!` 指令共用另一个权限：无、仅队员、仅好友、仅工会成员、工会成员和好友。解析只接受 Party Chat，因此好友/工会权限只会缩小已经确认的队员范围；大小写不敏感的独立白名单是唯一显式放行。好友依据完整分页 `/fl`，工会只有在 `/g members` 同时出现 Online 与 Offline 标题、分区/总人数一致并正常结束后才保存；不完整或仅在线名单保持未知，QCA 不自动请求名单，也不会执行会切换服务器状态的 `/g onlinemode`。原有五秒/两秒冷却保持不变。
+- **快速组队指令：**父开关默认关闭，传送、All Invite、变更队长、踢出、坐标、晋升、Stream、地牢与 Kuudra 九个子开关默认开启。本机自己的 `!` 消息由一个独立开关控制；非本机 `!warp` 单独设置权限，其他全部 `!` 指令共用另一个权限：无、仅队员、仅好友、仅工会成员、工会成员和好友。解析只接受 Party Chat，因此好友/工会权限只会缩小已经确认的队员范围；大小写不敏感的独立白名单是唯一显式放行。好友依据完整分页 `/fl`，工会只有在 `/g members` 同时出现 Online 与 Offline 标题、分区/总人数一致并正常结束后才保存；不完整或仅在线名单保持未知，Skytility 不自动请求名单，也不会执行会切换服务器状态的 `/g onlinemode`。原有五秒/两秒冷却保持不变。
 - **组队指令：**独立的本机 `//` 父开关和全部九个独立子开关默认开启。它复用相同解析器和指令映射，但由于来自本机输入，不使用触发人范围。已识别但格式错误的 `//` 指令会被消费并给出本地反馈；未知 `//` 不拦截，仍可交给其他客户端/服务器指令处理器。
 - **私信工具：**自动接受组队仍是独立的本地好友/白名单判定。按账号保存的好友缓存只接受结构化 `/friend list` 行，并要求可见玩家名、`/viewprofile` UUID 点击动作与资料悬浮名称互相一致。当前页中每一条已验证好友会立即可用；只有按顺序完整读取 `1..N` 页后，才会替换权威快照并清理已经不在好友表中的旧玩家。逐行消息还必须精确符合 `<名字> is currently offline` 或 `<名字> is in <地点>`，因此夹入的公屏、公会或组队聊天不会污染好友表。普通好友与粗体特殊好友继续分开记录，schema 3 之前的缓存会失效并要求重新结构化验证。私信组队申请默认关闭，只有收到精确允许关键词时发送 `party invite <发送者>`。快速私信 `!p` 默认关闭；本机 `//invited <玩家>`、`//invited by <玩家>`、`//i <玩家>` 发送 `msg <玩家> !p`。
 - **精确映射：**Warp → `party warp`；All Invite → `party settings allinvite`；变更队长 → `party transfer <玩家>`；踢出 → `party kick <玩家>`；坐标 → 使用本机方块坐标的 `pc x: <x>, y: <y>, z: <z>`；晋升 → `party promote <玩家>`；无参数 Stream → `stream`；Stream 后接任意纯十进制 `<n>` → `stream open <n>`；Stream 后接 `c`、`close` 或 `off` → `stream close`。`fe`/`f0` → `joininstance CATACOMBS_ENTRANCE`；`me`/`m0` → `joininstance MASTER_CATACOMBS_ENTRANCE`；`f1`–`f7` → `joininstance CATACOMBS_FLOOR_ONE` 至 `CATACOMBS_FLOOR_SEVEN`；`m1`–`m7` → `joininstance MASTER_CATACOMBS_FLOOR_ONE` 至 `MASTER_CATACOMBS_FLOOR_SEVEN`；`t1`–`t5` 依次 → `joininstance KUUDRA_NORMAL`、`KUUDRA_HOT`、`KUUDRA_BURNING`、`KUUDRA_FIERY`、`KUUDRA_INFERNAL`。
@@ -476,7 +485,7 @@ HUD 和信息行默认开启，配件默认显示图标和名称。恢复只使�
 - **用途：**完整提供反向配方查询与正向用途查询，避免玩家猜测存在输入顺序区别的 Attribute Fusion 组合。
 - **打包数据来源：**`assets/qcloudy_addition/data/shard_fusions.json` 是随模组提交的离线快照，交叉核对 [Attributes](https://hypixelskyblock.minecraft.wiki/w/Attributes)、[Attribute Fusion](https://hypixelskyblock.minecraft.wiki/w/Attribute_Fusion)、[SkyShards](https://github.com/Campionnn/SkyShards) commit `7adf1a88b90b9ad1aeb45fa49087cdfc6694cb9f`、[NEU 仓库](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO)、0.27.2 公告与 [官方 Bazaar](https://api.hypixel.net/v2/skyblock/bazaar)。324 套 item/model/PNG 资源全部打包。旧批量生成器在上游补齐全部 0.27.2 字段前仍是 320 项流程，不是本快照的权威来源。
 - **数据校准：**运行时目录严格包含 324 个官方 Bazaar Shard，新增 C48 Chocobun、R28 Folf、L52 Flora 与 U73 Packrat，并修正 Quartzfang、King Minos 的 0.27.2 效果。Packrat 的 Bazaar 产品确认为 `SHARD_PACKRAT_SKULL`，尚未公开的客户端 internal ID 留空而不是猜测；Rainbug 继续排除。
-- **实现：**`ShardFusionCatalog` 一次载入并校验随模组提交的 JSON，包括规范化富文本效果片段、获取方式、生物类型和语义颜色；搜索覆盖名称/ID/属性/效果/品质/分类/家族/Skill/生物类型/获取文字。有序输入索引同时服务 Recipes 与 Uses，因此拥有自然来源的 Shard（例如 Queen Bee）仍会显示全部 Fusion 配方。特殊规则对两种输入顺序对称检查；其余 ID 输出保留第一/第二输入顺序。Chameleon 按数字 ID 递增并在需要时滚入下一品质。`ShardItemResolver` 使用整次会话共享的原生 ItemStack 缓存：已经在打开菜单/物品栏收到的匹配物品会覆盖内置模型；未观察到的每个目录条目都解析到自身离线 Shard 纹理，不再回退成紫水晶。QCA 不发起 HTTP 或纹理请求；已经收到的玩家头继续交由 Minecraft 正常物品渲染管线处理。
+- **实现：**`ShardFusionCatalog` 一次载入并校验随模组提交的 JSON，包括规范化富文本效果片段、获取方式、生物类型和语义颜色；搜索覆盖名称/ID/属性/效果/品质/分类/家族/Skill/生物类型/获取文字。有序输入索引同时服务 Recipes 与 Uses，因此拥有自然来源的 Shard（例如 Queen Bee）仍会显示全部 Fusion 配方。特殊规则对两种输入顺序对称检查；其余 ID 输出保留第一/第二输入顺序。Chameleon 按数字 ID 递增并在需要时滚入下一品质。`ShardItemResolver` 使用整次会话共享的原生 ItemStack 缓存：已经在打开菜单/物品栏收到的匹配物品会覆盖内置模型；未观察到的每个目录条目都解析到自身离线 Shard 纹理，不再回退成紫水晶。Skytility 不发起 HTTP 或纹理请求；已经收到的玩家头继续交由 Minecraft 正常物品渲染管线处理。
 - **数量逻辑：**Chameleon 消耗 `1`；Reptile、Amphibian、Elemental 消耗 `2`；其他 Shard 消耗 `5`。ID/Chameleon 结果产出 `1`，特殊规则结果产出 `2`；Pure Reptile 显示按收到等级计算的 2–20% 双倍产出概率。最多三个可选输出按真实顺序显示，且不会等于任一输入。
 - **界面：**`ShardFusionScreen` 提供详细信息/合成来源/可合成内容标签、搜索结果、前进/后退历史、分页、物品图标、输入数量、候选输出、产量及明确顺序提示。详情显示完整效果与获取行，单独标注 Fusion-only，并在存在配方时显示已验证 Fusion 配方数量。Epic 使用 Minecraft `§5`；其他品质/属性/分类/生物类型/获取文字使用已审核语义颜色。鼠标悬停可点击 Shard 文字时只让可见文字变深并添加下划线。点击搜索框外、按 `Esc` 或 `Tab` 释放文字焦点，点击搜索框重新获得焦点。输入组合与候选输出按实际内容宽度紧凑居中，点击区域由相同可见边界生成。文字换行或缩放，不使用省略号。
 - **入口/默认/对外：**功能默认开启。二级设置只包含“打开指南”和默认未绑定的键盘/鼠标组合键。本地 `/qshard [英文查询]` 打开同一界面并预填搜索。它不会发送服务器命令、聊天、数据包、菜单输入，也不会请求 Wiki、Bazaar 或任何网络资源。
@@ -487,8 +496,8 @@ HUD 和信息行默认开启，配件默认显示图标和名称。恢复只使�
 - **路线引擎：**`ShardFusionPlanner` 对目录全部 Shard 与有序产物配方进行有限深度动态松弛。路线可以终止于直接狩猎速率、可选 Bazaar 购买、已观察仓库数量，或继续 Fusion。选中路线会展开为不可变 Tree，并提供候选方案、Fusion 次数、预计成本/时间及狩猎/购买/仓库材料表。展开过程有循环、深度、算术和节点数保护。Materials Only 只改变显示，不改变计算。
 - **速率与 Kraken：**`shard_rates.json` 是从已审核 SkyShards 数据转换的版本化离线基线，并被强制要求与 324 个目录 ID 一一对应。Rabbit Mafioso/Cat/Neighbor/Godmother 按 24/18/12/6 年度库存除以 124 小时，Packrat 为 64/124；只能 Fusion 的 Chocobun/Folf 与只有每 Copper 概率但没有可信小时吞吐量的 Flora 保持 `0`。玩家保存的单 Shard 速率优先覆盖。Hunter Fortune 只缩放正狩猎速率；Kraken 与 Pure Reptile 逻辑保持不变。
 - **价格：**`ShardPriceService` 异步委托给 `ShardBazaarService`，后者只接受固定 `QcaApiClient` 来源的 schema-v1 Shard 响应。`instant_buy` 对应 Hypixel Bazaar `quick_status.buyPrice`，`instant_sell` 对应 `quick_status.sellPrice`。价格必须为有限正数，产品 ID 必须是长度受限的 `SHARD_*`；本地结果最多缓存十分钟且不能越过服务端元数据。此路径不再反射 SkyHanni/Skyblocker/Firmament，也没有硬依赖。缺失、过期、畸形或不可用价格会安全关闭；Ironman 和只按速率的规划保持独立。
-- **仓库：**`ShardWarehouseManager` 每秒最多检查一次当前显示、客户端已经收到的容器。标题必须精确为 `Hunting Box` 或 `(当前页/总页数) Hunting Box`；每个 Shard 必须能解析到目录 ID/名称与精确 `Owned: N Shards` lore。只更新当前可见页面；零个识别条目的过渡帧会被忽略。页面按当前本地 Profile 与 Shard ID 合并，并通过临时文件替换保存到 `config/qcloudy_addition_shard_warehouse.json`。QCA 不发送 `/hb`、不请求另一页、不点击槽位、不读取隐藏背包。
-- **界面与保存：**`ShardPlanningScreen` 提供 Plan、Recipes、Shards、Fusion Lines、Warehouse 与 Settings。直接配方可分别输入输入/输出筛选；Fusion 图节点位置可本地拖动；模式、目标、数量、自定义速率、图节点、价格侧选择、Kuudra 参数与 Materials Only 通过 QCA 配置持久化。Planner 只能显示资料，无法执行任何路线步骤。
+- **仓库：**`ShardWarehouseManager` 每秒最多检查一次当前显示、客户端已经收到的容器。标题必须精确为 `Hunting Box` 或 `(当前页/总页数) Hunting Box`；每个 Shard 必须能解析到目录 ID/名称与精确 `Owned: N Shards` lore。只更新当前可见页面；零个识别条目的过渡帧会被忽略。页面按当前本地 Profile 与 Shard ID 合并，并通过临时文件替换保存到 `config/qcloudy_addition_shard_warehouse.json`。Skytility 不发送 `/hb`、不请求另一页、不点击槽位、不读取隐藏背包。
+- **界面与保存：**`ShardPlanningScreen` 提供 Plan、Recipes、Shards、Fusion Lines、Warehouse 与 Settings。直接配方可分别输入输入/输出筛选；Fusion 图节点位置可本地拖动；模式、目标、数量、自定义速率、图节点、价格侧选择、Kuudra 参数与 Materials Only 通过 Skytility 配置持久化。Planner 只能显示资料，无法执行任何路线步骤。
 
 ## 13. 本地保存内容
 
@@ -497,11 +506,11 @@ HUD 和信息行默认开启，配件默认显示图标和名称。恢复只使�
 - `config/qcloudy-pet-rejoin.json` 在本地记录账号 UUID、地牢实例、是否为 Alpha 服务器、已知档案、宠物快照与观察时间。过期记录不用于恢复。
 - 配置先写临时文件，再尽可能原子替换。
 
-QCA不会在磁盘保存密码、Token、Hypixel API Key、聊天历史、远程账号数据或重连地址。
+Skytility 不会在磁盘保存密码、Token、Hypixel API Key、聊天历史、远程账号数据或重连地址。
 
-## Dungeon 玩家快速查看与 QCloudy 服务
+## Dungeon 玩家快速查看与数据服务
 
-QCA 通用玩家档案浏览已完整删除：不再有 `ProfileCommands`、`/qpv`、`//pv` 处理器、档案界面/模型/缓存、物品价格悬停客户端、`/v1/pv/*` 路由或 `/v1/market/tooltip-prices` 路由。Shard Bazaar 传输类型已迁移到 `market.shard`，因此现有 Shard Planner 不依赖被删除的包。
+Skytility 通用玩家档案浏览已完整删除：不再有 `ProfileCommands`、`/qpv`、`//pv` 处理器、档案界面/模型/缓存、物品价格悬停客户端、`/v1/pv/*` 路由或 `/v1/market/tooltip-prices` 路由。Shard Bazaar 传输类型已迁移到 `market.shard`，因此现有 Shard Planner 不依赖被删除的包。
 
 `DungeonJoinParser` 只把 Dungeon Finder 的精确新成员消息作为入队判定目标，并返回玩家/职业/等级事件；另外单独识别精确排队确认行和普通 Party 加入行，用于维护生命周期。只有 Mod API 的权威 Location 已确认 SkyBlock，且独立、默认开启的 Dungeon Quick View 开关已开启时，才会进入 `DungeonQuickViewManager`；它对两秒内重复入队行去重，在会话变化时取消请求，并且只分析本次捕获的新成员。`AbstractContainerScreen` 点击边界 Mixin 只观察左键 `PICKUP` 输入。点击时，`DungeonPartyFinderFloorTracker` 要求标题精确为 `Group Builder`，被点物品为带 `Click to confirm!` lore 的绿宝石块 `Confirm Group`，并要求具名 `Select Dungeon Type`/`Select Floor` 条目都带 `Currently Selected:` lore。Catacombs、Master Mode、Entrance 与 I–VII 会规范化为 `F…`、`M…` 或 `E`；Search Settings、异常证据与无关点击全部安全拒绝。解析结果只作为最多 15 秒的惰性候选，精确排队成功行到达后才生效、开始新的发布 generation，并输出本地化的已识别楼层或 `Missing` 聊天状态。跟踪器另外接受玩家已打开、底部取消发布控件能证明属于本机的 Party Finder 容器，用于确认/替换缓存楼层并提供名单权威。排队确认仍会清空名单和 DUPE 权威；首次完整的自己的发布名单会冻结已经在队伍里的可信成员，之后普通/手动加入的成员也视为可信。本功能不会检查、拒绝、踢出或输出这些玩家，只把他们的职业用于 DUPE。精确 Party Finder 新人保持待判定，直到自己的判定通过。精确离队/移除/离线/解散、本机被踢或加入其他队、取消发布、判定失败、发布/楼层变化、换世界/服务器或断线都会清理对应状态和 Group Builder 候选。即使新人早于第一次 GUI 名单出现，其待判定标记也会保留，不会被误并入可信初始名单。排队计分板只保留为请求/展示回退，不能作为自动操作权威。
 
@@ -513,9 +522,9 @@ QCA 通用玩家档案浏览已完整删除：不再有 `ProfileCommands`、`/qp
 
 `DungeonQuickViewMessage` 构造彩色多行 Profile Component。Catacombs 通过 `SHOW_TEXT` 悬停显示精确 XP；职业行按类似 Odin 的顺序显示五个带颜色的一位小数等级，并加入 Class Average。护甲、武器和宠物使用 Minecraft 原生物品 Tooltip。PASS 只输出 Profile，不添加 PASS 或“未发送踢人指令”。UNKNOWN 输出同一张 Profile，并在后面完整列出本地化未知原因，绝不发送指令；网络/传输失败导致没有快照时只显示有界的无法取得提示，不能进入判定。Profile 卡仍保留红色、粗体、下划线的手动 `/party kick <已校验玩家>` 点击操作。
 
-当自己的发布条目对应某份已启用规则时，Manager 会冻结加入事件、排队/发布 generation、精确楼层规则与 policy revision、刚在加入前从自己的发布 GUI 看见的成员名字、membership 身份和权威会话，然后请求第一次新鲜 PartyInfo。QCA 会串行处理自己的重叠判定，并给每次刷新分配唯一且单调递增的票据。PartyInfo 本身没有请求 ID，`HypixelModAPI` 又会被其他 Mod 共用，因此必需 Mixin 会包住整个共享 `sendPacket` 调用：每次成功 PartyInfo 发送都会按当前物理连接进入 FIFO，并标记为精确的 QCA `(权威会话, 票据)` 或外部 Mod 请求。PartyInfo 包或错误会在共享 API handler 入口、任何第三方 callback 可能抛错或返回之前，精确消费最早的一个位置；只有当前完全匹配的 QCA 位置才能生成快照。包构造阶段记录网络解码 `nanoTime` 并带入稍后的客户端线程处理，精确快照数量有界，缺失、无法匹配、错误、外部、旧世界或已淘汰回包都不能被一份“最新快照”替代。每张票据另行记录真正发出时的 `nanoTime`，三秒回包截止时间从实际发送后开始，而尚未发送的排队等待仍单独限制为十秒。完成、替换或取消判定时只删除尚未发送的票据；活动中的标记必须保留到精确回包消费其 FIFO 位置。归属一旦不明确，自动权威会持续安全封锁到物理连接变化，普通换世界不会解除。
+当自己的发布条目对应某份已启用规则时，Manager 会冻结加入事件、排队/发布 generation、精确楼层规则与 policy revision、刚在加入前从自己的发布 GUI 看见的成员名字、membership 身份和权威会话，然后请求第一次新鲜 PartyInfo。Skytility 会串行处理自己的重叠判定，并给每次刷新分配唯一且单调递增的票据。PartyInfo 本身没有请求 ID，`HypixelModAPI` 又会被其他 Mod 共用，因此必需 Mixin 会包住整个共享 `sendPacket` 调用：每次成功 PartyInfo 发送都会按当前物理连接进入 FIFO，并标记为精确的 Skytility `(权威会话, 票据)` 或外部 Mod 请求。PartyInfo 包或错误会在共享 API handler 入口、任何第三方 callback 可能抛错或返回之前，精确消费最早的一个位置；只有当前完全匹配的 Skytility 位置才能生成快照。包构造阶段记录网络解码 `nanoTime` 并带入稍后的客户端线程处理，精确快照数量有界，缺失、无法匹配、错误、外部、旧世界或已淘汰回包都不能被一份“最新快照”替代。每张票据另行记录真正发出时的 `nanoTime`，三秒回包截止时间从实际发送后开始，而尚未发送的排队等待仍单独限制为十秒。完成、替换或取消判定时只删除尚未发送的票据；活动中的标记必须保留到精确回包消费其 FIFO 位置。归属一旦不明确，自动权威会持续安全封锁到物理连接变化，普通换世界不会解除。
 
-计分板入队状态还会单独区分已确认 Hub/排队，与空白/残缺、已离开和正在地牢内；强地牢内证据优先于残留排队行。QCA 会在最终 PartyInfo 请求前及最终保护内部再次读取 Vanilla 实时计分板，不能只靠周期缓存授权操作。聊天缓存的职业绝不能授权 DUPE。DUPE 从冻结的 QCA 有效职业名单与新鲜 PartyInfo 中同时排除当前新人，再通过实时 Tab UUID 映射每一个冻结名字。人数不一致、身份集合不一致、名字无法映射、职业缺失/格式异常/冲突/过期，或新人职业未知时，会返回具体 DUPE UNKNOWN；只终止 DUPE，其他规则继续。若任何规则确认失败，Manager 会请求第二次最终 PartyInfo，先输出全部仍确认失败项与具体错误，紧邻下一步、在同一个客户端判定回合内最多执行一次 `sendCommand("party kick <已校验新成员>")`。最终保护会再次检查：权威 SkyBlock、同一会话/世界、排队与缓存中自己的发布 generation/楼层、policy revision 与数值均未改变、精确第二张 PartyInfo 票据、本机角色为 `LEADER`、目标 UUID/Tab 成员身份，以及动作键唯一。发布条目被清除/替换、Entrance 或仅计分板楼层、残缺/已离开/地牢内状态、PartyInfo 超时或过旧、不在队伍、失去队长、目标离队、配置改变、会话/世界改变、重复交付或连接缺失，都会阻止自动指令。客户端不会显示 PASS、“未发送踢人指令”或“已发送踢人指令”，不会倒计时或先发 Party Chat，也不会声称服务器真的移除了玩家。
+计分板入队状态还会单独区分已确认 Hub/排队，与空白/残缺、已离开和正在地牢内；强地牢内证据优先于残留排队行。Skytility 会在最终 PartyInfo 请求前及最终保护内部再次读取 Vanilla 实时计分板，不能只靠周期缓存授权操作。聊天缓存的职业绝不能授权 DUPE。DUPE 从冻结的 Skytility 有效职业名单与新鲜 PartyInfo 中同时排除当前新人，再通过实时 Tab UUID 映射每一个冻结名字。人数不一致、身份集合不一致、名字无法映射、职业缺失/格式异常/冲突/过期，或新人职业未知时，会返回具体 DUPE UNKNOWN；只终止 DUPE，其他规则继续。若任何规则确认失败，Manager 会请求第二次最终 PartyInfo，先输出全部仍确认失败项与具体错误，紧邻下一步、在同一个客户端判定回合内最多执行一次 `sendCommand("party kick <已校验新成员>")`。最终保护会再次检查：权威 SkyBlock、同一会话/世界、排队与缓存中自己的发布 generation/楼层、policy revision 与数值均未改变、精确第二张 PartyInfo 票据、本机角色为 `LEADER`、目标 UUID/Tab 成员身份，以及动作键唯一。发布条目被清除/替换、Entrance 或仅计分板楼层、残缺/已离开/地牢内状态、PartyInfo 超时或过旧、不在队伍、失去队长、目标离队、配置改变、会话/世界改变、重复交付或连接缺失，都会阻止自动指令。客户端不会显示 PASS、“未发送踢人指令”或“已发送踢人指令”，不会倒计时或先发 Party Chat，也不会声称服务器真的移除了玩家。
 
 源码中的 FastAPI 服务只提供一个有界 Dungeon 响应：解析名称，并发读取 player 与 SkyBlock Profiles；只有恰好一个 Profile 被标记为 selected 时才把选择视为确定。零个 selected 时显示最近保存的可见 Profile，多个 selected 时只在这些 selected 中显示最近保存的一份，但两种情况的全部入队证据都保持 UNKNOWN。随后只投影 Catacombs/职业 XP、指定层完成次数/最快时间、该 selected Profile 的 Dungeon Secrets 与明确 F1–F7/M1–M7 完成次数之和、历史最高 Magical Power、四个护甲槽、指定武器和两个龙宠。Entrance `0`、聚合 `total`、账号 Achievement 与 blood-mob 补偿不参与平均值。有限 NBT 解码保留格式化名称与最多 80 行 lore，供客户端构造原生悬停。player/Profile 新鲜期两分钟，旧值上限十分钟且只在技术故障时使用；私密、缺失、异常数据与 0 次完成保持不可用。版本 2 规则证据返回分子、分母、`SELECTED_PROFILE_SECRETS_F1_F7_M1_M7_RUNS` 范围和完整性。服务器 Key 只存在环境中，接口不是通用代理。后端独立部署并重启，安装 Mod JAR 不会更新服务。2026-10-16 的生产 HTTP 业务查询已确认新鲜版本 2 证据与库存覆盖修复；完整的已登录 Hypixel 游戏内 Party Finder、PartyInfo 与自动指令流程仍需实服验收。版本 1 线上响应会让平均 Secrets 保持 UNKNOWN；没有受支持证据时只能展示/UNKNOWN。
 
@@ -530,7 +539,7 @@ Release 检查状态和已经确认的远端结果只保存在本次进程内；
 
 Minecraft 26.3 中，原版将 SDL 左键 1 映射为容器按钮 0。终端 Mixin 在 `mouseClicked` 调用 `slotClicked` 时，通过 `ModifyArgs` 将这次左键的鼠标事件替换为 SDL 中键 2，并把 `PICKUP` 改为 `CLONE`。26.2 直接替换整数按钮。两条转换路径最终都只产生一次按钮 2 的 `CLONE`。
 
-Match（Same Color / Rubix）需要区分切色方向。保留原始鼠标事件和容器输入，左键为 `PICKUP/0`，右键为 `PICKUP/1`，让防误点功能可以按方向判断。开关开启时，QCA 对 Match 和上述四类终端中符合条件的左键清除本次 `doubleclick` 标志。原版 `skipNextRelease` 会跳过松开事件，避免追加 `PICKUP_ALL`。Group Builder 的点击观察逻辑保持独立。
+Match（Same Color / Rubix）需要区分切色方向。保留原始鼠标事件和容器输入，左键为 `PICKUP/0`，右键为 `PICKUP/1`，让防误点功能可以按方向判断。开关开启时，Skytility 对 Match 和上述四类终端中符合条件的左键清除本次 `doubleclick` 标志。原版 `skipNextRelease` 会跳过松开事件，避免追加 `PICKUP_ALL`。Group Builder 的点击观察逻辑保持独立。
 
 替换后的标准容器输入会发送到服务器，不能描述为完全被动或完全无包。其他模组自定义 Terminal GUI 不属于本次原版 ChestMenu 路径；尚未进行已登录实服验收，也不承诺每种 Mod 组合兼容。
 
@@ -539,10 +548,10 @@ Match（Same Color / Rubix）需要区分切色方向。保留原始鼠标事件
 | 玩家触发 | 精确行为 | 是否自动 |
 |---|---|---|
 | 玩家在启用终端中键点击后，普通左键点击符合条件的 F7/M7 Terminal 上方有物品格子 | 仅 Order、Name、Panes 和 Melody 转为按钮 2 + `ContainerInput.CLONE`。Match 和 Select Color 保留原生左右键，Shift、背包和拖拽保持原样 | 否；必须有该次真实物理按下，不排队、不选答案或时机、不连点 |
-| `/qca`、`/qc` | 打开本地QCA设置 | 无服务器载荷 |
+| `/skytility`、`/qca`、`/qc` | 打开本地 Skytility 设置 | 无服务器载荷 |
 | `/qshard [英文查询]` | 打开本地离线 Shard Fusion Guide 并预填搜索 | 无服务器载荷 |
 | `/cake`、`/centurycakeeffect` | 打开本地 Century Cake 效果/计时界面 | 无服务器载荷 |
-| 开启 Dungeon Quick View 时收到 Dungeon Finder 精确新成员行 | 为该新成员发出一次有界、可合并的 HTTPS 快速查看请求，并输出/判定本地结果 | 自动 QCloudy HTTPS 读取；通常无 Minecraft 指令 |
+| 开启 Dungeon Quick View 时收到 Dungeon Finder 精确新成员行 | 为该新成员发出一次有界、可合并的 HTTPS 快速查看请求，并输出/判定本地结果 | 通过 HTTPS 从 `api.qcloudy.net` 自动读取。通常无 Minecraft 指令 |
 | 自己的 F1–F7/M1–M7 发布条目存在已开启的入队规则 | 先发送一个官方 `ServerboundPartyInfoPacket`；确认 FAIL 后再发送一次最终包，因此每名新成员最多取得两份新鲜 PartyInfo UUID/角色快照 | 自动刷新权威；不是聊天或玩法指令 |
 | 至少一条规则确认 FAIL 且全部最终保护仍通过 | 先输出全部确认失败原因，再在同一客户端判定回合调用 `sendCommand("party kick <已校验新成员>")` | 是；仅在默认关闭、再次确认的总开关、精确本层规则、新鲜本机队长/目标成员与不变的自己的发布条目/会话/规则门控之后 |
 | 玩家悬停 Dungeon 快速查看中的数值或物品 | 显示已加载的本地 XP 文字或原生 ItemStack Tooltip | 无网络或服务器载荷 |
@@ -551,7 +560,7 @@ Match（Same Color / Rubix）需要区分切色方向。保留原始鼠标事件
 | 玩家输入 `/th` | `sendCommand("warp torrhus")` | 否 |
 | 玩家输入 `/helia` | `sendCommand("chapter torrhus")` | 否 |
 | 输入 `/cave` 或 `/warp cave` | `MODIFY_COMMAND` 在发送前将完整指令替换为 `warp restless_cave`，不区分大小写，不注册 `/warp` 根命令 | 否 |
-| 已开启中键执行 /ld，玩家在已确认的 SkyBlock 游戏画面按下中键，未打开菜单且未匹配其他 QCA 快捷键 | 调用一次 `sendCommand("ld")` 并拦截本次按下事件 | 否 |
+| 已开启中键执行 /ld，玩家在已确认的 SkyBlock 游戏画面按下中键，未打开菜单且未匹配其他 Skytility 快捷键 | 调用一次 `sendCommand("ld")` 并拦截本次按下事件 | 否 |
 | 玩家点击带下划线的 Century Cake 续效果文字 | 通过 Minecraft 聊天 `RUN_COMMAND` 点击事件执行 `sendCommand("visit northwestcloudy")` | 否 |
 | 玩家点击“重新连接” | 对本次内存中记录的目标发起一次普通Minecraft连接 | 否 |
 | Beta/Release 构建第一次进入世界 | 五秒后，每个客户端进程最多向固定稳定版 manifest 发送一次 HTTPS `GET`；Alpha 完全不发送 | 是；仅检查元数据，不下载或安装 |

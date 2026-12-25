@@ -5,7 +5,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 
-/** Build-time release metadata embedded in every QCA JAR. */
+/** The release metadata resource retains its original name across the Skytility rename. */
 public record ReleaseBuildInfo(
         String channel,
         String version,

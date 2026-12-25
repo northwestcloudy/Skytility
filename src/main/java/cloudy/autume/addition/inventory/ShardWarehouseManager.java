@@ -1,6 +1,7 @@
 package cloudy.autume.addition.inventory;
 
 import cloudy.autume.addition.compat.MinecraftClientCompat;
+import cloudy.autume.addition.i18n.ModText;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
@@ -27,7 +28,7 @@ import java.util.regex.Pattern;
  * {@code /hb}, clicks a page, or asks the server for hidden inventory data.
  */
 public final class ShardWarehouseManager {
-    private static final Logger LOGGER = LoggerFactory.getLogger("QCloudy_Addition/ShardWarehouse");
+    private static final Logger LOGGER = LoggerFactory.getLogger(ModText.DISPLAY_NAME + "/ShardWarehouse");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir()
             .resolve("qcloudy_addition_shard_warehouse.json");

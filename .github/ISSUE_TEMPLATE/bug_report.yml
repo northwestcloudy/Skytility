@@ -1,12 +1,12 @@
 name: Bug report
-description: Report a QCloudy_Addition bug or visual issue
+description: Report a Skytility bug or visual issue
 title: "[Bug]: "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting a QCloudy_Addition issue. Please include screenshots or logs when possible.
+        Thanks for reporting a Skytility issue. Please remove private details from screenshots and logs before sharing them.
 
   - type: dropdown
     id: bug_type
@@ -56,7 +56,7 @@ body:
     id: expected
     attributes:
       label: Expected behavior
-      description: What should QCloudy_Addition have shown or done instead?
+      description: What should Skytility have shown or done instead?
     validations:
       required: true
 
@@ -90,8 +90,8 @@ body:
   - type: input
     id: qca_version
     attributes:
-      label: QCloudy_Addition version
-      placeholder: 1.5.1+26.1.2
+      label: Skytility version (formerly QCloudy Addition)
+      placeholder: 0.3.14-alpha20+26.3
     validations:
       required: true
 
@@ -99,7 +99,7 @@ body:
     id: minecraft_version
     attributes:
       label: Minecraft / Fabric versions
-      placeholder: Minecraft 26.1.2, Fabric Loader 0.19.3, Fabric API 0.155.2+26.1.2
+      placeholder: Minecraft 26.3, Fabric Loader 0.20.1, Fabric API 0.166.2+26.3
     validations:
       required: true
 

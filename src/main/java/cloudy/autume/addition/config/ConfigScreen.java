@@ -76,7 +76,7 @@ public final class ConfigScreen extends Screen {
     }
 
     public ConfigScreen(@Nullable Screen parent, @Nullable HudFocus focus) {
-        super(Component.literal("QCloudy_Addition"));
+        super(Component.literal(ModText.DISPLAY_NAME));
         this.parent = parent;
         if (focus != null) {
             category = switch (focus) {
@@ -161,10 +161,10 @@ public final class ConfigScreen extends Screen {
     private void drawBrand(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         graphics.blit(RenderPipelines.GUI_TEXTURED, ICON, windowX + 9, windowY + 7, 0, 0,
                 18, 18, 18, 18);
-        graphics.text(font, Component.literal("QCLOUDY").withStyle(ChatFormatting.BOLD),
-                windowX + 32, windowY + 7, AcaUiTheme.TEXT, false);
-        graphics.text(font, "ADDITION", windowX + 32, windowY + 17, AcaUiTheme.TEXT_DIM, false);
         int closeX = windowX + windowWidth - 22;
+        int brandX = windowX + 32;
+        drawFittedText(graphics, getTitle().copy().withStyle(ChatFormatting.BOLD),
+                brandX, windowY + (31 - font.lineHeight) / 2, Math.max(1, closeX - brandX - 6), AcaUiTheme.TEXT);
         boolean hovered = AcaUiTheme.contains(mouseX, mouseY, closeX, windowY + 7, 14, 14);
         graphics.fill(closeX, windowY + 7, closeX + 14, windowY + 21, hovered ? AcaUiTheme.DANGER : AcaUiTheme.CONTROL);
         graphics.outline(closeX, windowY + 7, 14, 14, AcaUiTheme.BORDER);

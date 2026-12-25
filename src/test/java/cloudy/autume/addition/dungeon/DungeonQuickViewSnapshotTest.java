@@ -277,7 +277,7 @@ final class DungeonQuickViewSnapshotTest {
                 "GhostsTM", "Dungeon profile service is temporarily unavailable.");
         List<Component> parts = flatten(message);
 
-        assertEquals("[QCA] Dungeon Quick View unavailable for GhostsTM ⚠", message.getString());
+        assertEquals("[Skytility] Dungeon Quick View unavailable for GhostsTM ⚠", message.getString());
         assertTrue(parts.stream().noneMatch(part -> part.getString().contains("Catacombs:")));
         assertTrue(parts.stream().noneMatch(part -> part.getString().contains("Missing")));
         assertTrue(parts.stream().noneMatch(part -> part.getStyle().getClickEvent() != null));

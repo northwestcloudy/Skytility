@@ -39,7 +39,7 @@ import java.util.function.BooleanSupplier;
  * editing another mod's JSON file behind its back.</p>
  */
 final class UnifiedModIntegration {
-    private static final Logger LOGGER = LoggerFactory.getLogger("QCloudy_Addition/UnifiedIntegration");
+    private static final Logger LOGGER = LoggerFactory.getLogger(ModText.DISPLAY_NAME + "/UnifiedIntegration");
     private static final int MAX_SCAN_DEPTH = 5;
     private static final int MAX_SETTINGS_PER_FEATURE = 48;
     private static volatile List<UnifiedFeature> cached;
@@ -111,7 +111,8 @@ final class UnifiedModIntegration {
     private UnifiedModIntegration() { }
 
     enum Provider {
-        QCLOUDY("qcloudy_addition", "QCloudy"),
+        // Both the enum name and the mod ID are persisted by existing installations.
+        QCLOUDY("qcloudy_addition", ModText.DISPLAY_NAME),
         SKYHANNI("skyhanni", "SkyHanni"),
         SKYBLOCKER("skyblocker", "SkyBlocker"),
         FIRMAMENT("firmament", "Firmament"),

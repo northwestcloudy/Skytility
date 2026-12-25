@@ -25,6 +25,7 @@ final class ReleaseUpdateCheckerTest {
                 request.uri().toString());
         assertEquals(Duration.ofSeconds(10), request.timeout().orElseThrow());
         assertEquals("GET", request.method());
+        assertEquals("Skytility/0.4.0", request.headers().firstValue("User-Agent").orElseThrow());
     }
 
     @Test

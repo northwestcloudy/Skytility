@@ -1,5 +1,6 @@
 package cloudy.autume.addition.config;
 
+import cloudy.autume.addition.i18n.ModText;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
@@ -13,8 +14,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
 public final class ConfigManager {
-    private static final Logger LOGGER = LoggerFactory.getLogger("QCloudy_Addition/Config");
+    private static final Logger LOGGER = LoggerFactory.getLogger(ModText.DISPLAY_NAME + "/Config");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    // Keep the QCA path for upgrades and downgrades. The branding change needs no file migration.
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("qcloudy_addition.json");
     private static final Path LEGACY_FILE = FabricLoader.getInstance().getConfigDir().resolve("autumecloudyaddition.json");
     private static ModConfig config = new ModConfig();

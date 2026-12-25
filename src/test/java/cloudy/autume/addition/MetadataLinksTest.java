@@ -25,12 +25,15 @@ final class MetadataLinksTest {
             }
         }
         assertNotNull(metadata);
+        assertEquals("Skytility", metadata.get("name").getAsString());
+        assertEquals("client", metadata.get("environment").getAsString());
+        assertNotNull(getClass().getResource("/" + metadata.get("icon").getAsString()));
 
         var contact = metadata.getAsJsonObject("contact");
         assertEquals("https://qcloudy.net/", contact.get("homepage").getAsString());
-        assertEquals("https://github.com/northwestcloudy/QCloudy-Addition",
+        assertEquals("https://github.com/northwestcloudy/Skytility",
                 contact.get("sources").getAsString());
-        assertEquals("https://github.com/northwestcloudy/QCloudy-Addition/issues",
+        assertEquals("https://github.com/northwestcloudy/Skytility/issues",
                 contact.get("issues").getAsString());
 
         var links = metadata.getAsJsonObject("custom")
@@ -40,7 +43,7 @@ final class MetadataLinksTest {
                 links.get("qcloudy_addition.modmenu.official_website").getAsString());
         assertEquals("https://qcloudy.net/download/",
                 links.get("qcloudy_addition.modmenu.downloads").getAsString());
-        assertEquals("https://github.com/northwestcloudy/QCloudy-Addition",
+        assertEquals("https://github.com/northwestcloudy/Skytility",
                 links.get("qcloudy_addition.modmenu.source_code").getAsString());
         assertEquals(3, links.size());
     }

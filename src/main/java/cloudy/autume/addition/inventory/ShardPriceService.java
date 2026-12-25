@@ -24,7 +24,7 @@ public final class ShardPriceService {
 
     private final ShardBazaarService bazaarService;
     private volatile Availability availability = Availability.NOT_LOADED;
-    private volatile String sourceName = "QCloudy market snapshot (not loaded)";
+    private volatile String sourceName = "market snapshot (not loaded)";
 
     ShardPriceService(ShardBazaarService bazaarService) {
         this.bazaarService = java.util.Objects.requireNonNull(bazaarService, "bazaarService");
@@ -60,12 +60,12 @@ public final class ShardPriceService {
             availability = prices.isEmpty() ? Availability.NO_DATA : Availability.AVAILABLE;
             String cacheLabel = result.fromSessionCache() ? " · client cache" : "";
             String staleLabel = snapshot.stale() ? " · stale" : "";
-            sourceName = "QCloudy " + snapshot.source() + cacheLabel + staleLabel;
+            sourceName = snapshot.source() + cacheLabel + staleLabel;
             return Map.copyOf(prices);
         } catch (RuntimeException exception) {
             availability = Availability.UNAVAILABLE;
-            sourceName = "QCloudy market snapshot (unavailable)";
-            QCloudyAdditionClient.LOGGER.warn("Could not load the QCloudy Shard price snapshot", exception);
+            sourceName = "market snapshot (unavailable)";
+            QCloudyAdditionClient.LOGGER.warn("Could not load the Shard price snapshot", exception);
             return Map.of();
         }
     }
@@ -74,7 +74,7 @@ public final class ShardPriceService {
     public void reset() {
         bazaarService.clearSessionCache();
         availability = Availability.NOT_LOADED;
-        sourceName = "QCloudy market snapshot (not loaded)";
+        sourceName = "market snapshot (not loaded)";
     }
 
     private static String userAgent() {

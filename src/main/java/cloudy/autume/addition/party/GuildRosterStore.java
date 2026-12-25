@@ -1,5 +1,6 @@
 package cloudy.autume.addition.party;
 
+import cloudy.autume.addition.i18n.ModText;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
@@ -19,7 +20,7 @@ import java.util.Map;
 /** Persists complete observed guild snapshots independently per Minecraft account. */
 public final class GuildRosterStore {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Logger LOGGER = LoggerFactory.getLogger("QCloudy_Addition/Guild");
+    private static final Logger LOGGER = LoggerFactory.getLogger(ModText.DISPLAY_NAME + "/Guild");
     private static final int SCHEMA_VERSION = 1;
     private static final int MAX_ACCOUNTS = 32;
 

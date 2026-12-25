@@ -1,6 +1,6 @@
 # Version and artifact naming
 
-QCloudy_Addition separates the core mod version, Minecraft target, release channel, and Alpha iteration. Every artifact handoff must state and verify both the channel and complete version string.
+Skytility separates the core mod version, Minecraft target, release channel, and Alpha iteration. Every artifact handoff must state and verify both the channel and complete version string.
 
 ## Channel selection
 
@@ -10,7 +10,7 @@ QCloudy_Addition separates the core mod version, Minecraft target, release chann
 - Every new Alpha artifact handoff increments `alpha_iteration` exactly once before building. Never reuse the previous handoff's Alpha number, even when the new output is only a corrected rebuild.
 - Beta is a public test channel but is not a stable-update candidate. Release is the stable channel tracked by the in-game updater.
 
-The current development build is **0.3.14-alpha19+26.3**. The latest stable release remains 0.3.13 with update sequence 3.
+The current development build is **0.3.14-alpha20+26.3**. The latest stable release remains 0.3.13 with update sequence 3.
 
 ## Alpha iteration reset
 
@@ -23,9 +23,9 @@ Project numbering examples supplied by the project owner:
 
 ## Artifact format
 
-- Alpha: `QCloudy_Addition-0.3.14-alpha19+26.3.jar`.
-- Beta: `QCloudy_Addition-0.3.11+26.3-Beta.jar` or `QCloudy_Addition-0.3.11+26.2-Beta.jar`.
-- Release: `QCloudy_Addition-0.3.13+26.2-Release.jar` and `QCloudy_Addition-0.3.13+26.3-Release.jar`.
+- Alpha: `Skytility-0.3.14-alpha20+26.3.jar`.
+- Beta: `Skytility-<version>+26.3-Beta.jar` or `Skytility-<version>+26.2-Beta.jar`.
+- Release: `Skytility-<version>+26.2-Release.jar` and `Skytility-<version>+26.3-Release.jar`.
 - Sources use the same version with `-sources` immediately before `.jar`.
 
 ## Build properties
@@ -35,8 +35,9 @@ Project numbering examples supplied by the project owner:
 ```properties
 minecraft_version=26.3
 release_channel=Alpha
+archives_base_name=Skytility
 mod_version=0.3.14
-alpha_iteration=19
+alpha_iteration=20
 release_baseline_sequence=3
 ```
 
@@ -44,8 +45,14 @@ release_baseline_sequence=3
 
 Fabric metadata uses version-comparison-friendly forms:
 
-- Alpha: `0.3.14-alpha19+26.3`
-- Beta: `0.3.11-beta+26.3` or `0.3.11-beta+26.2`
-- Release: `0.3.13+26.2` and `0.3.13+26.3`
+- Alpha: `0.3.14-alpha20+26.3`
+- Beta: `<version>-beta+26.3` or `<version>-beta+26.2`
+- Release: `<version>+26.2` and `<version>+26.3`
 
 The Gradle build constructs both the artifact name and metadata version from these properties. Do not rename a built JAR manually.
+
+## Compatibility after the rename
+
+- Keep the Fabric ID, resource namespace and `config/qcloudy_addition.json`. If this file is absent, the loader still checks `config/autumecloudyaddition.json`. Install only one copy of the mod.
+- Keep historical filenames through 0.3.13. Skytility continues the same version and stable release sequence.
+- For both Release targets together, `tools/build_all_versions.sh` invokes `tools/prepare_release_updates.py` to stage compatibility files and a draft manifest locally. Follow the [publication checklist](PUBLISHING_CHECKLIST.md) before publishing.

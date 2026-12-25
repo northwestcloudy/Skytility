@@ -10,6 +10,47 @@ final class ReleaseManifestTest {
             new ReleaseBuildInfo("Beta", "0.4.0", "26.1.2", 1);
 
     @Test
+    void oldAndNewFilenamesCanDescribeExactlyOneReleaseInEitherOrder() {
+        var installed = new ReleaseBuildInfo("Release", "0.3.13", "26.3", 3);
+        String original = manifest("Release", 4, "26.3", releaseName("26.3"), officialUrl("26.3"));
+        String renamed = original.replace("QCloudy-Addition", "Skytility")
+                .replace("QCloudy_Addition", "Skytility");
+        var expected = new ReleaseManifest.AvailableRelease("0.4.0", 4);
+        for (String json : new String[]{original, renamed, original.replace("QCloudy-Addition", "Skytility"),
+                renamed.replace("%2B", "+"), pair(original, renamed), pair(renamed, original)}) {
+            assertEquals(expected, ReleaseManifest.findUpdate(json, installed).orElseThrow());
+            assertTrue(ReleaseManifest.findUpdate(json,
+                    new ReleaseBuildInfo("Release", "0.4.0", "26.3", 4)).isEmpty());
+            assertTrue(ReleaseManifest.findUpdate(json,
+                    new ReleaseBuildInfo("Alpha", "0.3.14", "26.3", 3)).isEmpty());
+        }
+    }
+
+    @Test
+    void rejectsConflictingAliasesAndUntrustedOrAmbiguousSkytilityAssets() {
+        String original = manifest("Release", 2, "26.1.2", releaseName("26.1.2"), officialUrl("26.1.2"));
+        String renamed = original.replace("QCloudy-Addition", "Skytility")
+                .replace("QCloudy_Addition", "Skytility");
+        assertTrue(ReleaseManifest.findUpdate(pair(renamed, renamed), BETA).isEmpty());
+        assertTrue(ReleaseManifest.findUpdate(pair(original, renamed.replace("sha256:a", "sha256:b")), BETA).isEmpty());
+        for (String bad : new String[]{"http://github.com/northwestcloudy/Skytility",
+                "https://github.com@evil.example/northwestcloudy/Skytility",
+                "https://github.com/another/Skytility", "https://github.com/northwestcloudy/QCloudy-Addition",
+                "https://github.com/northwestcloudy%2FSkytility", "https://github.com:443/northwestcloudy/Skytility"}) {
+            String forged = renamed.replace("https://github.com/northwestcloudy/Skytility", bad);
+            assertTrue(ReleaseManifest.findUpdate(forged, BETA).isEmpty(), bad);
+            assertTrue(ReleaseManifest.findUpdate(pair(original, forged), BETA).isEmpty(), bad);
+        }
+    }
+
+    private static String pair(String first, String second) {
+        var manifest = com.google.gson.JsonParser.parseString(first).getAsJsonObject();
+        manifest.getAsJsonArray("assets").add(com.google.gson.JsonParser.parseString(second)
+                .getAsJsonObject().getAsJsonArray("assets").get(0));
+        return manifest.toString();
+    }
+
+    @Test
     void acceptsOnlyANewerStableSequenceWithExactPlayableAsset() {
         var update = ReleaseManifest.findUpdate(manifest("Release", 2,
                 "26.1.2", releaseName("26.1.2"), officialUrl("26.1.2")), BETA);

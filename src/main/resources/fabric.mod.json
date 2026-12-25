@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "id": "qcloudy_addition",
   "version": "${version}",
-  "name": "QCloudy_Addition",
+  "name": "Skytility",
   "description": "Client-only Hypixel SkyBlock maps, HUDs, Dungeon player quick view, bounded market tools, pets, inventory utilities, and opt-in party/chat helpers.",
-  "authors": ["QCloudy_Addition contributors"],
+  "authors": ["Skytility contributors"],
   "contact": {
     "homepage": "https://qcloudy.net/",
-    "sources": "https://github.com/northwestcloudy/QCloudy-Addition",
-    "issues": "https://github.com/northwestcloudy/QCloudy-Addition/issues"
+    "sources": "https://github.com/northwestcloudy/Skytility",
+    "issues": "https://github.com/northwestcloudy/Skytility/issues"
   },
   "license": "LGPL-3.0-or-later",
   "icon": "assets/qcloudy_addition/icon.png",
@@ -43,7 +43,7 @@
       "links": {
         "qcloudy_addition.modmenu.official_website": "https://qcloudy.net/",
         "qcloudy_addition.modmenu.downloads": "https://qcloudy.net/download/",
-        "qcloudy_addition.modmenu.source_code": "https://github.com/northwestcloudy/QCloudy-Addition"
+        "qcloudy_addition.modmenu.source_code": "https://github.com/northwestcloudy/Skytility"
       }
     }
   }

@@ -16,24 +16,26 @@ release_channel="$({ sed -n 's/^release_channel=//p' gradle.properties | head -n
     | tr -d '[:space:]' \
     | tr '[:upper:]' '[:lower:]')"
 
-if [[ $# -gt 0 ]]; then
-    for target in "$@"; do
-        case "$target" in
-            26.1.2|26.2|26.3) ;;
-            *) echo "Unsupported Minecraft target: $target" >&2; exit 2 ;;
-        esac
-    done
-    for target in "$@"; do
-        build_target "$target" "$target"
-    done
-    exit
+if [[ $# -eq 0 ]]; then
+    if [[ "$release_channel" == "beta" || "$release_channel" == "release" ]]; then
+        set -- 26.2 26.3
+    else
+        set -- 26.3
+    fi
 fi
 
-if [[ "$release_channel" == "beta" || "$release_channel" == "release" ]]; then
-    build_target "26.2" "26.2"
-    build_target "26.3" "26.3"
-    echo "Built Minecraft 26.2 and 26.3 in release/."
-else
-    build_target "26.3" "26.3"
-    echo "Built Alpha for Minecraft 26.3 only in release/."
+for target in "$@"; do
+    case "$target" in
+        26.1.2|26.2|26.3) ;;
+        *) echo "Unsupported Minecraft target: $target" >&2; exit 2 ;;
+    esac
+done
+for target in "$@"; do
+    build_target "$target" "$target"
+done
+echo "Built Minecraft $* in release/."
+
+# Never combine a partial build with stale JARs from another run.
+if [[ "$release_channel" == "release" && " $* " == *" 26.2 "* && " $* " == *" 26.3 "* ]]; then
+    python3 tools/prepare_release_updates.py
 fi
