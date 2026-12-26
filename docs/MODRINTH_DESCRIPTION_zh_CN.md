@@ -41,7 +41,7 @@ Skytility 将地图、按内容显示的 HUD、钓鱼与狩猎提示、宠物信
 - 证据版本 2 只用 selected Profile 的 Dungeon Secrets 与明确 F1–F7/M1–M7 完成次数计算平均值；Entrance、聚合数、账号 Achievement 与 blood-mob 补偿都排除，确认 Mage 新人会跳过此规则。兼容旧版本 1 响应时，平均 Secrets 规则保持 UNKNOWN。后端库存覆盖修复会忽略普通库存元数据，避免误报武器扫描不完整；真正容器缺失或损坏时，仍不能确认武器不存在。
 - 模组不提供通用 `//pv`、`/qpv` 玩家档案浏览器。
 
-- F7/M7 的可选终端中键点击默认关闭。Order、Name、Panes、Same Color 和 Melody 中，一次普通左键替换为一次中键；Color 保持原样。玩家仍自行选择槽位与时机。
+- **F7/M7 终端中键点击**默认关闭。0.3.13 正式版中，Order、Name、Panes、Same Color 和 Melody 的一次普通左键会转为一次中键。0.3.14 Alpha 21 中，Name 也支持右键转中键，Match（Same Color）保留原生左右键。Select Color 保持原样。槽位与时机由你选择。
 
 ### 聊天与组队控制
 

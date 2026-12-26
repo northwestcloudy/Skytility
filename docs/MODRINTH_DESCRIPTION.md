@@ -41,7 +41,7 @@ When explicitly enabled and confirmed, Skytility can discover recognised capabil
 - Evidence version 2 computes average Secrets from only the selected Profile's Dungeon Secrets and explicit F1–F7/M1–M7 completions. Entrance, totals, account achievements, and blood-mob compensation are excluded; confirmed Mage newcomers skip this rule. Older version-1 responses remain readable but keep this rule UNKNOWN. The service's inventory-coverage fix prevents ordinary inventory metadata from falsely marking weapon coverage incomplete; a missing or damaged real container still leaves absence unknown.
 - The mod provides no generic `//pv` or `/qpv` Profile Viewer.
 
-- Optional F7/M7 Terminal Middle Click defaults off. It replaces a normal left click with one middle click in Order, Name, Panes, Same Color and Melody. Select Color is unchanged. The player chooses the slot and timing.
+- **F7/M7 Terminal Middle Click** is off by default. In 0.3.13, it converts one ordinary left click to one middle click in Order, Name, Panes, Same Color and Melody. In 0.3.14 Alpha 21, Name also accepts right clicks and Match (Same Color) keeps both directions. Select Color stays unchanged. You choose the slot and timing.
 
 ### Chat and party controls
 

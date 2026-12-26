@@ -16,20 +16,24 @@ import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Reads Group Builder clicks and optionally replaces physical terminal left clicks. */
+/** Reads Group Builder clicks and optionally replaces eligible physical terminal clicks. */
 @Mixin(AbstractContainerScreen.class)
 public abstract class AbstractContainerScreenMixin {
     @Shadow private boolean doubleclick;
 
     @ModifyArgs(method = "mouseClicked", at = @At(value = "INVOKE", target =
             "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;slotClicked(Lnet/minecraft/world/inventory/Slot;ILnet/minecraft/client/input/MouseButtonEvent;Lnet/minecraft/world/inventory/ContainerInput;)V"))
-    private void qca$convertTerminalLeftClick(Args args, MouseButtonEvent click, boolean doubled) {
+    private void qca$convertTerminalClick(Args args, MouseButtonEvent click, boolean doubled) {
         MouseButtonEvent slotClick = args.get(2);
-        if (slotClick.button() != InputConstants.MOUSE_BUTTON_LEFT) return;
-        var action = TerminalMiddleClick.leftClickAction((AbstractContainerScreen<?>) (Object) this,
-                args.get(0), args.get(1), 0, args.get(3), slotClick.hasShiftDown());
-        if (action == TerminalMiddleClick.LeftClick.UNCHANGED) return;
-        if (action == TerminalMiddleClick.LeftClick.MIDDLE) {
+        // SDL mouse buttons and vanilla container button IDs are different in 26.3.
+        int button;
+        if (slotClick.button() == InputConstants.MOUSE_BUTTON_LEFT) button = 0;
+        else if (slotClick.button() == InputConstants.MOUSE_BUTTON_RIGHT) button = 1;
+        else return;
+        var action = TerminalMiddleClick.clickAction((AbstractContainerScreen<?>) (Object) this,
+                args.get(0), args.get(1), button, args.get(3), slotClick.hasShiftDown());
+        if (action == TerminalMiddleClick.ClickAction.UNCHANGED) return;
+        if (action == TerminalMiddleClick.ClickAction.MIDDLE) {
             args.set(2, new MouseButtonEvent(slotClick.x(), slotClick.y(),
                     new MouseButtonInfo(InputConstants.MOUSE_BUTTON_MIDDLE, slotClick.modifiers())));
             args.set(3, ContainerInput.CLONE);

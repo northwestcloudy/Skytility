@@ -2,7 +2,7 @@
 
 **Skytility**（原 **QCloudy Addition**）是面向 Hypixel SkyBlock 的 Fabric 纯客户端模组，提供地图、简洁的 HUD、宠物信息、背包工具及可选的组队和聊天快捷指令。
 
-- **开发版** · Skytility `0.3.14-alpha20+26.3`，适用于 Minecraft 26.3。
+- **开发版** · Skytility `0.3.14-alpha21+26.3`，适用于 Minecraft 26.3。
 - **[当前稳定版](https://github.com/northwestcloudy/Skytility/releases/tag/v0.3.13)** · QCloudy Addition 0.3.13，适用于 Minecraft 26.2 和 26.3。安装包仍以 `QCloudy_Addition-` 开头。
 
 **从 QCA 升级时**，只需替换 `mods` 中的旧 JAR，保留原位置的 `config/qcloudy_addition.json`。Skytility 沿用 Fabric ID `qcloudy_addition`，继续使用原有设置、HUD 布局和快捷键。`.qca` 和 `.qca.zip` 资源包也无需改名。
@@ -164,13 +164,13 @@ Quick View 只连接固定的 `https://api.qcloudy.net`；模组不包含也不�
 
 ## 终端中键点击
 
-「地牢 → 终端 → 终端中键点击」默认关闭，独立于 Dungeon Quick View。开启后，在 F7/M7 原版 Order、Name、Panes 和 Melody 终端中，光标为空时点击上方有物品的格子，一次普通左键会转换为一次中键。玩家自行选择格子和时机。
+「地牢 → 终端 → 终端中键点击」默认关闭，独立于 Dungeon Quick View。开启后，在 F7/M7 原版箱子界面中，光标为空时点击上方有物品的格子，Order、Name、Panes 和 Melody 会将每次普通左键转换为一次中键。从 Alpha 21 起，只有 **Name**（如 `What starts with: 'A'?`，五行或六行）还会将每次普通右键转换为一次中键。玩家自行选择格子和时机。
 
-从 **0.3.14-alpha19+26.3** 起，Match（Same Color / Rubix）保留原生左右键，左键正向切色，右键反向切色。Select Color、其他终端的右键、Shift 点击、拖拽和玩家背包保持原样。此功能仅适用于原版箱子界面。
+从 **0.3.14-alpha19+26.3** 起，Match（Same Color / Rubix）保留原生左右键，左键正向切色，右键反向切色。Select Color 也保留原生左右键。除 Name 外的所有右键、Shift 点击、拖拽和玩家背包格子保持原样。
 
 ## 安装
 
-下表列出 **QCloudy Addition 0.3.13 正式版**的安装包。Skytility Alpha 20 的安装包为 `Skytility-0.3.14-alpha20+26.3.jar`，依赖版本与下表中的 26.3 一致。
+下表列出 **QCloudy Addition 0.3.13 正式版**的安装包。Skytility Alpha 21 的安装包为 `Skytility-0.3.14-alpha21+26.3.jar`，依赖版本与下表中的 26.3 一致。
 
 | Minecraft | Fabric Loader 最低版本 | Fabric API 最低版本 | 安装 JAR |
 | --- | --- | --- | --- |
@@ -187,7 +187,7 @@ Quick View 只连接固定的 `https://api.qcloudy.net`；模组不包含也不�
 
 ## 安全边界
 
-发布版不包含 `sendChat`、WebSocket、遥测、宏、自动移动或区块请求代码。Hypixel 官方 Mod API 的共享实现用于 Hello/Location 会话权威。已开启的 Dungeon 入队判定会先请求一次新鲜 PartyInfo 成员 UUID/角色；只有确认 FAIL 后才会再请求一次最终快照，因此每名新成员最多两次 PartyInfo 请求。Skytility 不使用 Public API、客户端 API Key、自制协议实现或自动 `/locraw`。Skytility 自身网页访问只限固定、有界的 HTTPS 路径：Dungeon 新成员审核、Shard Planner 的明确价格读取，以及 Beta/Release 每进程最多一次的 Release manifest 检查。更新检查无权下载或安装文件，Alpha 在安排该检查前直接返回。普通 HUD 只读取客户端已收到的数据；`/qshard`、`/cake` 与 `/centurycakeeffect` 只打开本地界面，不发送任何内容。永久可用的本地 `/th` 与 `/helia` 只会在玩家输入时分别发送准确内容 `warp torrhus` 与 `chapter torrhus`，等同手动输入 `/warp torrhus` 与 `/chapter torrhus`。输入 `/cave` 或 `/warp cave` 时，Skytility 会将指令转换为 `/warp restless_cave`。Century Cake 提醒中的带下划线续效果文字只会在玩家实际点击后发送精确 `/visit northwestcloudy`。文档列出的可选组队/聊天工具可在各自门控通过后发送对应服务器指令；Dungeon 自动踢人另有默认关闭且必须确认的总开关，只有确认失败和全部 PartyInfo/自己的发布条目最终保护同时成立才发送 `party kick <已校验新成员>`。这些工具不会移动玩家或自动使用物品；独立的终端中键点击功能只替换玩家当次普通左键产生的标准容器输入，具体发送边界见上文。
+发布版不包含 `sendChat`、WebSocket、遥测、宏、自动移动或区块请求代码。Hypixel 官方 Mod API 的共享实现用于 Hello/Location 会话权威。已开启的 Dungeon 入队判定会先请求一次新鲜 PartyInfo 成员 UUID/角色；只有确认 FAIL 后才会再请求一次最终快照，因此每名新成员最多两次 PartyInfo 请求。Skytility 不使用 Public API、客户端 API Key、自制协议实现或自动 `/locraw`。Skytility 自身网页访问只限固定、有界的 HTTPS 路径：Dungeon 新成员审核、Shard Planner 的明确价格读取，以及 Beta/Release 每进程最多一次的 Release manifest 检查。更新检查无权下载或安装文件，Alpha 在安排该检查前直接返回。普通 HUD 只读取客户端已收到的数据；`/qshard`、`/cake` 与 `/centurycakeeffect` 只打开本地界面，不发送任何内容。永久可用的本地 `/th` 与 `/helia` 只会在玩家输入时分别发送准确内容 `warp torrhus` 与 `chapter torrhus`，等同手动输入 `/warp torrhus` 与 `/chapter torrhus`。输入 `/cave` 或 `/warp cave` 时，Skytility 会将指令转换为 `/warp restless_cave`。Century Cake 提醒中的带下划线续效果文字只会在玩家实际点击后发送精确 `/visit northwestcloudy`。文档列出的可选组队/聊天工具可在各自门控通过后发送对应服务器指令；Dungeon 自动踢人另有默认关闭且必须确认的总开关，只有确认失败和全部 PartyInfo/自己的发布条目最终保护同时成立才发送 `party kick <已校验新成员>`。这些工具不会移动玩家或自动使用物品；独立的终端中键点击功能只替换玩家当次普通左键或 Name 终端普通右键产生的标准容器输入，具体发送边界见上文。
 
 Hypixel 明确说明所有模组均由玩家自行承担使用风险，未明确列出的功能也不代表获得许可。使用前请阅读 [docs/COMPLIANCE_zh_CN.md](docs/COMPLIANCE_zh_CN.md) 和最新的 [Hypixel Allowed Modifications 说明](https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications)。
 

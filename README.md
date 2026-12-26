@@ -2,7 +2,7 @@
 
 **Skytility** (formerly **QCloudy Addition**) is a client-only Fabric mod for Hypixel SkyBlock. It offers maps, compact HUDs, pet information, inventory tools and optional party and chat shortcuts.
 
-- **Development build** · Skytility `0.3.14-alpha20+26.3` for Minecraft 26.3.
+- **Development build** · Skytility `0.3.14-alpha21+26.3` for Minecraft 26.3.
 - **[Stable release](https://github.com/northwestcloudy/Skytility/releases/tag/v0.3.13)** · QCloudy Addition 0.3.13 for Minecraft 26.2 and 26.3. The download filenames still start with `QCloudy_Addition-`.
 
 **Upgrading from QCA?** Replace the old mod JAR in `mods` and keep `config/qcloudy_addition.json` in place. Skytility keeps the Fabric ID `qcloudy_addition` and uses your existing settings, HUD layouts and key bindings. Keep your `.qca` and `.qca.zip` packs as they are.
@@ -170,13 +170,13 @@ Inventory and menu tools include the Attribute Shard Fusion Guide, item timestam
 
 ## Terminal Middle Click
 
-**Dungeons → Terminals → Terminal Middle Click** defaults to off and works independently of Dungeon Quick View. In the vanilla F7/M7 Order, Name, Panes and Melody terminals, an ordinary left click on an occupied upper slot becomes one middle click when the cursor is empty. You choose the slot and timing.
+**Dungeons → Terminals → Terminal Middle Click** defaults to off and works independently of Dungeon Quick View. In vanilla F7/M7 chest screens, click an occupied upper slot with an empty cursor. Order, Name, Panes and Melody convert each ordinary left click into one middle click. Starting with Alpha 21, **Name** (`What starts with: 'A'?`, five or six rows) also converts each ordinary right click into one middle click. You choose the slot and timing.
 
-As of **0.3.14-alpha19+26.3**, Match (Same Color / Rubix) keeps both mouse buttons. Left-click to cycle forward and right-click to cycle backward. Select Color, right clicks in other terminals, Shift clicks, dragging and inventory slots stay unchanged. This feature only applies to vanilla chest screens.
+As of **0.3.14-alpha19+26.3**, Match (Same Color / Rubix) keeps both mouse buttons. Left-click to cycle forward and right-click to cycle backward. Select Color keeps both buttons too. Right clicks outside Name, Shift clicks, dragging and inventory slots stay unchanged.
 
 ## Installation
 
-The table lists **QCloudy Addition 0.3.13 Release** downloads. For Skytility Alpha 20, use `Skytility-0.3.14-alpha20+26.3.jar` with the dependencies in the 26.3 row.
+The table lists **QCloudy Addition 0.3.13 Release** downloads. For Skytility Alpha 21, use `Skytility-0.3.14-alpha21+26.3.jar` with the dependencies in the 26.3 row.
 
 | Minecraft | Minimum Fabric Loader | Minimum Fabric API | Playable JAR |
 | --- | --- | --- | --- |

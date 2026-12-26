@@ -4,7 +4,7 @@
 
 ## External resource packs
 
-With **0.3.14-alpha20+26.3**, place the mod JAR in `mods` and the compatible `.qca.zip` or `.qca` file directly in the same instance’s `resourcepacks` folder. Use **Options → Resource Packs** to enable, reorder or disable it. No separate Skytility switch is needed.
+With **0.3.14-alpha21+26.3**, place the mod JAR in `mods` and the compatible `.qca.zip` or `.qca` file directly in the same instance’s `resourcepacks` folder. Use **Options → Resource Packs** to enable, reorder or disable it. No separate Skytility switch is needed.
 
 Keep the full filename and leave the archive packed. A file manager that hides known extensions shows `Example.qca.zip` as `Example.qca` with the ZIP icon. Minecraft can list the ZIP without Skytility, but the resources inside its `qca/` folder require the mod. Renaming an old ZIP does not convert its contents.
 
@@ -73,7 +73,16 @@ Use `/qcawolf status` to check the quest stage and current P1 and P2 states. Aft
 
 **Dungeons → Terminals → Terminal Middle Click** defaults to off and works independently of Dungeon Quick View. Skytility checks the current Hypixel SkyBlock session, the live F7/M7 sidebar and the vanilla chest title and size. It recognizes split floor names and both five- and six-row Name terminals.
 
-With an empty cursor, an ordinary left click on an occupied upper slot becomes one middle click in Order, Name, Panes and Melody. You choose the slot and timing. In Match (Same Color / Rubix), left-click to cycle forward and right-click to cycle backward. Select Color, right clicks in other terminals, Shift clicks, dragging and player inventory slots remain unchanged. Custom terminal screens from other mods are outside this feature's scope.
+Click an occupied upper slot with an empty cursor. You choose the slot and timing. Alpha 21 adds right-click conversion only for Name.
+
+| Terminal | Ordinary left click | Ordinary right click |
+| --- | --- | --- |
+| Name (e.g. `What starts with: 'A'?`) | One middle click | One middle click |
+| Order, Panes, Melody | One middle click | Unchanged |
+| Match (Same Color / Rubix) | Cycle forward | Cycle backward |
+| Select Color | Unchanged | Unchanged |
+
+Shift clicks, dragging and player inventory slots remain unchanged. The feature applies only to vanilla chest screens.
 
 ### SkyBlock 0.27.2 additions
 

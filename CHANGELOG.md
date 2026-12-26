@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.14-alpha21] - 2026-12-26
+
+- With **Terminal Middle Click** enabled, each ordinary right click in a five- or six-row F7/M7 **Name** terminal (e.g. `What starts with: 'A'?`) now becomes one middle click. Other terminals keep their existing controls.
+
 ## [0.3.14-alpha20] - 2026-12-25
 
 - **Skytility** is the new name for QCloudy Addition. Replace the old JAR to keep your settings, HUD layout, key bindings and resource packs.

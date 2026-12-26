@@ -14,18 +14,18 @@ import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Reads Group Builder clicks and optionally replaces physical terminal left clicks. */
+/** Reads Group Builder clicks and optionally replaces eligible physical terminal clicks. */
 @Mixin(AbstractContainerScreen.class)
 public abstract class AbstractContainerScreenMixin {
     @Shadow private boolean doubleclick;
 
     @ModifyArgs(method = "mouseClicked", at = @At(value = "INVOKE", target =
             "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V"))
-    private void qca$convertTerminalLeftClick(Args args, MouseButtonEvent click, boolean doubled) {
-        var action = TerminalMiddleClick.leftClickAction((AbstractContainerScreen<?>) (Object) this,
+    private void qca$convertTerminalClick(Args args, MouseButtonEvent click, boolean doubled) {
+        var action = TerminalMiddleClick.clickAction((AbstractContainerScreen<?>) (Object) this,
                 args.get(0), args.get(1), args.get(2), args.get(3), click.hasShiftDown());
-        if (action == TerminalMiddleClick.LeftClick.UNCHANGED) return;
-        if (action == TerminalMiddleClick.LeftClick.MIDDLE) {
+        if (action == TerminalMiddleClick.ClickAction.UNCHANGED) return;
+        if (action == TerminalMiddleClick.ClickAction.MIDDLE) {
             args.set(2, 2);
             args.set(3, ContainerInput.CLONE);
         }

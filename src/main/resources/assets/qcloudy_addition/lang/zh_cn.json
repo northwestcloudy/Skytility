@@ -19,7 +19,7 @@
   "config.group.dungeon_party": "地牢组队",
   "config.group.dungeon_terminals": "终端",
   "config.dungeon.terminal_middle_click": "终端中键点击",
-  "config.desc.dungeon.terminal_middle_click": "在 F7/M7 的数字排序、首字母、红绿玻璃和 Melody 终端中，将普通左键转换为中键。统一颜色（Match）和选指定颜色（Color）保留原生左右键。",
+  "config.desc.dungeon.terminal_middle_click": "F7/M7 首字母（Name）终端的普通左右键均转为中键。数字排序、红绿玻璃和 Melody 只转左键。统一颜色（Match）和选指定颜色（Color）保留原生左右键。",
   "config.dungeon.quick_view": "地牢玩家快速查看",
   "config.desc.dungeon.quick_view": "新成员加入自己的地牢 Party Finder 队伍时显示彩色 Profile；可按楼层设置要求，并在确认不合格后自动发送 /party kick。",
   "config.setting.dungeon_requirements": "Party Finder 入队要求",

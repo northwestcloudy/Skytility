@@ -5,9 +5,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static cloudy.autume.addition.dungeon.TerminalMiddleClick.LeftClick.MIDDLE;
-import static cloudy.autume.addition.dungeon.TerminalMiddleClick.LeftClick.SINGLE_LEFT;
-import static cloudy.autume.addition.dungeon.TerminalMiddleClick.LeftClick.UNCHANGED;
+import static cloudy.autume.addition.dungeon.TerminalMiddleClick.ClickAction.MIDDLE;
+import static cloudy.autume.addition.dungeon.TerminalMiddleClick.ClickAction.SINGLE_LEFT;
+import static cloudy.autume.addition.dungeon.TerminalMiddleClick.ClickAction.UNCHANGED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -23,14 +23,14 @@ final class TerminalMiddleClickTest {
         for (Terminal terminal : middleClickTerminals()) {
             assertEquals(terminal.type(), TerminalMiddleClick.terminalType(
                     terminal.title(), terminal.slots()), terminal.title());
-            assertEquals(MIDDLE, TerminalMiddleClick.leftClickAction(context(terminal, F7)), terminal.title());
+            assertEquals(MIDDLE, TerminalMiddleClick.clickAction(context(terminal, F7)), terminal.title());
         }
     }
 
     @Test
     void supportsTheSameFourMiddleClickTerminalsOnMasterModeSeven() {
         for (Terminal terminal : middleClickTerminals()) {
-            assertEquals(MIDDLE, TerminalMiddleClick.leftClickAction(context(terminal, M7)), terminal.title());
+            assertEquals(MIDDLE, TerminalMiddleClick.clickAction(context(terminal, M7)), terminal.title());
         }
     }
 
@@ -41,8 +41,8 @@ final class TerminalMiddleClickTest {
             Terminal terminal = new Terminal(title, 54, TerminalMiddleClick.TerminalType.COLOR);
             assertEquals(TerminalMiddleClick.TerminalType.COLOR,
                     TerminalMiddleClick.terminalType(title, 54));
-            assertEquals(UNCHANGED, TerminalMiddleClick.leftClickAction(context(terminal, F7)), title);
-            assertEquals(UNCHANGED, TerminalMiddleClick.leftClickAction(context(terminal, M7)), title);
+            assertEquals(UNCHANGED, TerminalMiddleClick.clickAction(context(terminal, F7)), title);
+            assertEquals(UNCHANGED, TerminalMiddleClick.clickAction(context(terminal, M7)), title);
         }
     }
 
@@ -68,8 +68,8 @@ final class TerminalMiddleClickTest {
         assertEquals(UNCHANGED, action(base, true, true, 22, true, true, false, 0, ContainerInput.PICKUP, false));
         assertEquals(UNCHANGED, action(base, true, true, 45, false, true, true, 0, ContainerInput.PICKUP, false));
         assertEquals(UNCHANGED, action(base, true, true, 22, true, true, true, 2, ContainerInput.CLONE, false));
-        assertEquals(UNCHANGED, TerminalMiddleClick.leftClickAction(context(MATCH, List.of("The Catacombs (M6)"))));
-        assertEquals(UNCHANGED, TerminalMiddleClick.leftClickAction(context(MATCH, List.of())));
+        assertEquals(UNCHANGED, TerminalMiddleClick.clickAction(context(MATCH, List.of("The Catacombs (M6)"))));
+        assertEquals(UNCHANGED, TerminalMiddleClick.clickAction(context(MATCH, List.of())));
         assertFalse(TerminalMiddleClick.isTerminal(MATCH.title(), 54));
     }
 
@@ -167,7 +167,7 @@ final class TerminalMiddleClickTest {
         for (String floor : List.of("F1", "F6", "M1", "M6", "F8", "M8", "E")) {
             List<String> lines = List.of("SKYBLOCK", "⏣ The Catacombs (" + floor + ")");
             assertFalse(TerminalMiddleClick.isSeventhFloor(lines), floor);
-            assertEquals(UNCHANGED, TerminalMiddleClick.leftClickAction(context(middleClickTerminals().getFirst(), lines)), floor);
+            assertEquals(UNCHANGED, TerminalMiddleClick.clickAction(context(middleClickTerminals().getFirst(), lines)), floor);
         }
         assertFalse(TerminalMiddleClick.isSeventhFloor(List.of()));
         assertFalse(TerminalMiddleClick.isSeventhFloor(List.of("SKYBLOCK", "⏣ The Catacombs")));
@@ -181,7 +181,7 @@ final class TerminalMiddleClickTest {
                 List.of("⏣ The Catacombs (M7)", "⏣ The Catacombs (M6)"),
                 List.of("⏣ The Catacombs (E)", "⏣ The Catacombs (F7)"))) {
             assertFalse(TerminalMiddleClick.isSeventhFloor(lines), lines.toString());
-            assertEquals(UNCHANGED, TerminalMiddleClick.leftClickAction(context(middleClickTerminals().getFirst(), lines)));
+            assertEquals(UNCHANGED, TerminalMiddleClick.clickAction(context(middleClickTerminals().getFirst(), lines)));
         }
     }
 
@@ -226,11 +226,58 @@ final class TerminalMiddleClickTest {
     }
 
     @Test
-    void rightMiddleAndOtherMouseButtonsRemainUnchanged() {
-        var base = context(middleClickTerminals().getFirst(), F7);
-        for (int button : List.of(-1, 1, 2, 3, 4)) {
-            assertEquals(UNCHANGED, action(base, true, true, 10, true, true, true,
-                    button, ContainerInput.PICKUP, false), Integer.toString(button));
+    void nameConvertsBothButtonsOnBothFloorsAndBothLayouts() {
+        for (var floor : List.of(F7, M7)) {
+            for (int size : List.of(45, 54)) {
+                for (String title : List.of("What starts with: 'A'?", "§bWhat starts with: 'Z'?§r",
+                        "What\u00a0starts\u200b with:\u202f'a'?")) {
+                    var base = context(new Terminal(title, size, TerminalMiddleClick.TerminalType.NAME), floor);
+                    for (int slot : List.of(0, 10, size - 1)) {
+                        for (int button : List.of(0, 1)) {
+                            assertEquals(MIDDLE, action(base, true, true, slot, true, true, true,
+                                    button, ContainerInput.PICKUP, false), title);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void nameRightClickRequiresTheSameSessionSlotAndInputGuardsAsLeftClick() {
+        var name = new Terminal("What starts with: 'A'?", 54, TerminalMiddleClick.TerminalType.NAME);
+        var base = context(name, M7);
+        assertEquals(UNCHANGED, action(base, false, true, 10, true, true, true, 1, ContainerInput.PICKUP, false));
+        assertEquals(UNCHANGED, action(base, true, false, 10, true, true, true, 1, ContainerInput.PICKUP, false));
+        assertEquals(UNCHANGED, action(base, true, true, 10, false, true, true, 1, ContainerInput.PICKUP, false));
+        assertEquals(UNCHANGED, action(base, true, true, 10, true, false, true, 1, ContainerInput.PICKUP, false));
+        assertEquals(UNCHANGED, action(base, true, true, 10, true, true, false, 1, ContainerInput.PICKUP, false));
+        assertEquals(UNCHANGED, action(base, true, true, 10, true, true, true, 1, ContainerInput.PICKUP, true));
+        for (int slot : List.of(-999, -1, 54, 55)) {
+            assertEquals(UNCHANGED, action(base, true, true, slot, true, true, true, 1, ContainerInput.PICKUP, false));
+        }
+        for (var input : ContainerInput.values()) {
+            if (input != ContainerInput.PICKUP) {
+                assertEquals(UNCHANGED, action(base, true, true, 10, true, true, true, 1, input, false));
+            }
+        }
+        assertEquals(UNCHANGED, action(context(name, List.of("The Catacombs (F6)")), true, true, 10,
+                true, true, true, 1, ContainerInput.PICKUP, false));
+    }
+
+    @Test
+    void onlyNameCanConvertRightClicksAndOtherMouseButtonsNeverConvert() {
+        for (Terminal terminal : middleClickTerminals()) {
+            var base = context(terminal, F7);
+            for (int button : List.of(-1, 1, 2, 3, 4)) {
+                if (button == 1 && terminal.type() == TerminalMiddleClick.TerminalType.NAME) continue;
+                assertEquals(UNCHANGED, action(base, true, true, 10, true, true, true,
+                        button, ContainerInput.PICKUP, false), terminal.title() + " button " + button);
+            }
+        }
+        for (String title : List.of("Name", "What starts with: 'AB'?", "Select all the RED items!")) {
+            var base = context(new Terminal(title, 54, TerminalMiddleClick.TerminalType.NONE), F7);
+            assertEquals(UNCHANGED, action(base, true, true, 10, true, true, true, 1, ContainerInput.PICKUP, false));
         }
     }
 
@@ -267,11 +314,11 @@ final class TerminalMiddleClickTest {
                 lines, 10, true, true, true, 0, ContainerInput.PICKUP, false);
     }
 
-    private static TerminalMiddleClick.LeftClick action(
+    private static TerminalMiddleClick.ClickAction action(
             TerminalMiddleClick.ClickContext base, boolean enabled, boolean skyBlockConfirmed, int slotIndex,
             boolean containerSlot, boolean hasItem, boolean cursorEmpty, int button, ContainerInput input,
             boolean shiftDown) {
-        return TerminalMiddleClick.leftClickAction(new TerminalMiddleClick.ClickContext(
+        return TerminalMiddleClick.clickAction(new TerminalMiddleClick.ClickContext(
                 enabled, skyBlockConfirmed, base.title(), base.containerSlots(), base.scoreboardLines(),
                 slotIndex, containerSlot, hasItem, cursorEmpty, button, input, shiftDown));
     }

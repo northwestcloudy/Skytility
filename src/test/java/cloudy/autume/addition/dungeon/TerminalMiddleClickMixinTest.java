@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class TerminalMiddleClickMixinTest {
     @Test
     void installsThePhysicalMouseConversionOnTheActualContainerScreen() {
-        assertTrue(hasInjectedMethod("qca$convertTerminalLeftClick"));
+        assertTrue(hasInjectedMethod("qca$convertTerminalClick"));
     }
 
     @Test

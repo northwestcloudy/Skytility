@@ -4,7 +4,7 @@ QCloudy Addition 正式版 `0.3.13` 面向 Minecraft 26.2 和 26.3。两个版�
 
 ## 外置资源包
 
-**0.3.14-alpha20+26.3** 支持直接放在本地 `resourcepacks` 文件夹中的两种 ZIP 布局。两种格式都在根目录放置 `pack.mcmeta`，可选图标为根目录的 `pack.png`。原版负责校验元数据、选择、排序和重载。Skytility 直接读取压缩包内的资源，不落盘解压，也不执行包内代码。
+**0.3.14-alpha21+26.3** 支持直接放在本地 `resourcepacks` 文件夹中的两种 ZIP 布局。两种格式都在根目录放置 `pack.mcmeta`，可选图标为根目录的 `pack.png`。原版负责校验元数据、选择、排序和重载。Skytility 直接读取压缩包内的资源，不落盘解压，也不执行包内代码。
 
 - 原有 `.qca` 包继续在根目录放置 `assets/`。Skytility 扩展原版的资源包后缀检查以识别该格式。
 - 新的 `.qca.zip` 包将资源放在 `qca/assets/`，保留 `assets/` 下的相对路径。原版通过根目录的元数据列出压缩包。选中后由 Skytility 读取 `qca/` 覆盖层。未安装 Skytility 时，这一层的资源不生效。
@@ -533,13 +533,13 @@ Release 检查状态和已经确认的远端结果只保存在本次进程内；
 
 ## Terminal 中键点击
 
-`LocationTracker.liveTerminalRows` 在每次点击时读取当前侧栏的前 15 条可见记录，排除标题和隐藏项。没有显式显示名时，同时核对原版整行和队伍前后缀拼成的文字，避免内部记分项标识截断楼层名。只接受完整的 The Catacombs (F7) 或 (M7) 地点行。楼层冲突或缺失时保留左键，不使用组队队列或上一次的楼层。Name 支持 45 格和 54 格，外置资源包也会跳过这两种终端布局。
+`LocationTracker.liveTerminalRows` 在每次点击时读取当前侧栏的前 15 条可见记录，排除标题和隐藏项。没有显式显示名时，同时核对原版整行和队伍前后缀拼成的文字，避免内部记分项标识截断楼层名。只接受完整的 The Catacombs (F7) 或 (M7) 地点行。楼层冲突或缺失时保留原始输入，不使用组队队列或上一次的楼层。Name 支持 45 格和 54 格，外置资源包也会跳过这两种终端布局。
 
-`dungeons.terminalMiddleClick` 是“地牢 → 终端”下独立、默认关闭的开关，不依赖 Quick View。每次真实普通左键点击时重新验证官方 Mod API 的 SkyBlock 会话、实时 F7/M7 计分板、当前屏幕与玩家真实 ChestMenu、完整标题和容器格数、上方有物品格子，以及空光标。仅 Order、Name、Panes 和 Melody 转为中键。Select Color 保留原版输入。证据不足时保留原始输入。右键、Shift、背包和拖拽输入不转换，玩家自行决定位置及 Melody 时机。
+`dungeons.terminalMiddleClick` 是「地牢 → 终端」下独立、默认关闭的开关，不依赖 Quick View。每次转换前，Skytility 都会重新核对官方 Mod API 确认的 SkyBlock 会话、实时 F7/M7 计分板、当前界面与玩家实际打开的 `ChestMenu`、完整标题和容器格数，并要求光标为空且点击上方有物品的格子。Order、Name、Panes 和 Melody 转换普通左键。从 Alpha 21 起，仅 Name 也转换普通右键。Name 按完整题目匹配（如 `What starts with: 'A'?`），允许横向空白差异并忽略不可见格式字符。Select Color、Shift 点击、玩家背包和拖拽输入保持原样。证据不足时保留原始输入。玩家自行选择格子及 Melody 点击时机。
 
-Minecraft 26.3 中，原版将 SDL 左键 1 映射为容器按钮 0。终端 Mixin 在 `mouseClicked` 调用 `slotClicked` 时，通过 `ModifyArgs` 将这次左键的鼠标事件替换为 SDL 中键 2，并把 `PICKUP` 改为 `CLONE`。26.2 直接替换整数按钮。两条转换路径最终都只产生一次按钮 2 的 `CLONE`。
+Minecraft 26.3 中，终端 Mixin 在 `mouseClicked` 调用 `slotClicked` 时，通过 `ModifyArgs` 将 SDL 物理左键 1 和右键 3 分别归一化为容器按钮 0 和 1，再判断终端规则。符合条件时，将鼠标事件替换为 SDL 中键 2，并把 `PICKUP` 改为 `CLONE`。旧版直接使用整数容器按钮。两条路径每次转换都只产生一次按钮 2 的 `CLONE`。
 
-Match（Same Color / Rubix）需要区分切色方向。保留原始鼠标事件和容器输入，左键为 `PICKUP/0`，右键为 `PICKUP/1`，让防误点功能可以按方向判断。开关开启时，Skytility 对 Match 和上述四类终端中符合条件的左键清除本次 `doubleclick` 标志。原版 `skipNextRelease` 会跳过松开事件，避免追加 `PICKUP_ALL`。Group Builder 的点击观察逻辑保持独立。
+Match（Same Color / Rubix）需要区分切色方向。保留原始鼠标事件和容器输入，左键为 `PICKUP/0`，右键为 `PICKUP/1`，让防误点功能可以按方向判断。开关开启时，Skytility 对 Match 中符合条件的左键和所有已转换的点击清除本次 `doubleclick` 标志。原版 `skipNextRelease` 会跳过松开事件，避免追加 `PICKUP_ALL`。Group Builder 的点击观察逻辑保持独立。
 
 替换后的标准容器输入会发送到服务器，不能描述为完全被动或完全无包。其他模组自定义 Terminal GUI 不属于本次原版 ChestMenu 路径；尚未进行已登录实服验收，也不承诺每种 Mod 组合兼容。
 
@@ -547,7 +547,7 @@ Match（Same Color / Rubix）需要区分切色方向。保留原始鼠标事件
 
 | 玩家触发 | 精确行为 | 是否自动 |
 |---|---|---|
-| 玩家在启用终端中键点击后，普通左键点击符合条件的 F7/M7 Terminal 上方有物品格子 | 仅 Order、Name、Panes 和 Melody 转为按钮 2 + `ContainerInput.CLONE`。Match 和 Select Color 保留原生左右键，Shift、背包和拖拽保持原样 | 否；必须有该次真实物理按下，不排队、不选答案或时机、不连点 |
+| 玩家开启终端中键点击后，在确认的 F7/M7 终端中以空光标点击上方有物品的格子 | Order、Name、Panes 和 Melody 的普通左键，以及仅 Name 的普通右键，各转换为一次按钮 2 + `ContainerInput.CLONE`。Match 和 Select Color 保留原生左右键，Shift、背包和拖拽保持原样 | 否。每次转换都需要真实按下，不排队、不选答案或时机、不连点 |
 | `/skytility`、`/qca`、`/qc` | 打开本地 Skytility 设置 | 无服务器载荷 |
 | `/qshard [英文查询]` | 打开本地离线 Shard Fusion Guide 并预填搜索 | 无服务器载荷 |
 | `/cake`、`/centurycakeeffect` | 打开本地 Century Cake 效果/计时界面 | 无服务器载荷 |

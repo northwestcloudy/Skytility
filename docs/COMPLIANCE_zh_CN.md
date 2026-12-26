@@ -4,7 +4,7 @@
 
 | 功能 | 客户端输入 | 本地输出 | 对外发送 |
 |---|---|---|---|
-| 终端中键点击 | 真实普通左键、官方 SkyBlock 会话、实时 F7/M7、精确原版 ChestMenu 标题/格数及被点上方有物品格子、空光标 | 默认关闭，仅 Order、Name、Panes 和 Melody 转为中键。Match 和 Select Color 保留左右键 | 符合转换条件的每次左键按下产生一次按钮 2 的 `ContainerInput.CLONE`。不选答案或时机，不排队或连点 |
+| 终端中键点击 | 真实按下、官方 SkyBlock 会话、实时 F7/M7、匹配的原版 `ChestMenu` 标题和格数、上方有物品格子、空光标 | 默认关闭。Order、Name、Panes 和 Melody 转换普通左键，仅 Name 也转换普通右键。Match 和 Select Color 保留原生左右键 | 每次符合转换条件的点击产生一次按钮 2 的 `ContainerInput.CLONE`。不选答案或时机，不排队或连点 |
 | 矮人矿洞地图 | 仅玩家 X/Z/yaw；投影明确排除 Y 与子地点文字 | 固定示意 PNG 与实时大致位置箭头 HUD | 无 |
 | 冰川隧道地图 | 玩家 X/Y/Z/yaw、解析到的地点 | 固定分层 PNG 与箭头 HUD | 无 |
 | 挖矿任务/粉尘/HOTM 配置 | 已收到的 Tab 文本及玩家已打开菜单中的物品名/说明 | 文字与进度条 HUD、缓存的当前配置名 | 无 |
@@ -94,7 +94,7 @@
 
 ## 网络与自动化审计
 
-终端中键点击会改变发给服务器的标准容器输入。它默认关闭，独立于 Quick View。Skytility 核对 SkyBlock 会话、实时 F7/M7 楼层、原版 ChestMenu 标题和格数。只有光标为空且玩家亲自左击上方有物品的格子时，才在 Order、Name、Panes 和 Melody 中替换这次点击。玩家自行决定格子和时机，Skytility 不排队或连点。Match 和 Select Color 保留原生左右键。开关开启时，Match 中符合条件的连续左击仍会阻止松开时追加的收集操作。Shift 点击、玩家背包和拖拽保持原样。此功能仅适用于原版箱子界面，尚未验证实服或所有模组组合。
+终端中键点击会改变发给服务器的标准容器输入。它默认关闭，独立于 Quick View。Skytility 核对 SkyBlock 会话、实时 F7/M7 楼层、原版 ChestMenu 标题和格数。光标为空且玩家亲自点击上方有物品的格子时，Order、Name、Panes 和 Melody 中的每次普通左键都会转为一次中键。Alpha 21 仅为五行或六行的 Name 终端（如 `What starts with: 'A'?`）增加相同的普通右键转换。玩家自行决定格子和时机，Skytility 不排队或连点。Match 和 Select Color 保留原生左右键。开关开启时，Match 中符合条件的连续左击仍会阻止松开时追加的收集操作。Shift 点击、玩家背包和拖拽保持原样。此功能仅适用于原版箱子界面，尚未验证实服或所有模组组合。
 
 
 Skytility 打包 Hypixel 官方 Mod API Fabric 实现，用于接收服务器的 Hello/Location plugin message、注册 Location 事件，并且只在活动中的已开启 Dungeon 入队判定时请求/接收 PartyInfo。Skytility 不自行实现协议，不用 Public API 判断当前连接，不持有客户端 Hypixel API Key，不自动发送 `/locraw`，也不会直接请求需要认证的 Hypixel Profile 端点。模组不包含 WebSocket、遥测、坐标共享服务、自动下载/安装更新器、宏、模拟输入、自动点击/移动或方块交互。只有数据客户端和下述 Release 更新检查器会发起网页请求。对外网络包/指令仅限于上方逐项列出的官方 PartyInfo 权威刷新、快捷命令、点击动作、一对一终端容器输入替换、组队/聊天工具、受保护的入队指令，以及玩家点击“重新连接”后的一次普通服务器连接。重连没有倒计时、重试循环、后台尝试或自动加入。
