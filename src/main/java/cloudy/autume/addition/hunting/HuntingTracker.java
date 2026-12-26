@@ -146,7 +146,7 @@ public final class HuntingTracker {
         if (isForagingChapterArea(LocationTracker.area())) {
             rememberReceivedChapter(tabLines);
             rememberReceivedChapter(scoreboardLines);
-            HuntingTextParser.ContestSnapshot parsedContest = HuntingTextParser.contest(combined);
+            HuntingTextParser.ContestSnapshot parsedContest = HuntingTextParser.contest(combined, LocationTracker.area());
             if (parsedContest.active()) contest = parsedContest;
         }
         applyBenefactor(HuntingTextParser.benefactor(tabLines));
@@ -175,7 +175,7 @@ public final class HuntingTracker {
         applyResources(HuntingTextParser.resources(List.of(line)), true);
         if (isForagingChapterArea(LocationTracker.area())) {
             rememberChapterMessage(line);
-            HuntingTextParser.ContestSnapshot parsedContest = HuntingTextParser.contest(List.of(line));
+            HuntingTextParser.ContestSnapshot parsedContest = HuntingTextParser.contest(List.of(line), LocationTracker.area());
             if (parsedContest.active()) contest = parsedContest;
         }
 
@@ -222,12 +222,8 @@ public final class HuntingTracker {
 
     public static void tick(Minecraft client) {
         ticks++;
-        ensureProfileLoaded(client);
+        if (ensureProfileLoaded(client) == null) return;
         IslandArea area = LocationTracker.area();
-        if (area != lastArea) {
-            onAreaChanged(lastArea, area);
-            lastArea = area;
-        }
         if (isForagingChapterArea(area) || area == IslandArea.CRITTER_SAFARI) {
             tickLassoReelSound(client);
         } else {
@@ -284,7 +280,7 @@ public final class HuntingTracker {
     public static String behaviorName() { return behaviorName; }
     public static String behaviorStatus() { return behaviorStatus; }
     public static WumpaPhase wumpaPhase() { return wumpaPhase; }
-    public static boolean wumpaSpawned() { return wumpaPhase != WumpaPhase.NONE; }
+    public static boolean wumpaSpawned() { return wumpaPhase.active(); }
     public static Route wumpaRoute() {
         return wumpaRouteStart == null || wumpaRouteEnd == null ? null : new Route(wumpaRouteStart, wumpaRouteEnd);
     }
@@ -475,11 +471,11 @@ public final class HuntingTracker {
         } else if (previous == IslandArea.CRITTER_SAFARI) {
             resetSafariSession();
         }
-        if (!isForagingChapterArea(current)) {
-            contest = HuntingTextParser.ContestSnapshot.EMPTY;
+        contest = HuntingTextParser.ContestSnapshot.EMPTY;
+        recentChapterChat.clear();
+        lastChapterChatAt = 0;
+        if (current != IslandArea.TORRHUS_CANYON) {
             treeCritterTimer = null;
-            recentChapterChat.clear();
-            lastChapterChatAt = 0;
             resetBeeheemoth();
             clearBeeheemothSoundOrigin();
         }
@@ -543,13 +539,36 @@ public final class HuntingTracker {
         if (changed && memory != null) ConfigManager.save();
     }
 
+    static boolean hadEstablishedProfile(String previousKey, UUID playerId) {
+        // The first named Profile can arrive after the ticket and capture count in the same run.
+        return !previousKey.isEmpty() && !previousKey.equals(playerId + "_default");
+    }
+
     private static ModConfig.HuntingProgressMemory ensureProfileLoaded(Minecraft client) {
-        if (client == null || client.player == null || !LocationTracker.isSkyBlock()) return null;
+        if (client == null || client.player == null || !LocationTracker.isSkyBlock()) {
+            if (lastArea != IslandArea.NONE) {
+                onAreaChanged(lastArea, IslandArea.NONE);
+                lastArea = IslandArea.NONE;
+                chapter = HuntingTextParser.ChapterSnapshot.EMPTY;
+            }
+            return null;
+        }
         String key = ProfileContext.key(client).toLowerCase(Locale.ROOT);
+        boolean sameProfile = key.equals(activeProgressKey);
+        if (!sameProfile && hadEstablishedProfile(activeProgressKey, client.player.getUUID())) reset();
         ModConfig.Hunting config = ConfigManager.get().hunting;
         ModConfig.HuntingProgressMemory memory = config.rememberedProgressByProfile.computeIfAbsent(
                 key, ignored -> new ModConfig.HuntingProgressMemory());
-        if (key.equals(activeProgressKey)) return memory;
+        // A Tab refresh or chat event may arrive before tick(). Reset old evidence first so the
+        // first valid update for this island is not discarded by the following tick.
+        IslandArea area = LocationTracker.area();
+        boolean moved = area != lastArea;
+        if (moved) {
+            onAreaChanged(lastArea, area);
+            lastArea = area;
+        }
+        if (moved || !sameProfile) chapter = chapterFor(memory, area);
+        if (sameProfile) return memory;
 
         boolean migrated = false;
         if (config.legacySafariBeltMigrationPending) {
@@ -571,15 +590,6 @@ public final class HuntingTracker {
             Double value = memory.resources.get(resource.name());
             if (value != null && Double.isFinite(value) && value >= 0.0) resources.put(resource, value);
         }
-        HuntingTextParser.ChapterSnapshot rememberedChapter = new HuntingTextParser.ChapterSnapshot(
-                memory.chapter, memory.currentTask,
-                memory.taskProgress, memory.completedTasks, memory.chapterTotalProgress, memory.nextUnlock);
-        chapter = sanitizeRememberedChapter(rememberedChapter);
-        if (!chapter.equals(rememberedChapter)) {
-            memory.currentTask = chapter.task();
-            memory.taskProgress = chapter.progress();
-            migrated = true;
-        }
         long now = System.currentTimeMillis();
         boolean benefactorActive = memory.benefactorExpiresAt > now;
         if (benefactorActive || !memory.benefactorTemple.isBlank() || !memory.benefactorEffect.isBlank()
@@ -599,18 +609,23 @@ public final class HuntingTracker {
         return memory;
     }
 
-    private static void rememberChapter(HuntingTextParser.ChapterSnapshot update) {
-        HuntingTextParser.ChapterSnapshot merged = mergeChapter(chapter, update);
-        if (merged.equals(chapter)) return;
-        chapter = merged;
+    static HuntingTextParser.ChapterSnapshot chapterFor(ModConfig.HuntingProgressMemory memory, IslandArea area) {
+        return switch (area) {
+            case TORRHUS_CANYON -> sanitizeRememberedChapter(memory.torrhusChapter);
+            case GALATEA -> sanitizeRememberedChapter(memory.galateaChapter);
+            default -> HuntingTextParser.ChapterSnapshot.EMPTY;
+        };
+    }
+
+    private static void rememberChapter(IslandArea source, HuntingTextParser.ChapterSnapshot update) {
         ModConfig.HuntingProgressMemory memory = ensureProfileLoaded(Minecraft.getInstance());
-        if (memory == null) return;
-        memory.chapter = merged.chapter();
-        memory.currentTask = merged.task();
-        memory.taskProgress = merged.progress();
-        memory.completedTasks = merged.completed();
-        memory.chapterTotalProgress = merged.totalProgress();
-        memory.nextUnlock = merged.nextUnlock();
+        if (memory == null || !isForagingChapterArea(source)) return;
+        var previous = chapterFor(memory, source);
+        var merged = mergeChapter(previous, update);
+        if (merged.equals(previous)) return;
+        if (source == IslandArea.GALATEA) memory.galateaChapter = merged;
+        else memory.torrhusChapter = merged;
+        if (source == lastArea) chapter = merged;
         ConfigManager.save();
     }
 
@@ -638,17 +653,30 @@ public final class HuntingTracker {
                 remembered.completed(), remembered.totalProgress(), remembered.nextUnlock());
     }
 
-    private static void rememberReceivedChapter(List<String> lines) {
-        HuntingTextParser.ChapterSnapshot parsed = HuntingTextParser.chapter(lines);
-        if (!parsed.empty()) rememberChapter(parsed);
+    static IslandArea chapterSource(String lower) {
+        if (!lower.contains("chapter")) return IslandArea.NONE;
+        if (lower.contains("hina") || lower.contains("galatea")) return IslandArea.GALATEA;
+        if (lower.contains("helia") || lower.contains("torrhus")) return IslandArea.TORRHUS_CANYON;
+        return IslandArea.NONE;
     }
 
-    /** Keeps only one short received-chat block so split Helia status lines can be parsed together. */
+    private static void rememberReceivedChapter(List<String> lines) {
+        HuntingTextParser.ChapterSnapshot parsed = HuntingTextParser.chapter(lines);
+        if (parsed.empty()) return;
+        IslandArea area = LocationTracker.area();
+        for (String line : lines) {
+            IslandArea source = chapterSource(HuntingTextParser.plain(line).toLowerCase(Locale.ROOT));
+            if (source != IslandArea.NONE && source != area) return;
+        }
+        rememberChapter(area, parsed);
+    }
+
+    /** Keeps a short received-chat block for split Helia and Hina status lines. */
     private static void rememberChapterMessage(String line) {
         long now = System.currentTimeMillis();
         String lower = line.toLowerCase(Locale.ROOT);
         boolean header = lower.contains("chapter")
-                && (lower.contains("helia") || lower.contains("torrhus")
+                && (chapterSource(lower) != IslandArea.NONE
                 || lower.matches("^chapter\\s*:?[ \\t]*(?:[ivxlcdm]+|[0-9]+).*$"));
         if (header || now - lastChapterChatAt > CHAPTER_CHAT_WINDOW_MS) recentChapterChat.clear();
         if (!header && recentChapterChat.isEmpty()) return;
@@ -1109,7 +1137,8 @@ public final class HuntingTracker {
     }
 
     private static void markWumpaSpawned(WumpaPhase phase, String subtitle) {
-        if (wumpaPhase != WumpaPhase.CAUGHT && wumpaPhase != WumpaPhase.FAILED) wumpaPhase = phase;
+        if (wumpaPhase == WumpaPhase.CAUGHT || wumpaPhase == WumpaPhase.FAILED) return;
+        wumpaPhase = phase;
         var config = ConfigManager.get().hunting;
         if (wumpaSpawnAlerted || !config.wumpaHud || !config.wumpaAlerts) return;
         wumpaSpawnAlerted = true;
@@ -1421,7 +1450,7 @@ public final class HuntingTracker {
         applyResources(HuntingTextParser.resources(resourceLines), false);
         if (chapterMenu) {
             HuntingTextParser.ChapterSnapshot parsed = HuntingTextParser.chapterMenu(title, itemTexts);
-            if (!parsed.empty()) rememberChapter(parsed);
+            if (!parsed.empty()) rememberChapter(chapterSource(lowerTitle), parsed);
         }
     }
 

@@ -207,7 +207,7 @@ public final class HuntingHudRenderer {
             List<Line> wumpaLines = new ArrayList<>();
             if (HuntingTracker.wumpaSpawned()) {
                 wumpaLines.add(Line.value("Wumpa", ModText.get("hud.hunting.wumpa_spawned")));
-            } else if (config.wumpaRequirements) {
+            } else if (config.wumpaRequirements && HuntingTracker.wumpaPhase() == HuntingTracker.WumpaPhase.NONE) {
                 appendWumpaRequirements(wumpaLines);
             }
             if (config.wumpaPhase) wumpaLines.add(Line.value(ModText.get("hud.hunting.phase"), HuntingTracker.wumpaPhase().display));

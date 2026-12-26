@@ -36,6 +36,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class QcaApiClientTest {
     @Test
+    void onlyDedicatedDungeonClientsUseTheLongerResponseDeadline() {
+        var dungeon = QcaApiClient.createDungeonQuickView("Test/1");
+        var standard = QcaApiClient.createDefault("Test/1");
+        var a = dungeon.buildDungeonQuickViewRequest("TestUser", "M7");
+        var b = standard.buildDungeonQuickViewRequest("TestUser", "M7");
+        assertEquals(Duration.ofSeconds(25), a.timeout().orElseThrow());
+        assertEquals(Duration.ofSeconds(15), b.timeout().orElseThrow());
+        assertEquals(a.uri(), b.uri());
+    }
+
+    @Test
     void buildsOnlyTheFrozenHttpsOriginAndDungeonFloorQuery() {
         HttpClient transport = HttpClient.newBuilder()
                 .followRedirects(HttpClient.Redirect.NEVER).build();

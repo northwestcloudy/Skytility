@@ -59,11 +59,12 @@ public final class DungeonQuickViewManager {
                     + "([A-Za-z0-9_]{3,16})(?:\\s.*)?$",
             Pattern.CASE_INSENSITIVE);
 
-    private static final DungeonQuickViewService SERVICE = new DungeonQuickViewService(
-            QcaApiClient.createDefault(userAgent()), Clock.systemUTC());
-    private static final Map<String, Long> RECENT_JOINS = new HashMap<>();
     private static final DungeonQuickViewFailureGate FAILURE_GATE =
             new DungeonQuickViewFailureGate(Duration.ofSeconds(30));
+    private static final DungeonQuickViewService SERVICE = new DungeonQuickViewService(
+            QcaApiClient.createDungeonQuickView(userAgent())::fetchDungeonQuickView,
+            Clock.systemUTC(), () -> FAILURE_GATE.allowRequest(System.nanoTime()));
+    private static final Map<String, Long> RECENT_JOINS = new HashMap<>();
     private static final Map<Long, AdmissionAttempt> ADMISSIONS = new LinkedHashMap<>();
     private static final Map<String, Long> LATEST_ADMISSION = new HashMap<>();
     private static final Map<String, Long> MEMBERSHIP_EPOCHS = new HashMap<>();
@@ -223,8 +224,7 @@ public final class DungeonQuickViewManager {
             if (failure != null) {
                 if (requestedAdmission != null) finish(requestedAdmission);
                 DungeonQuickViewException problem = failure(failure);
-                boolean notify = FAILURE_GATE.recordFailure(
-                        problem.isServiceFailure(), System.nanoTime());
+                boolean notify = FAILURE_GATE.recordFailure(problem, System.nanoTime());
                 if (notify) {
                     QCloudyAdditionClient.LOGGER.warn(
                             "Could not load Dungeon Quick View for {}", event.playerName(), problem);

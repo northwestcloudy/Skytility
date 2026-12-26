@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import java.io.IOException;
+import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
 import java.time.Clock;
 import java.time.Duration;
@@ -19,17 +20,20 @@ import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.function.BooleanSupplier;
 
-/** One-request Dungeon snapshot loader with short session caching and coalescing. */
+/** Coalesced Dungeon snapshot loads with one bounded connection retry. */
 public final class DungeonQuickViewService {
     static final Duration SESSION_CACHE_TTL = Duration.ofSeconds(60);
     private static final Set<String> PLAYER_UNAVAILABLE_CODES = Set.of(
             "PLAYER_NOT_FOUND",
             "HYPIXEL_PLAYER_NOT_FOUND",
+            "UPSTREAM_NOT_FOUND",
             "SKYBLOCK_PROFILES_NOT_FOUND",
             "SKYBLOCK_MEMBER_NOT_FOUND");
 
     private final Gateway gateway;
+    private final BooleanSupplier retryAllowed;
     private final Clock clock;
     private final Map<String, Entry> cache = new HashMap<>();
     private final Map<String, CompletableFuture<DungeonQuickViewSnapshot>> inFlight = new HashMap<>();
@@ -40,6 +44,11 @@ public final class DungeonQuickViewService {
     }
 
     DungeonQuickViewService(Gateway gateway, Clock clock) {
+        this(gateway, clock, () -> true);
+    }
+
+    DungeonQuickViewService(Gateway gateway, Clock clock, BooleanSupplier retryAllowed) {
+        this.retryAllowed = Objects.requireNonNull(retryAllowed, "retryAllowed");
         this.gateway = Objects.requireNonNull(gateway, "gateway");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
@@ -77,7 +86,7 @@ public final class DungeonQuickViewService {
         long requestSession = session;
         CompletableFuture<QcaApiClient.Response> network;
         try {
-            network = gateway.fetch(target, normalizedFloor);
+            network = fetch(target, normalizedFloor, requestSession);
         } catch (RuntimeException exception) {
             return CompletableFuture.failedFuture(mapFailure(exception));
         }
@@ -115,6 +124,47 @@ public final class DungeonQuickViewService {
         return result;
     }
 
+    // A connection timeout occurs before the HTTP request is sent. Never replay a received
+    // status, a slow response body, or an invalid profile. Both attempts share one in-flight load.
+    private CompletableFuture<QcaApiClient.Response> fetch(String target, String floor, long requestSession) {
+        var first = gateway.fetch(target, floor);
+        var result = new CompletableFuture<QcaApiClient.Response>();
+        result.whenComplete((ignored, failure) -> {
+            if (result.isCancelled()) first.cancel(true);
+        });
+        first.whenComplete((response, failure) -> {
+            if (failure == null) {
+                result.complete(response);
+                return;
+            }
+            if (!(rootCause(failure) instanceof HttpConnectTimeoutException)) {
+                result.completeExceptionally(failure);
+                return;
+            }
+            CompletableFuture<QcaApiClient.Response> retry;
+            try {
+                synchronized (this) {
+                    if (requestSession != session || result.isDone() || !retryAllowed.getAsBoolean()) {
+                        result.completeExceptionally(failure);
+                        return;
+                    }
+                    retry = gateway.fetch(target, floor);
+                }
+            } catch (RuntimeException exception) {
+                result.completeExceptionally(exception);
+                return;
+            }
+            result.whenComplete((ignored, error) -> {
+                if (result.isCancelled()) retry.cancel(true);
+            });
+            retry.whenComplete((next, error) -> {
+                if (error != null) result.completeExceptionally(error);
+                else result.complete(next);
+            });
+        });
+        return result;
+    }
+
     /** Returns fresh session data without starting network work. */
     synchronized DungeonQuickViewSnapshot cached(String playerName, String floor) {
         String key = cacheKey(normalizedPlayer(playerName), normalizedFloor(floor));
@@ -141,9 +191,14 @@ public final class DungeonQuickViewService {
     private static DungeonQuickViewException responseFailure(QcaApiClient.Response response) {
         String message = "Dungeon profile data is temporarily unavailable.";
         String code = "";
+        int retryAfter = retrySeconds(response.firstHeader("Retry-After"));
         try {
             JsonObject root = JsonParser.parseString(response.body()).getAsJsonObject();
             JsonObject error = root.getAsJsonObject("error");
+            JsonElement retry = error == null ? null : error.get("retryAfterSeconds");
+            if (retry != null && retry.isJsonPrimitive()) {
+                retryAfter = Math.max(retryAfter, retrySeconds(retry.getAsString()));
+            }
             JsonElement rawMessage = error == null ? null : error.get("message");
             if (rawMessage != null && rawMessage.isJsonPrimitive()
                     && rawMessage.getAsJsonPrimitive().isString()) message = rawMessage.getAsString();
@@ -155,12 +210,27 @@ public final class DungeonQuickViewService {
                 && PLAYER_UNAVAILABLE_CODES.contains(code)
                 ? DungeonQuickViewException.Scope.PLAYER
                 : DungeonQuickViewException.Scope.SERVICE;
-        return new DungeonQuickViewException(message, null, scope);
+        if (response.statusCode() == 429 && retryAfter == 0) retryAfter = 30;
+        return new DungeonQuickViewException(message, null, scope, retryAfter);
+    }
+
+    private static int retrySeconds(String value) {
+        if (value == null || value.isBlank()) return 0;
+        try {
+            return Math.clamp(Long.parseLong(value.trim()), 0, 3600);
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
+    private static Throwable rootCause(Throwable failure) {
+        Throwable cause = failure;
+        while (cause instanceof CompletionException && cause.getCause() != null) cause = cause.getCause();
+        return cause;
     }
 
     private static DungeonQuickViewException mapFailure(Throwable failure) {
-        Throwable cause = failure;
-        while (cause instanceof CompletionException && cause.getCause() != null) cause = cause.getCause();
+        Throwable cause = rootCause(failure);
         if (cause instanceof DungeonQuickViewException exception) return exception;
         if (cause instanceof QcaApiClient.ResponseTooLargeException) {
             return new DungeonQuickViewException("Dungeon profile response was too large.", cause);
@@ -168,7 +238,13 @@ public final class DungeonQuickViewService {
         if (cause instanceof CancellationException) {
             return new DungeonQuickViewException("Dungeon profile request was cancelled.", cause);
         }
-        if (cause instanceof HttpTimeoutException || cause instanceof IOException) {
+        if (cause instanceof HttpConnectTimeoutException) {
+            return new DungeonQuickViewException("Dungeon profile connection timed out.", cause);
+        }
+        if (cause instanceof HttpTimeoutException) {
+            return new DungeonQuickViewException("Dungeon profile response timed out.", cause);
+        }
+        if (cause instanceof IOException) {
             return new DungeonQuickViewException("Dungeon profile service is temporarily unavailable.", cause);
         }
         return new DungeonQuickViewException("Dungeon profile request failed.", cause);

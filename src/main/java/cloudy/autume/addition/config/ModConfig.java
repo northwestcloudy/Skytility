@@ -1,5 +1,6 @@
 package cloudy.autume.addition.config;
 
+import cloudy.autume.addition.hunting.HuntingTextParser.ChapterSnapshot;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonElement;
@@ -773,6 +774,9 @@ public final class ModConfig {
         public int safariBeltForestLevel;
         public int safariBeltHauntedLevel;
         public int safariBeltIcyLevel;
+        public ChapterSnapshot torrhusChapter;
+        public ChapterSnapshot galateaChapter;
+        // Keep old files intact. The shared fields did not identify the island that supplied them.
         public String chapter = "";
         public String currentTask = "";
         public String taskProgress = "";

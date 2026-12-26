@@ -7,6 +7,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class ShardPlanningScreenLayoutTest {
     @Test
+    void guideSelectionTakesPriorityOverLastPlanWithoutGuessingUnknownTargets() {
+        var catalog = ShardFusionCatalog.instance();
+        for (var shard : catalog.shards()) {
+            assertEquals(shard.id(), ShardPlanningScreen.initialPlanTarget(catalog, shard.id(), "L4"));
+        }
+        assertEquals("C1", ShardPlanningScreen.initialPlanTarget(catalog, " c1 ", "L4"));
+        assertEquals("L4", ShardPlanningScreen.initialPlanTarget(catalog, "", "L4"));
+        assertEquals("L4", ShardPlanningScreen.initialPlanTarget(catalog, "C99999999", "L4"));
+    }
+
+    @Test
     void wideShardPageKeepsRateControlsBelowTheDetailViewport() {
         var layout = ShardPlanningScreen.shardPageLayout(12, 70, 924, 420);
 

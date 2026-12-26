@@ -7,6 +7,8 @@ final class DungeonQuickViewFailureGate {
     private final long cooldownNanos;
     private boolean blocked;
     private long blockedAtNanos;
+    private long delayNanos;
+    private boolean serverBackoff;
 
     DungeonQuickViewFailureGate(Duration cooldown) {
         if (cooldown == null || cooldown.isNegative() || cooldown.isZero()) {
@@ -15,27 +17,46 @@ final class DungeonQuickViewFailureGate {
         cooldownNanos = cooldown.toNanos();
     }
 
-    boolean allowRequest(long nowNanos) {
+    synchronized boolean allowRequest(long nowNanos) {
         if (!blocked) return true;
-        if (nowNanos - blockedAtNanos < cooldownNanos) return false;
+        if (nowNanos - blockedAtNanos < delayNanos) return false;
         blocked = false;
         return true;
     }
 
-    /** Returns whether this failure should produce a player-facing warning. */
-    boolean recordFailure(boolean serviceFailure, long nowNanos) {
+    // Only explicit service failures pause unrelated players. A late success from another
+    // in-flight request must not override a server-specified backoff.
+    synchronized boolean recordFailure(DungeonQuickViewException problem, long nowNanos) {
+        if (!problem.isServiceFailure() || problem.retryAfterSeconds() == 0) {
+            return recordFailure(problem.isServiceFailure(), nowNanos);
+        }
+        boolean notify = allowRequest(nowNanos);
+        long delay = Duration.ofSeconds(problem.retryAfterSeconds()).toNanos();
+        if (notify || delay > delayNanos - (nowNanos - blockedAtNanos)) {
+            blockedAtNanos = nowNanos;
+            delayNanos = delay;
+        }
+        serverBackoff = true;
+        blocked = true;
+        return notify;
+    }
+
+    synchronized boolean recordFailure(boolean serviceFailure, long nowNanos) {
         if (!serviceFailure) return true;
         if (!allowRequest(nowNanos)) return false;
         blocked = true;
+        serverBackoff = false;
+        delayNanos = cooldownNanos;
         blockedAtNanos = nowNanos;
         return true;
     }
 
-    void recordSuccess() {
-        blocked = false;
+    synchronized void recordSuccess() {
+        if (!serverBackoff) blocked = false;
     }
 
-    void reset() {
+    synchronized void reset() {
+        serverBackoff = false;
         blocked = false;
         blockedAtNanos = 0L;
     }

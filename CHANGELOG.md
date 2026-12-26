@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.14-alpha23] - 2026-12-26
+
+- Fixed Dungeon Quick View skipping later party members after one lookup timed out. Connection timeouts now get one retry, and server rate limits are respected.
+- Fixed Party Finder missing floor names that contain thin spaces.
+- Fixed the Shard Planner using the previous target for the first calculation after opening a Shard from the guide.
+- Fixed chapter progress and contest scores carrying across islands, missed Safari tickets on entry, Safari progress carrying between Profiles, and Wumpa still appearing active after capture.
+
 ## [0.3.14-alpha22] - 2026-12-26
 
 - Reduced repeated work when displaying pets, weather, hunting objectives and groups of mob nameplates.

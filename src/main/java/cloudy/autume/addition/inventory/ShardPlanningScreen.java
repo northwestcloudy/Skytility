@@ -49,6 +49,7 @@ public final class ShardPlanningScreen extends Screen {
     private final List<Hit> hits = new ArrayList<>();
     private Page page = Page.PLAN;
     private EditBox primaryBox;
+    private String planTarget;
     private EditBox secondaryBox;
     private EditBox tertiaryBox;
     private final List<FieldFrame> fieldFrames = new ArrayList<>();
@@ -91,9 +92,8 @@ public final class ShardPlanningScreen extends Screen {
     public ShardPlanningScreen(@Nullable Screen parent, String initialTarget) {
         super(ModText.component("shard.planner.title"));
         this.parent = parent;
-        var resolved = resolve(initialTarget);
-        String target = resolved == null
-                ? ConfigManager.get().inventory.shardPlannerTarget : resolved.id();
+        String target = initialPlanTarget(catalog, initialTarget, ConfigManager.get().inventory.shardPlannerTarget);
+        planTarget = target;
         shardQuery = target;
         lineQuery = target;
         selectedShardId = target;
@@ -128,11 +128,18 @@ public final class ShardPlanningScreen extends Screen {
         bodyHeight = Math.max(1, windowY + windowHeight - 23 - bodyY);
     }
 
+    static String initialPlanTarget(ShardFusionCatalog catalog, String requested, String saved) {
+        // The guide passes a specific Shard. Do not infer a new target from a partial search here.
+        return catalog.byId(requested).or(() -> catalog.byName(requested))
+                .map(ShardFusionCatalog.Shard::id).orElse(saved);
+    }
+
     private void initPlanFields() {
         var config = ConfigManager.get().inventory;
         PlanControlsLayout controls = planControlsLayout(bodyX, bodyY, bodyWidth);
         primaryBox = addField(controls.targetX(), controls.fieldY(), controls.targetWidth(),
-                config.shardPlannerTarget, value -> {
+                planTarget, value -> {
+                    planTarget = value;
                     ShardFusionCatalog.Shard shard = resolve(value);
                     if (shard != null) config.shardPlannerTarget = shard.id();
                 });

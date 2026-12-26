@@ -1,5 +1,8 @@
 package cloudy.autume.addition.hunting;
 
+import cloudy.autume.addition.config.ModConfig;
+import cloudy.autume.addition.tracker.IslandArea;
+import com.google.gson.Gson;
 import org.junit.jupiter.api.Test;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -8,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -456,5 +460,61 @@ final class HuntingTextParserTest {
                 assertEquals(rarity, HuntingTextParser.critterRarity(
                         "§c[Lv100] SPARKLING " + name.toUpperCase(java.util.Locale.ROOT)), name));
         assertEquals(null, HuntingTextParser.critterRarity("Unknown"));
+    }
+
+    @Test
+    void bothForagingChaptersSurviveReloadWithoutGuessingTheSourceOfLegacyTasks() {
+        Gson gson = new Gson();
+        var memory = gson.fromJson("""
+                {"chapter":"Chapter III","currentTask":"Collect 20 logs","taskProgress":"1/20"}
+                """, ModConfig.HuntingProgressMemory.class);
+        assertTrue(HuntingTracker.chapterFor(memory, IslandArea.GALATEA).empty());
+        assertTrue(HuntingTracker.chapterFor(memory, IslandArea.TORRHUS_CANYON).empty());
+
+        memory.torrhusChapter = HuntingTextParser.chapter(List.of("Helia's Chapter: III",
+                "Current Task:", "Catch 5 Critters 2/5"));
+        memory.galateaChapter = HuntingTextParser.chapter(List.of("Hina's Chapter: III",
+                "Current Task:", "Collect 30 Logs 9/30"));
+        var copy = gson.fromJson(gson.toJson(memory), ModConfig.HuntingProgressMemory.class);
+        assertEquals("Collect 20 logs", copy.currentTask);
+        assertEquals("2/5", HuntingTracker.chapterFor(copy, IslandArea.TORRHUS_CANYON).progress());
+        assertEquals("9/30", HuntingTracker.chapterFor(copy, IslandArea.GALATEA).progress());
+        assertTrue(HuntingTracker.chapterFor(copy, IslandArea.HUB).empty());
+        var partial = gson.fromJson("""
+                {"galateaChapter":{"chapter":"Chapter III"}}
+                """, ModConfig.HuntingProgressMemory.class);
+        assertEquals("", HuntingTracker.chapterFor(partial, IslandArea.GALATEA).task());
+    }
+
+    @Test
+    void staleContestHeadersCannotSupplyAnotherIslandsScore() {
+        var miria = List.of("Miria's Contest", "Captured Mobs: 820");
+        var agatha = List.of("Agatha's Contest", "COMMON with 151", "Uncommon requires +99");
+        assertFalse(HuntingTextParser.contest(miria, IslandArea.GALATEA).active());
+        assertFalse(HuntingTextParser.contest(agatha, IslandArea.TORRHUS_CANYON).active());
+        assertEquals(180, HuntingTextParser.contest(miria, IslandArea.TORRHUS_CANYON).remaining());
+        assertEquals(99, HuntingTextParser.contest(agatha, IslandArea.GALATEA).remaining());
+        assertEquals(IslandArea.GALATEA, HuntingTracker.chapterSource("hina's chapter: iii"));
+        assertEquals(IslandArea.TORRHUS_CANYON, HuntingTracker.chapterSource("helia's chapters"));
+        assertEquals(IslandArea.NONE, HuntingTracker.chapterSource("chapter iii"));
+    }
+
+    @Test
+    void aFirstProfileLabelIsNotEvidenceThatAnExistingSafariRunBelongsToSomeoneElse() {
+        UUID player = new UUID(0, 1);
+        assertFalse(HuntingTracker.hadEstablishedProfile("", player));
+        assertFalse(HuntingTracker.hadEstablishedProfile(player + "_default", player));
+        assertTrue(HuntingTracker.hadEstablishedProfile(player + "_apple", player));
+        assertTrue(HuntingTracker.hadEstablishedProfile(new UUID(0, 2) + "_default", player));
+    }
+
+    @Test
+    void wumpaIsOnlyActiveDuringAnEncounter() {
+        assertFalse(HuntingTracker.WumpaPhase.NONE.active());
+        assertTrue(HuntingTracker.WumpaPhase.AVAILABLE.active());
+        assertTrue(HuntingTracker.WumpaPhase.AWOKEN.active());
+        assertTrue(HuntingTracker.WumpaPhase.STUNNED.active());
+        assertFalse(HuntingTracker.WumpaPhase.CAUGHT.active());
+        assertFalse(HuntingTracker.WumpaPhase.FAILED.active());
     }
 }

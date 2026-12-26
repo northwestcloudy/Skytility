@@ -4,7 +4,7 @@
 
 ## External resource packs
 
-With **0.3.14-alpha22+26.3**, place the mod JAR in `mods` and the compatible `.qca.zip` or `.qca` file directly in the same instance’s `resourcepacks` folder. Use **Options → Resource Packs** to enable, reorder or disable it. No separate Skytility switch is needed.
+With **0.3.14-alpha23+26.3**, place the mod JAR in `mods` and the compatible `.qca.zip` or `.qca` file directly in the same instance’s `resourcepacks` folder. Use **Options → Resource Packs** to enable, reorder or disable it. No separate Skytility switch is needed.
 
 Keep the full filename and leave the archive packed. A file manager that hides known extensions shows `Example.qca.zip` as `Example.qca` with the ZIP icon. Minecraft can list the ZIP without Skytility, but the resources inside its `qca/` folder require the mod. Renaming an old ZIP does not convert its contents.
 

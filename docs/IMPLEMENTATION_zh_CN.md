@@ -2,16 +2,18 @@
 
 QCloudy Addition 正式版 `0.3.13` 面向 Minecraft 26.2 和 26.3。两个版本的依赖要求见[安装说明](../README_zh_CN.md#安装)。
 
-## Alpha 22 兼容性与异常处理
+## Alpha 22–23 兼容性与异常处理
 
 - 配置继续使用 `config/qcloudy_addition.json`。保存时先在同目录写入临时文件，再替换原文件。启动时无法解析该文件，下一次保存前会先保留一份 `qcloudy_addition.json.unreadable-*.bak`。备份失败时保留原件并记录错误。
 - 名牌文本解析结果只在计分板、Tab、区域与地牢状态相同期间复用。实体判定按对象与游戏刻度区分，避免新实体沿用相同编号的旧结果。
 - 地牢查档重置先分离未完成的请求，再取消它们。旧请求完成时不能写回新会话。排队信息冲突时清除楼层推断，仅在同模式且暂缺层级行时保留已确认的楼层。
 - Shard 规划同时保存同一次查询的价格及来源。仓库已有足量目标 Shard 时无需报价。合成材料超出可表示范围时提示减少数量。
+- 从图鉴打开合成规划时，先使用选中的 Shard。无法识别目标时才回退到已保存的选择。
+- 狩猎进度按账号、Profile 和岛屿区分。旧配置中没有岛屿来源的章节仍保留，收到对应岛屿的章节信息后才显示。已确认的 Profile 发生变化时清空 Safari 本场数据。
 
 ## 外置资源包
 
-**0.3.14-alpha22+26.3** 支持直接放在本地 `resourcepacks` 文件夹中的两种 ZIP 布局。两种格式都在根目录放置 `pack.mcmeta`，可选图标为根目录的 `pack.png`。原版负责校验元数据、选择、排序和重载。Skytility 直接读取压缩包内的资源，不落盘解压，也不执行包内代码。
+**0.3.14-alpha23+26.3** 支持直接放在本地 `resourcepacks` 文件夹中的两种 ZIP 布局。两种格式都在根目录放置 `pack.mcmeta`，可选图标为根目录的 `pack.png`。原版负责校验元数据、选择、排序和重载。Skytility 直接读取压缩包内的资源，不落盘解压，也不执行包内代码。
 
 - 原有 `.qca` 包继续在根目录放置 `assets/`。Skytility 扩展原版的资源包后缀检查以识别该格式。
 - 新的 `.qca.zip` 包将资源放在 `qca/assets/`，保留 `assets/` 下的相对路径。原版通过根目录的元数据列出压缩包。选中后由 Skytility 读取 `qca/` 覆盖层。未安装 Skytility 时，这一层的资源不生效。
@@ -521,7 +523,11 @@ Skytility 通用玩家档案浏览已完整删除：不再有 `ProfileCommands`�
 
 `DungeonJoinParser` 只把 Dungeon Finder 的精确新成员消息作为入队判定目标，并返回玩家/职业/等级事件；另外单独识别精确排队确认行和普通 Party 加入行，用于维护生命周期。只有 Mod API 的权威 Location 已确认 SkyBlock，且独立、默认开启的 Dungeon Quick View 开关已开启时，才会进入 `DungeonQuickViewManager`；它对两秒内重复入队行去重，在会话变化时取消请求，并且只分析本次捕获的新成员。`AbstractContainerScreen` 点击边界 Mixin 只观察左键 `PICKUP` 输入。点击时，`DungeonPartyFinderFloorTracker` 要求标题精确为 `Group Builder`，被点物品为带 `Click to confirm!` lore 的绿宝石块 `Confirm Group`，并要求具名 `Select Dungeon Type`/`Select Floor` 条目都带 `Currently Selected:` lore。Catacombs、Master Mode、Entrance 与 I–VII 会规范化为 `F…`、`M…` 或 `E`；Search Settings、异常证据与无关点击全部安全拒绝。解析结果只作为最多 15 秒的惰性候选，精确排队成功行到达后才生效、开始新的发布 generation，并输出本地化的已识别楼层或 `Missing` 聊天状态。跟踪器另外接受玩家已打开、底部取消发布控件能证明属于本机的 Party Finder 容器，用于确认/替换缓存楼层并提供名单权威。排队确认仍会清空名单和 DUPE 权威；首次完整的自己的发布名单会冻结已经在队伍里的可信成员，之后普通/手动加入的成员也视为可信。本功能不会检查、拒绝、踢出或输出这些玩家，只把他们的职业用于 DUPE。精确 Party Finder 新人保持待判定，直到自己的判定通过。精确离队/移除/离线/解散、本机被踢或加入其他队、取消发布、判定失败、发布/楼层变化、换世界/服务器或断线都会清理对应状态和 Group Builder 候选。即使新人早于第一次 GUI 名单出现，其待判定标记也会保留，不会被误并入可信初始名单。排队计分板只保留为请求/展示回退，不能作为自动操作权威。
 
-`DungeonQuickViewService` 在客户端校验玩家名和楼层，合并相同进行中请求，并将成功结果仅用于 Profile 展示、在进程内缓存 60 秒。存在已启用规则的自动入队判定会绕过这份已完成缓存，改用新读取或同一份正在进行的网络读取；响应只有十秒本地单调时钟判定窗口，并按后端最长新鲜来源契约检查来源 epoch。`QcaApiClient` 对 `/v1/dungeons/quick-view/{target}` 发出一个固定路由请求，可附带 floor 参数；与独立 Shard 请求共用固定 HTTPS 来源、禁止跳转、五秒连接超时、覆盖响应头和完整正文的十五秒截止时间，以及非阻塞、限制 4 MiB 的正文订阅器。永不结束的正文会被取消并以超时完成。`DungeonQuickViewSnapshot` 只接受有界 quick-view schema 1。可选规则证据版本 1 和 2 都绑定查询名称、解析 UUID、所选 Profile ID/确定性、请求/返回的 F1–F7/M1–M7 楼层、新鲜度和来源覆盖。版本 1 仅供部署过渡兼容，其平均 Secrets 会被强制改为 UNKNOWN；版本 2 才证明分子/分母同属 selected Profile。证据缺失、畸形、版本不支持、过旧、身份/楼层不符或 Profile 不确定时，结果只能是 UNKNOWN，绝不会被转成失败的 0；装备与宠物也保留“存在/确认不存在/未知”三态。
+`DungeonQuickViewService` 在客户端校验玩家名和楼层，合并相同进行中请求，并将成功结果仅用于 Profile 展示、在进程内缓存 60 秒。存在已启用规则的自动入队判定会绕过这份已完成缓存，改用新读取或同一份正在进行的网络读取；响应只有十秒本地单调时钟判定窗口，并按后端最长新鲜来源契约检查来源 epoch。`QcaApiClient` 固定请求 `/v1/dungeons/quick-view/{target}`，可附带 floor 参数。查档和 Shard 共用固定的 HTTPS 来源，不跟随重定向，非阻塞读取的正文限制为 4 MiB。查档每次连接限时 8 秒，单次请求从连接到读取完整正文限时 25 秒。Shard 保持 5 秒和 15 秒。
+
+仅在建立连接超时、会话仍有效且服务允许请求时，查档会重试一次。响应超时、数据损坏、身份不符或明确查无此玩家只影响本次读取。服务故障默认暂停新请求 30 秒。服务器指定等待时间时，取响应头 `Retry-After` 和正文 `retryAfterSeconds` 中较长的正整数秒数，最多一小时。HTTP 429 未指定时等待 30 秒。其他请求迟到的成功结果不会提前解除限流。
+
+`DungeonQuickViewSnapshot` 只接受有界 quick-view schema 1。可选规则证据版本 1 和 2 都绑定查询名称、解析 UUID、所选 Profile ID/确定性、请求/返回的 F1–F7/M1–M7 楼层、新鲜度和来源覆盖。版本 1 仅供部署过渡兼容，其平均 Secrets 会被强制改为 UNKNOWN；版本 2 才证明分子/分母同属 selected Profile。证据缺失、畸形、版本不支持、过旧、身份/楼层不符或 Profile 不确定时，结果只能是 UNKNOWN，绝不会被转成失败的 0；装备与宠物也保留“存在/确认不存在/未知”三态。
 
 `ModConfig.PartyFinderAutoKick` 与 Profile 展示分离，默认关闭；开启时先进入 `DungeonAutoKickConfirmScreen`。规则格式版本 1 的 Map 只包含 F1–F7 与 M1–M7，且每层使用单独分配的 `DungeonFloorRequirements`。Normalize 会删除未知/Entrance 条目，补齐缺失规则，深复制错误共享的对象，限制非法数值，同时保留已关闭规则的已填值。四项数值开关+值分别是最低本层完成次数、最快时间上限、平均 Secrets 下限和历史最高 Magical Power 下限；五项布尔开关分别是禁止重复职业及必须拥有 Wither Blade、Terminator、Golden Dragon、Ender Dragon。全部规则默认关闭。设置页一次只编辑一层，因此修改 F7 不会影响 M7 或其他层；Entrance 没有规则对象，也不会回退到其他层。修改总开关、任一规则开关/阈值或父级 Quick View 时，都会增加内存中的 policy revision 并取消当前判定；后来把值恢复原样也不能让旧 revision 创建的异步判定复活。
 

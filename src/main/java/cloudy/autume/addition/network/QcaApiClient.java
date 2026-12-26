@@ -43,11 +43,21 @@ public final class QcaApiClient {
     private final Duration requestTimeout;
 
     public static QcaApiClient createDefault(String userAgent) {
+        return create(userAgent, CONNECT_TIMEOUT, REQUEST_TIMEOUT);
+    }
+
+    // A cold profile can require a name lookup followed by a separate upstream profile request.
+    // Keep the market client's existing deadlines independent.
+    public static QcaApiClient createDungeonQuickView(String userAgent) {
+        return create(userAgent, Duration.ofSeconds(8), Duration.ofSeconds(25));
+    }
+
+    private static QcaApiClient create(String userAgent, Duration connectTimeout, Duration requestTimeout) {
         HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(CONNECT_TIMEOUT)
+                .connectTimeout(connectTimeout)
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
-        return new QcaApiClient(client, userAgent, MAX_RESPONSE_BYTES);
+        return new QcaApiClient(client, userAgent, MAX_RESPONSE_BYTES, requestTimeout);
     }
 
     public QcaApiClient(HttpClient httpClient, String userAgent, int maxResponseBytes) {

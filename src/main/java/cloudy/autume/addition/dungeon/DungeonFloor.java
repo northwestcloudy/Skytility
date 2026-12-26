@@ -10,6 +10,8 @@ public record DungeonFloor(String id) {
             "(?i)^(?:[\\uE067⏣\\uE020ф]\\h*)?The\\h+Catacombs\\h*\\((?:E|[FM][1-7])\\)$");
     private static final Pattern FLOOR_ID = Pattern.compile("E|[FM][1-7]");
     private static final Pattern SEPARATORS = Pattern.compile("[\\u200b-\\u200d\\u2060\\ufeff]");
+    // Collapse unusual or repeated horizontal spacing while keeping digits separated.
+    private static final Pattern EXTRA_SPACE = Pattern.compile("(?: \\h|[\\h&&[^ ]])\\h*");
     private static final Pattern TIER = Pattern.compile("(?:FLOOR\\h*|([FM]))?([IVX]+|[1-7])");
 
     public DungeonFloor {
@@ -108,7 +110,8 @@ public record DungeonFloor(String id) {
     private static String clean(String raw) {
         String stripped = net.minecraft.ChatFormatting.stripFormatting(raw == null ? "" : raw);
         if (stripped == null) return "";
-        return SEPARATORS.matcher(stripped).replaceAll("").replace('\u00a0', ' ').replace('\u202f', ' ').trim();
+        String visible = SEPARATORS.matcher(stripped).replaceAll("");
+        return EXTRA_SPACE.matcher(visible).replaceAll(" ").trim();
     }
 
     record Observation(boolean queued, boolean master, boolean activeDungeon,

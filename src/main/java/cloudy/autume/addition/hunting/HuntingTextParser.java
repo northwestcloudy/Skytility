@@ -1,5 +1,6 @@
 package cloudy.autume.addition.hunting;
 
+import cloudy.autume.addition.tracker.IslandArea;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -318,6 +319,10 @@ public final class HuntingTextParser {
     }
 
     public static ContestSnapshot contest(Iterable<String> lines) {
+        return contest(lines, null);
+    }
+
+    static ContestSnapshot contest(Iterable<String> lines, IslandArea area) {
         boolean active = false;
         long score = -1;
         long explicitNext = -1;
@@ -328,9 +333,13 @@ public final class HuntingTextParser {
         for (String raw : lines) {
             String line = plain(raw);
             String lower = line.toLowerCase(Locale.ROOT);
-            if (lower.contains("miria's contest") || lower.contains("mirias contest")
-                    || lower.contains("agatha's contest") || lower.contains("agathas contest")
-                    || lower.contains("starlyn contest")) active = true;
+            boolean miria = lower.contains("miria's contest") || lower.contains("mirias contest");
+            boolean agatha = lower.contains("agatha's contest") || lower.contains("agathas contest");
+            if ((miria && area == IslandArea.GALATEA)
+                    || (agatha && area == IslandArea.TORRHUS_CANYON)) {
+                return ContestSnapshot.EMPTY;
+            }
+            if (miria || agatha || lower.contains("starlyn contest")) active = true;
             Matcher scoreMatcher = SCORE.matcher(line);
             if (scoreMatcher.find()) score = whole(scoreMatcher.group(1));
             Matcher nextMatcher = EXPLICIT_NEXT.matcher(line);
@@ -818,6 +827,16 @@ public final class HuntingTextParser {
 
     public record ChapterSnapshot(String chapter, String task, String progress, String completed,
                                   String totalProgress, String nextUnlock) {
+        // Older or partially written configuration files may omit individual fields.
+        public ChapterSnapshot {
+            if (chapter == null) chapter = "";
+            if (task == null) task = "";
+            if (progress == null) progress = "";
+            if (completed == null) completed = "";
+            if (totalProgress == null) totalProgress = "";
+            if (nextUnlock == null) nextUnlock = "";
+        }
+
         public static final ChapterSnapshot EMPTY = new ChapterSnapshot("", "", "", "", "", "");
         public boolean empty() { return chapter.isBlank() && task.isBlank(); }
     }

@@ -3,7 +3,11 @@ package cloudy.autume.addition.dungeon;
 import cloudy.autume.addition.network.QcaApiClient;
 import org.junit.jupiter.api.Test;
 
+import java.net.http.HttpConnectTimeoutException;
+import java.net.http.HttpTimeoutException;
 import java.time.Clock;
+import java.time.Duration;
+import java.util.List;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayDeque;
@@ -176,6 +180,105 @@ final class DungeonQuickViewServiceTest {
         assertEquals(312L,
                 decisionSnapshot.requirementsEvidence().floorCompletions().value());
         assertSame(decisionSnapshot, service.cached("GhostsTM", "M7"));
+    }
+
+    @Test
+    void retriesOneConnectionTimeoutAndKeepsBothCallersOnOneProfile() {
+        var first = new CompletableFuture<QcaApiClient.Response>();
+        var second = new CompletableFuture<QcaApiClient.Response>();
+        var gateway = new SequencedGateway(first, second);
+        var service = new DungeonQuickViewService(gateway, Clock.systemUTC());
+        var view = service.load("GhostsTM", "M7");
+        first.completeExceptionally(new CompletionException(new HttpConnectTimeoutException("connect")));
+        assertEquals(2, gateway.calls);
+        assertSame(view, service.loadForAdmission("GhostsTM", "M7"));
+        assertFalse(view.isDone());
+        second.complete(new QcaApiClient.Response(200, DungeonQuickViewSnapshotTest.JSON_WITH_REQUIREMENTS, Map.of()));
+        assertEquals("GhostsTM", view.join().playerName());
+        assertSame(view.join(), service.cached("GhostsTM", "M7"));
+    }
+
+    @Test
+    void stalledConnectionRetriesAtMostOnceAndNeverBlocksTheNextNinePlayers() {
+        for (boolean connect : List.of(false, true)) {
+            var gate = new DungeonQuickViewFailureGate(Duration.ofSeconds(30));
+            var names = new java.util.ArrayList<String>();
+            var service = new DungeonQuickViewService((name, floor) -> {
+                names.add(name);
+                if (name.equals("Player0")) return CompletableFuture.failedFuture(connect
+                        ? new HttpConnectTimeoutException("connect") : new HttpTimeoutException("response"));
+                String body = DungeonQuickViewSnapshotTest.JSON_WITH_REQUIREMENTS.replace("GhostsTM", name);
+                return CompletableFuture.completedFuture(new QcaApiClient.Response(200, body, Map.of()));
+            }, Clock.systemUTC());
+            for (int i = 0; i < 10; i++) {
+                long now = Duration.ofSeconds(i * 4L).toNanos();
+                assertTrue(gate.allowRequest(now));
+                var result = service.loadForAdmission("Player" + i, "M7");
+                if (i == 0) {
+                    var failure = assertThrows(CompletionException.class, result::join);
+                    var problem = (DungeonQuickViewException) failure.getCause();
+                    assertFalse(problem.isServiceFailure());
+                    gate.recordFailure(problem, now);
+                } else {
+                    assertEquals("Player" + i, result.join().playerName());
+                    gate.recordSuccess();
+                }
+            }
+            assertEquals(connect ? 11 : 10, names.size());
+        }
+    }
+
+    @Test
+    void cancellationAndServerBackoffAlsoApplyDuringAConnectionRetry() {
+        var first = new CompletableFuture<QcaApiClient.Response>();
+        var retry = new CompletableFuture<QcaApiClient.Response>();
+        var gateway = new SequencedGateway(first, retry);
+        var service = new DungeonQuickViewService(gateway, Clock.systemUTC());
+        var pending = service.load("GhostsTM", "M7");
+        first.completeExceptionally(new HttpConnectTimeoutException("connect"));
+        service.reset();
+        assertTrue(pending.isCancelled());
+        assertTrue(retry.isCancelled());
+        assertNull(service.cached("GhostsTM", "M7"));
+
+        var blocked = new FakeGateway();
+        var loading = new DungeonQuickViewService(blocked, Clock.systemUTC(), () -> false)
+                .load("GhostsTM", "M7");
+        blocked.future.completeExceptionally(new HttpConnectTimeoutException("connect"));
+        assertThrows(CompletionException.class, loading::join);
+        assertEquals(1, blocked.calls);
+    }
+
+    @Test
+    void missingOrMismatchedProfilesDoNotSuppressAnUnrelatedLookup() {
+        for (var client : List.of(
+                serviceReturning(404, "{\"error\":{\"code\":\"UPSTREAM_NOT_FOUND\"}}"),
+                serviceReturning(200, "{"),
+                serviceReturning(200, DungeonQuickViewSnapshotTest.JSON_WITH_REQUIREMENTS))) {
+            var failure = assertThrows(CompletionException.class, () -> client.load("OtherUser", "M7").join());
+            assertFalse(((DungeonQuickViewException) failure.getCause()).isServiceFailure());
+        }
+    }
+
+    @Test
+    void explicitServerRetryAfterSurvivesLateSuccessAndNeverRetriesAnHttpStatus() {
+        for (int status : List.of(429, 503)) {
+            var gate = new DungeonQuickViewFailureGate(Duration.ofSeconds(30));
+            var gateway = new FakeGateway();
+            var result = new DungeonQuickViewService(gateway, Clock.systemUTC()).load("GhostsTM", "M7");
+            int delay = status == 429 ? 17 : 60;
+            gateway.future.complete(new QcaApiClient.Response(status,
+                    status == 429 ? "{}" : "{\"error\":{\"retryAfterSeconds\":60}}",
+                    status == 429 ? Map.of("rEtRy-AfTeR", List.of("17")) : Map.of()));
+            var failure = assertThrows(CompletionException.class, result::join);
+            var problem = (DungeonQuickViewException) failure.getCause();
+            assertTrue(gate.recordFailure(problem, 0));
+            assertEquals(1, gateway.calls);
+            gate.recordSuccess();
+            long end = Duration.ofSeconds(delay).toNanos();
+            assertFalse(gate.allowRequest(end - 1));
+            assertTrue(gate.allowRequest(end));
+        }
     }
 
     private static DungeonQuickViewService serviceReturning(int status, String body) {

@@ -4,22 +4,33 @@ package cloudy.autume.addition.dungeon;
 public final class DungeonQuickViewException extends RuntimeException {
     enum Scope {
         PLAYER,
+        REQUEST,
         SERVICE
     }
 
     private final Scope scope;
+    private final int retryAfterSeconds;
 
     public DungeonQuickViewException(String message) {
-        this(message, null, Scope.SERVICE);
+        this(message, null, Scope.REQUEST);
     }
 
     public DungeonQuickViewException(String message, Throwable cause) {
-        this(message, cause, Scope.SERVICE);
+        this(message, cause, Scope.REQUEST);
     }
 
     DungeonQuickViewException(String message, Throwable cause, Scope scope) {
+        this(message, cause, scope, 0);
+    }
+
+    DungeonQuickViewException(String message, Throwable cause, Scope scope, int retryAfterSeconds) {
         super(safe(message), cause);
+        this.retryAfterSeconds = Math.clamp(retryAfterSeconds, 0, 3600);
         this.scope = scope == null ? Scope.SERVICE : scope;
+    }
+
+    int retryAfterSeconds() {
+        return retryAfterSeconds;
     }
 
     boolean isServiceFailure() {
