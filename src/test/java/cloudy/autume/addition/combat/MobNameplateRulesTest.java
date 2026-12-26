@@ -10,6 +10,37 @@ import static org.junit.jupiter.api.Assertions.*;
 
 final class MobNameplateRulesTest {
     @Test
+    void repeatedLabelsDoNotShareQuestOrAreaDecisionsAcrossSnapshots() {
+        var hub = new Labels(IslandArea.HUB, false, List.of());
+        var quest = new Labels(IslandArea.HUB, false, objectives(List.of("Kill 5 Zombies"), List.of()));
+        var dungeon = new Labels(IslandArea.HUB, true, List.of());
+        for (int i = 0; i < 1_024; i++) {
+            String zombie = "[Lv1] Graveyard Zombie 100/100❤";
+            assertEquals("graveyard zombie", hub.candidate(zombie));
+            assertNull(quest.candidate(zombie));
+            assertNull(hub.candidate("[Lv100] Shadow Assassin 100k❤"));
+            assertEquals("guardian", hub.candidate("Guardian 200❤"));
+            assertNull(dungeon.candidate("Guardian 200❤"));
+            assertTrue(hub.marker("Quest Target"));
+            assertFalse(hub.marker("✯ Zombie 100❤"));
+            // Cache saturation must fall back to the same parser even for unseen text.
+            String different = "Creature " + i + " 500❤";
+            assertEquals(ordinaryName(different, IslandArea.HUB), hub.candidate(different));
+            assertFalse(hub.marker(different));
+        }
+        assertTrue(hub.marker("SLAYER BOSS"));
+        assertTrue(hub.marker(" ".repeat(512) + "CLICK"));
+        assertNull(hub.candidate(" ".repeat(512) + "Zombie 100❤"));
+    }
+
+    @Test
+    void repeatedDirectivePrefixesDoNotOverflowTheStackOrLoseTheTarget() {
+        var goals = objectives(List.of("Kill " + "any ".repeat(6_000) + "Zombies"), List.of());
+        assertTrue(targeted("graveyard zombie", goals));
+        assertFalse(targeted("graveyard skeleton", goals));
+    }
+
+    @Test
     void mobTypeIconsDoNotTurnAnOrdinaryNameIntoASpecialName() {
         assertEquals("graveyard zombie", ordinaryName("[Lv1] \uE084 Graveyard Zombie 100/100❤", IslandArea.HUB));
         assertEquals("crypt ghoul", ordinaryName("§8[§7Lv30§8] §2\uE084 §cCrypt Ghoul §a2,000/2,000❤", IslandArea.HUB));

@@ -168,7 +168,8 @@ public final class TabListTracker {
         if (numeric.matches()) {
             long current = parseWhole(numeric.group(2));
             long target = parseWhole(numeric.group(3));
-            double percentage = target <= 0 ? 0.0 : current * 100.0 / target;
+            if (current < 0 || target <= 0) return new CommissionProgress(numeric.group(1).trim(), 0.0, -1, -1);
+            double percentage = current * 100.0 / target;
             return new CommissionProgress(numeric.group(1).trim(), percentage, current, target);
         }
 
@@ -176,6 +177,7 @@ public final class TabListTracker {
         if (percent.matches()) {
             String name = percent.group(1).trim();
             double percentage = Double.parseDouble(percent.group(2));
+            if (!Double.isFinite(percentage)) return new CommissionProgress(name, 0.0, -1, -1);
             long target = targetFor(name, area);
             long current = target > 0 ? Math.round(target * Math.clamp(percentage, 0.0, 100.0) / 100.0) : -1;
             return new CommissionProgress(name, percentage, current, target);
@@ -196,12 +198,11 @@ public final class TabListTracker {
     static long targetFor(String name, IslandArea area) {
         String normalized = name.trim().toLowerCase(Locale.ROOT);
         if (area == IslandArea.GLACITE_TUNNELS || area == IslandArea.MINESHAFT) {
-            if (normalized.endsWith(" collector")) return 1_500;
             return switch (normalized) {
                 case "mineshaft explorer", "scrap collector" -> 1;
                 case "corpse looter" -> 2;
                 case "maniac slayer" -> 10;
-                default -> -1;
+                default -> normalized.endsWith(" collector") ? 1_500 : -1;
             };
         }
         if (area == IslandArea.CRYSTAL_HOLLOWS) {
@@ -246,8 +247,13 @@ public final class TabListTracker {
     static CrimsonQuest parseCrimsonQuest(String raw) {
         Matcher matcher = CRIMSON_QUEST.matcher(raw);
         if (!matcher.matches()) return new CrimsonQuest(raw.trim(), 1, false);
-        int amount = matcher.group(3) == null ? 1 : Integer.parseInt(matcher.group(3));
-        return new CrimsonQuest(matcher.group(2).trim(), amount, "✔".equals(matcher.group(1)));
+        long amount = matcher.group(3) == null ? 1 : parseWhole(matcher.group(3));
+        boolean ready = "✔".equals(matcher.group(1));
+        if (amount < 1 || amount > Integer.MAX_VALUE) {
+            // Keep the received quantity verbatim if it cannot fit the numeric field.
+            return new CrimsonQuest(raw.substring(matcher.start(2)).trim(), 1, ready);
+        }
+        return new CrimsonQuest(matcher.group(2).trim(), (int) amount, ready);
     }
 
     static boolean isCompletedCrimsonQuest(String raw) {

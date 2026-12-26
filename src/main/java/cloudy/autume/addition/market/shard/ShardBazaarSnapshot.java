@@ -12,11 +12,13 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.regex.Pattern;
 
 /** Schema-v1 Shard-only Bazaar prices returned by the QCloudy backend. */
 public final class ShardBazaarSnapshot {
     public static final int SCHEMA_VERSION = 1;
     private static final int MAX_PRICES = 4096;
+    private static final Pattern PRODUCT = Pattern.compile("SHARD_[A-Z0-9_:-]{1,122}");
 
     private final String source;
     private final MarketSourceMetadata metadata;
@@ -42,7 +44,7 @@ public final class ShardBazaarSnapshot {
         for (Map.Entry<String, Double> entry : prices.entrySet()) {
             String product = entry.getKey();
             Double price = entry.getValue();
-            if (product == null || !product.matches("SHARD_[A-Z0-9_:-]{1,122}")
+            if (product == null || !PRODUCT.matcher(product).matches()
                     || price == null || !Double.isFinite(price) || price <= 0) {
                 throw new IllegalArgumentException("Invalid Shard Bazaar price");
             }

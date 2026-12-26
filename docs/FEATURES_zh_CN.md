@@ -4,7 +4,7 @@
 
 ## 外置资源包
 
-使用 **0.3.14-alpha21+26.3** 时，将模组安装包放入 `mods`，将适配版 `.qca.zip` 或 `.qca` 文件直接放入同一实例的 `resourcepacks` 文件夹。在「选项 → 资源包」中启用、排序或停用，Skytility 内没有额外开关。
+使用 **0.3.14-alpha22+26.3** 时，将模组安装包放入 `mods`，将适配版 `.qca.zip` 或 `.qca` 文件直接放入同一实例的 `resourcepacks` 文件夹。在「选项 → 资源包」中启用、排序或停用，Skytility 内没有额外开关。
 
 保留完整文件名，无需解压。系统隐藏已知扩展名时，`Example.qca.zip` 显示为 `Example.qca`，保留 ZIP 压缩包图标。未安装 Skytility 时，游戏仍可列出该 ZIP，但包内 `qca/` 目录下的资源不会生效。旧版 ZIP 仅改后缀无法完成格式转换。
 

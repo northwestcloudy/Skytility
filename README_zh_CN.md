@@ -2,7 +2,7 @@
 
 **Skytility**（原 **QCloudy Addition**）是面向 Hypixel SkyBlock 的 Fabric 纯客户端模组，提供地图、简洁的 HUD、宠物信息、背包工具及可选的组队和聊天快捷指令。
 
-- **开发版** · Skytility `0.3.14-alpha21+26.3`，适用于 Minecraft 26.3。
+- **开发版** · Skytility `0.3.14-alpha22+26.3`，适用于 Minecraft 26.3。
 - **[当前稳定版](https://github.com/northwestcloudy/Skytility/releases/tag/v0.3.13)** · QCloudy Addition 0.3.13，适用于 Minecraft 26.2 和 26.3。安装包仍以 `QCloudy_Addition-` 开头。
 
 **从 QCA 升级时**，只需替换 `mods` 中的旧 JAR，保留原位置的 `config/qcloudy_addition.json`。Skytility 沿用 Fabric ID `qcloudy_addition`，继续使用原有设置、HUD 布局和快捷键。`.qca` 和 `.qca.zip` 资源包也无需改名。
@@ -170,7 +170,7 @@ Quick View 只连接固定的 `https://api.qcloudy.net`；模组不包含也不�
 
 ## 安装
 
-下表列出 **QCloudy Addition 0.3.13 正式版**的安装包。Skytility Alpha 21 的安装包为 `Skytility-0.3.14-alpha21+26.3.jar`，依赖版本与下表中的 26.3 一致。
+下表列出 **QCloudy Addition 0.3.13 正式版**的安装包。Skytility Alpha 22 的安装包为 `Skytility-0.3.14-alpha22+26.3.jar`，依赖版本与下表中的 26.3 一致。
 
 | Minecraft | Fabric Loader 最低版本 | Fabric API 最低版本 | 安装 JAR |
 | --- | --- | --- | --- |

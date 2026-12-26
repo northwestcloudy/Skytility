@@ -13,4 +13,14 @@ final class ShardWarehouseManagerTest {
         assertNull(ShardWarehouseManager.parseOwnedLine("Someone nearby owns 12,345 Shards"));
         assertNull(ShardWarehouseManager.parseOwnedLine("Owned: twelve Shards"));
     }
+
+    @Test
+    void malformedOrOverflowingWarehouseCountsAreNotSnapshots() {
+        assertEquals(0, ShardWarehouseManager.parseOwnedLine("Owned: 0 Shards"));
+        assertEquals(Integer.MAX_VALUE, ShardWarehouseManager.parseOwnedLine("Owned: 2,147,483,647 Shards"));
+        assertNull(ShardWarehouseManager.parseOwnedLine("Owned: 2,147,483,648 Shards"));
+        assertNull(ShardWarehouseManager.parseOwnedLine("Owned: 1,23 Shards"));
+        assertNull(ShardWarehouseManager.parseOwnedLine("Owned: ,123 Shards"));
+        assertNull(ShardWarehouseManager.parseOwnedLine("Owned: -1 Shards"));
+    }
 }

@@ -4,6 +4,7 @@ import cloudy.autume.addition.tracker.IslandArea;
 import net.minecraft.ChatFormatting;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -41,12 +42,48 @@ final class MobNameplateRules {
             "^(?:pet|pets|skills?|party|players|area|profile|stats|effects|equipment|dungeon|server|slayer quest)\\b *:");
     private static final Pattern DIRECTIVE = Pattern.compile(
             "^(?:(?:objective|quest|target|kill|slay|hunt|defeat|eliminate|exterminate|capture|catch|rescue|find|"
-                    + "track|feed|tame|protect|the|a|an|any|[0-9]+) +)+");
+                    + "track|feed|tame|protect|the|a|an|any|[0-9]+) +)++");
     // Only expand a generic objective (e.g. 'Kill Zombies') to a family, never a specific one.
     private static final Set<String> FAMILIES = Set.of("zombie", "skeleton", "spider", "wolf", "enderman",
             "creeper", "blaze", "pigman", "slime", "goblin", "witch", "ghast", "silverfish", "guardian");
 
     private MobNameplateRules() {}
+
+    /** Only cache text parsing, never an entity's proximity to a marker or a boss bar. */
+    static final class Labels {
+        private static final int LIMIT = 512;
+        private final HashMap<String, String> names = new HashMap<>();
+        private final HashMap<String, Boolean> markers = new HashMap<>();
+        private final IslandArea area;
+        private final boolean dungeon;
+        private final List<String> objectives;
+
+        Labels(IslandArea area, boolean dungeon, List<String> objectives) {
+            this.area = area;
+            this.dungeon = dungeon;
+            this.objectives = objectives;
+        }
+
+        String candidate(String raw) {
+            if (raw == null || raw.length() > 256) return null;
+            String name = names.get(raw);
+            if (name == null) {
+                name = ordinaryName(raw, area, dungeon);
+                if (name == null || targeted(name, objectives)) name = "";
+                if (names.size() < LIMIT) names.put(raw, name);
+            }
+            return name.isEmpty() ? null : name;
+        }
+
+        boolean marker(String raw) {
+            if (raw == null || raw.length() > 256) return isMarker(raw);
+            Boolean cached = markers.get(raw);
+            if (cached != null) return cached;
+            boolean marker = isMarker(raw);
+            if (markers.size() < LIMIT) markers.put(raw, marker);
+            return marker;
+        }
+    }
 
     static String clean(String raw) {
         String text = FORMAT_MARKS.matcher(ChatFormatting.stripFormatting(raw)).replaceAll("");

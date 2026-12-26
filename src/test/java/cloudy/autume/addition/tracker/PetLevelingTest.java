@@ -54,4 +54,30 @@ final class PetLevelingTest {
         assertEquals(0.0, PetLeveling.maximumXp(special));
         assertEquals(100, PetLeveling.cosmeticLevel(verySpecial, 999_999_999.0));
     }
+
+    @Test
+    void cosmeticOverflowCannotWrapBelowTheRealLevel() {
+        var dragon = new PetTracker.PetSnapshot("Golden Dragon", "200", "", "", "", true, 0xFFAA00);
+        assertEquals(Integer.MAX_VALUE, PetLeveling.cosmeticLevel(dragon, Double.MAX_VALUE));
+        assertEquals(200, PetLeveling.cosmeticLevel(dragon, Double.POSITIVE_INFINITY));
+    }
+
+    @Test
+    void everySupportedTierIsMonotoneAcrossBothLevelCapsAndTheEggTransition() {
+        for (PetTier tier : PetTier.values()) {
+            for (int cap : new int[]{100, 200}) {
+                double previous = 0;
+                for (int level = 1; level <= cap + 1; level++) {
+                    var pet = new PetTracker.PetSnapshot(cap == 200 ? "Golden Dragon" : "Sheep",
+                            Integer.toString(level), "0", "1", "", false, "", 0, tier, "");
+                    var p = PetLeveling.progress(pet);
+                    assertEquals(tier.hasKnownLevelingCurve(), p.known());
+                    assertTrue(p.current() >= previous && p.current() <= p.maximum());
+                    if (level >= cap) assertEquals(p.maximum(), p.current());
+                    if (cap == 200 && level == 101) assertEquals(previous, p.current());
+                    previous = p.current();
+                }
+            }
+        }
+    }
 }

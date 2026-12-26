@@ -17,6 +17,8 @@ public final class PetLeveling {
             666700,726700,791700,861700,936700,1016700,1101700,1191700,1286700,1386700,1496700,
             1616700,1746700,1886700
     };
+    // The level table is immutable. A tier uses a 99-step window into it.
+    private static final long[] XP_PREFIX = buildPrefix();
     private static final Set<String> LEVEL_200 = Set.of("GOLDEN_DRAGON", "JADE_DRAGON", "ROSE_DRAGON");
 
     private PetLeveling() {
@@ -27,7 +29,7 @@ public final class PetLeveling {
         int maxLevel = LEVEL_200.contains(normalize(pet.name())) ? 200 : 100;
         if (!pet.tier().hasKnownLevelingCurve()) return Progress.unknown(maxLevel);
         int offset = pet.tier().levelingOffset();
-        double maximum = maximumXp(pet);
+        double maximum = completedXp(maxLevel, offset, maxLevel);
 
         double current;
         if (pet.maxLevel() || level >= maxLevel) {
@@ -47,7 +49,7 @@ public final class PetLeveling {
         int receivedLevel = parseLevel(pet.level());
         if (!progress.known()) return receivedLevel;
         double overflow;
-        if (exactTotalExperience > 0.0) {
+        if (Double.isFinite(exactTotalExperience) && exactTotalExperience > 0.0) {
             if (exactTotalExperience < progress.maximum()) return receivedLevel;
             overflow = exactTotalExperience - progress.maximum();
         } else {
@@ -58,15 +60,13 @@ public final class PetLeveling {
             overflow = CompactNumbers.parse(pet.overflowXp());
         }
         if (overflow < 1_886_700.0) return progress.maxLevel();
-        return progress.maxLevel() + (int) Math.floor(overflow / 1_886_700.0);
+        return (int) Math.min(Integer.MAX_VALUE, progress.maxLevel() + Math.floor(overflow / 1_886_700.0));
     }
 
     public static double maximumXp(PetTracker.PetSnapshot pet) {
         if (!pet.tier().hasKnownLevelingCurve()) return 0.0;
         int maxLevel = LEVEL_200.contains(normalize(pet.name())) ? 200 : 100;
-        double maximum = standardTotal(pet.tier().levelingOffset());
-        if (maxLevel == 200) maximum += dragonTotal();
-        return maximum;
+        return completedXp(maxLevel, pet.tier().levelingOffset(), maxLevel);
     }
 
     public static boolean canInferMaximumXp(PetTracker.PetSnapshot pet) {
@@ -75,32 +75,17 @@ public final class PetLeveling {
 
     static double completedXp(int level, int rarityOffset, int maxLevel) {
         int clamped = Math.clamp(level, 1, maxLevel);
-        double total = 0.0;
         int standardTransitions = Math.min(clamped - 1, 99);
-        for (int index = 0; index < standardTransitions; index++) total += LEVEL_XP[rarityOffset + index];
-        if (maxLevel == 200 && clamped > 100) {
-            int extraTransitions = clamped - 100;
-            for (int index = 0; index < extraTransitions; index++) total += dragonStep(index);
-        }
+        long total = XP_PREFIX[rarityOffset + standardTransitions] - XP_PREFIX[rarityOffset];
+        // Dragon 100 -> 101 is free, 101 -> 102 costs 5,555, then 1,886,700 each.
+        if (maxLevel == 200 && clamped >= 102) total += 5_555L + (clamped - 102) * 1_886_700L;
         return total;
     }
 
-    private static double standardTotal(int offset) {
-        double total = 0.0;
-        for (int index = 0; index < 99; index++) total += LEVEL_XP[offset + index];
-        return total;
-    }
-
-    private static double dragonTotal() {
-        double total = 0.0;
-        for (int index = 0; index < 100; index++) total += dragonStep(index);
-        return total;
-    }
-
-    private static int dragonStep(int index) {
-        if (index == 0) return 0;
-        if (index == 1) return 5_555;
-        return 1_886_700;
+    private static long[] buildPrefix() {
+        long[] result = new long[LEVEL_XP.length + 1];
+        for (int i = 0; i < LEVEL_XP.length; i++) result[i + 1] = result[i] + LEVEL_XP[i];
+        return result;
     }
 
     private static int parseLevel(String raw) {

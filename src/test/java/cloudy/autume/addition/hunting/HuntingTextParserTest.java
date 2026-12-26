@@ -423,4 +423,38 @@ final class HuntingTextParserTest {
         assertEquals(null, HuntingTextParser.treeCritterTimer("Critter Safari: 26m 47s"));
         assertEquals(null, HuntingTextParser.treeCritterTimer("ACACIA TREE 82%"));
     }
+
+    @Test
+    void invalidCountsDoNotTriggerPhantomCapturesOrReadyAlerts() {
+        assertEquals(null, HuntingTextParser.capture("CAPTURE! You caught a Wumpa and received 2147483648x Wumpa Shard!"));
+        assertEquals(null, HuntingTextParser.critterProgress("Blue Jay 2147483648/42"));
+        assertEquals(null, HuntingTextParser.critterProgress("Hideonsun 1/99999999999999999"));
+        assertEquals(null, HuntingTextParser.critterProgress("Goldolot 0/0"));
+        assertEquals(Integer.MAX_VALUE, HuntingTextParser.critterProgress("Dustybit 2147483647/42").current());
+    }
+
+    @Test
+    void compactCountdownsKeepAllPartsAndOverflowIsIgnored() {
+        assertEquals(5_430L, HuntingTextParser.durationSeconds("1h30m30s"));
+        assertEquals(1_607L, HuntingTextParser.treeCritterTimer("Critter in: 26m47s").seconds());
+        assertEquals(0L, HuntingTextParser.durationSeconds("999999999999999999999999h"));
+        assertEquals(0L, HuntingTextParser.durationSeconds("9223372036854775s 1s"));
+        assertEquals(null, HuntingTextParser.treeCritterTimer("Critter in: 9223372036854775807d"));
+        assertFalse(HuntingTextParser.benefactor(List.of(
+                "BENEFACTOR: You donated to the Forest Temple and will receive its bonus for +9223372036854775807h!")).observed());
+    }
+
+    @Test
+    void safariTotalsCannotWrapNegative() {
+        assertEquals(12, HuntingTracker.addCount(5, 7));
+        assertEquals(Integer.MAX_VALUE, HuntingTracker.addCount(Integer.MAX_VALUE, 1));
+    }
+
+    @Test
+    void renderingLookupRetainsAllSafariCritterRarities() {
+        HuntingTextParser.SAFARI_CRITTER_RARITIES.forEach((name, rarity) ->
+                assertEquals(rarity, HuntingTextParser.critterRarity(
+                        "§c[Lv100] SPARKLING " + name.toUpperCase(java.util.Locale.ROOT)), name));
+        assertEquals(null, HuntingTextParser.critterRarity("Unknown"));
+    }
 }

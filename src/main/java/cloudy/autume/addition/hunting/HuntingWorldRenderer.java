@@ -17,6 +17,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** World markers built only from fixed coordinates or client-visible world state. */
@@ -123,22 +124,31 @@ public final class HuntingWorldRenderer {
         pose.popPose();
     }
 
+    private record CritterBox(AABB bounds, int color) {}
+
     private static void submitSafariCritterHighlights(LevelRenderContext context, Minecraft client) {
         if (client.level == null) return;
-        Vec3 camera = context.levelState().cameraRenderState.pos;
+        var cameraState = context.levelState().cameraRenderState;
+        var frustum = cameraState.cullFrustum;
+        Vec3 camera = cameraState.pos;
+        // The geometry callback can run after the world or its entities have changed.
+        List<CritterBox> boxes = new ArrayList<>();
+        for (Entity entity : client.level.entitiesForRendering()) {
+            if (entity.isRemoved() || entity instanceof ArmorStand || !entity.hasCustomName()) continue;
+            var name = entity.getCustomName();
+            if (name == null) continue;
+            AABB bounds = entity.getBoundingBox().inflate(0.06);
+            if (frustum != null && !frustum.isVisible(bounds)) continue;
+            HuntingTextParser.ShardRarity rarity = HuntingTextParser.critterRarity(name.getString());
+            if (rarity != null) boxes.add(new CritterBox(bounds, 0xFF000000 | rarity.color));
+        }
+        if (boxes.isEmpty()) return;
         PoseStack pose = context.poseStack();
         pose.pushPose();
         pose.translate(-camera.x, -camera.y, -camera.z);
         context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.LINES_TRANSLUCENT,
                 (entry, buffer) -> {
-                    for (Entity entity : client.level.entitiesForRendering()) {
-                        if (entity.isRemoved() || entity instanceof ArmorStand || !entity.hasCustomName()
-                                || entity.getCustomName() == null) continue;
-                        HuntingTextParser.ShardRarity rarity = HuntingTextParser.critterRarity(
-                                entity.getCustomName().getString());
-                        if (rarity == null) continue;
-                        submitBox(entry, buffer, entity.getBoundingBox().inflate(0.06), 0xFF000000 | rarity.color);
-                    }
+                    for (CritterBox box : boxes) submitBox(entry, buffer, box.bounds(), box.color());
                 });
         pose.popPose();
     }

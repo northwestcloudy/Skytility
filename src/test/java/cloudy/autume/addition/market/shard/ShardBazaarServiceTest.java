@@ -58,6 +58,34 @@ final class ShardBazaarServiceTest {
     }
 
     @Test
+    void latePreviousSessionCannotOverwriteOrJoinANewSession() {
+        FakeGateway gateway = new FakeGateway();
+        var service = new ShardBazaarService(gateway, new MutableClock(NOW));
+        var side = ShardBazaarSide.INSTANT_BUY;
+        var previous = gateway.response;
+        var old = service.load(side);
+        service.clearSessionCache();
+        gateway.response = new CompletableFuture<>();
+        var fresh = service.load(side);
+        assertEquals(2, gateway.calls);
+        String prices = ShardBazaarSnapshotTest.json(side, NOW.plusSeconds(60));
+        gateway.response.complete(ok(prices));
+        previous.complete(ok(prices.replace("125.5", "12.5")));
+        assertEquals(12.5, old.join().snapshot().price("SHARD_TEST").orElseThrow());
+        assertEquals(125.5, fresh.join().snapshot().price("SHARD_TEST").orElseThrow());
+        assertSame(fresh.join().snapshot(), service.load(side).join().snapshot());
+        assertEquals(2, gateway.calls);
+    }
+
+    @Test
+    void cancellingAShardLoadReleasesTheTransport() {
+        FakeGateway gateway = new FakeGateway();
+        var service = new ShardBazaarService(gateway, new MutableClock(NOW));
+        assertTrue(service.load(ShardBazaarSide.INSTANT_SELL).cancel(true));
+        assertTrue(gateway.response.isCancelled());
+    }
+
+    @Test
     void validatesRequestedSideAndMapsRateLimitMetadata() {
         MutableClock clock = new MutableClock(NOW);
         FakeGateway wrongSide = new FakeGateway();

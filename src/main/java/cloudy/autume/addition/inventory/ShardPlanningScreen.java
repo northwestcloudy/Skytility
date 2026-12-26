@@ -60,8 +60,17 @@ public final class ShardPlanningScreen extends Screen {
     private String selectedLineId;
     private ShardFusionPlanner.@Nullable Plan currentPlan;
     private ShardFusionPlanner.@Nullable Node selectedPlanNode;
-    private Map<String, Double> prices = Map.of();
+    private ShardPriceService.Quote quote = ShardPriceService.Quote.EMPTY;
+    private long priceRequest;
     private boolean priceLoading;
+    // These immutable views belong to this screen only. Layout and drag coordinates remain live.
+    private List<TreeLine> planLines = List.of();
+    private String lastShardQuery;
+    private List<ShardFusionCatalog.Shard> shardResults = List.of();
+    private String lastRecipeInput;
+    private String lastRecipeOutput;
+    private List<ShardFusionCatalog.Recipe> recipeResults = List.of();
+    private Graph currentGraph;
     private boolean priceLoaded;
     private int scroll;
     private int maximumScroll;
@@ -82,8 +91,9 @@ public final class ShardPlanningScreen extends Screen {
     public ShardPlanningScreen(@Nullable Screen parent, String initialTarget) {
         super(ModText.component("shard.planner.title"));
         this.parent = parent;
-        String target = resolve(initialTarget) == null
-                ? ConfigManager.get().inventory.shardPlannerTarget : resolve(initialTarget).id();
+        var resolved = resolve(initialTarget);
+        String target = resolved == null
+                ? ConfigManager.get().inventory.shardPlannerTarget : resolved.id();
         shardQuery = target;
         lineQuery = target;
         selectedShardId = target;
@@ -146,7 +156,10 @@ public final class ShardPlanningScreen extends Screen {
                 shardQuery, value -> {
                     shardQuery = value;
                     ShardFusionCatalog.Shard shard = resolve(value);
-                    if (shard != null) selectedShardId = shard.id();
+                    if (shard != null && !shard.id().equals(selectedShardId)) {
+                        selectedShardId = shard.id();
+                        if (tertiaryBox != null) tertiaryBox.setValue(displayDecimal(rate(shard)));
+                    }
                     scroll = 0;
                     detailScroll = 0;
                 });
@@ -205,19 +218,23 @@ public final class ShardPlanningScreen extends Screen {
     }
 
     private void loadPrices() {
+        long request = ++priceRequest;
         priceLoading = true;
         boolean instantBuy = ConfigManager.get().inventory.shardPlannerInstantBuy;
-        CompletableFuture.supplyAsync(() -> ShardPriceService.instance().snapshot(instantBuy))
+        CompletableFuture.supplyAsync(() -> ShardPriceService.instance().quote(instantBuy))
                 .whenComplete((snapshot, error) -> {
                     net.minecraft.client.Minecraft.getInstance().execute(() -> {
+                        // The player can switch buy/sell while a previous request is still in flight.
+                        if (request != priceRequest) return;
                         if (error != null) {
                             QCloudyAdditionClient.LOGGER.warn("Could not read the optional Shard price cache", error);
-                            prices = Map.of();
+                            quote = ShardPriceService.Quote.FAILED;
                         } else {
-                            prices = snapshot == null ? Map.of() : snapshot;
+                            quote = snapshot == null ? ShardPriceService.Quote.FAILED : snapshot;
                         }
                         priceLoading = false;
                         priceLoaded = true;
+                        currentPlan = null;
                         if (MinecraftClientCompat.screen(minecraft) == this && page == Page.PLAN) calculatePlan();
                     });
                 });
@@ -303,7 +320,9 @@ public final class ShardPlanningScreen extends Screen {
         int contentTop = controls.contentTop();
         if (currentPlan == null) return;
         if (!currentPlan.possible()) {
-            drawWrapped(graphics, ModText.get("shard.planner.problem", currentPlan.problem()),
+            String problem = ShardFusionPlanner.QUANTITY_OVERFLOW.equals(currentPlan.problem())
+                    ? ModText.get(ShardFusionPlanner.QUANTITY_OVERFLOW) : currentPlan.problem();
+            drawWrapped(graphics, ModText.get("shard.planner.problem", problem),
                     bodyX + 12, contentTop + 8, bodyWidth - 24, AcaUiTheme.DANGER, 5);
             drawPriceStatus(graphics, bodyX + 12, contentTop + 55, bodyWidth - 24);
             return;
@@ -321,8 +340,7 @@ public final class ShardPlanningScreen extends Screen {
         graphics.fill(rightX, contentTop, bodyX + bodyWidth - 5, bodyY + bodyHeight - 4, AcaUiTheme.CARD);
         graphics.outline(rightX, contentTop, bodyX + bodyWidth - 5 - rightX,
                 bodyY + bodyHeight - contentTop - 4, AcaUiTheme.BORDER_SOFT);
-        List<TreeLine> tree = new ArrayList<>();
-        flatten(currentPlan.root(), 0, tree);
+        List<TreeLine> tree = planLines;
         int visible = Math.max(1, (bodyY + bodyHeight - contentTop - 24) / ROW_HEIGHT);
         maximumScroll = Math.max(0, tree.size() - visible);
         scroll = Math.clamp(scroll, 0, maximumScroll);
@@ -459,7 +477,11 @@ public final class ShardPlanningScreen extends Screen {
         ShardPageLayout shardLayout = shardPageLayout(bodyX, bodyY, bodyWidth, bodyHeight);
         drawLabel(graphics, ModText.get("shard.planner.shard.search"), bodyX + 8, bodyY + 7);
         int listWidth = shardLayout.listWidth();
-        List<ShardFusionCatalog.Shard> results = catalog.search(shardQuery);
+        if (!shardQuery.equals(lastShardQuery)) {
+            shardResults = catalog.search(shardQuery);
+            lastShardQuery = shardQuery;
+        }
+        List<ShardFusionCatalog.Shard> results = shardResults;
         int y = bodyY + 43;
         int visible = Math.max(1, (bodyHeight - 48) / 22);
         maximumScroll = Math.max(0, results.size() - visible);
@@ -691,13 +713,13 @@ public final class ShardPlanningScreen extends Screen {
         if (priceLoading) {
             status = ModText.get("shard.planner.price.loading");
             color = AcaUiTheme.TEXT_DIM;
-        } else if (!prices.isEmpty()) {
+        } else if (!quote.prices().isEmpty()) {
             status = ModText.get("shard.planner.price.available",
-                    ShardPriceService.instance().sourceName(), prices.size());
+                    quote.source(), quote.prices().size());
             color = AcaUiTheme.SUCCESS;
         } else {
             status = ModText.get("shard.planner.price.unavailable",
-                    ShardPriceService.instance().sourceName());
+                    quote.source());
             color = AcaUiTheme.DANGER;
         }
         drawWrapped(graphics, status, x, y, width, color, 3);
@@ -746,28 +768,41 @@ public final class ShardPlanningScreen extends Screen {
         ShardFusionPlanner.Parameters parameters = new ShardFusionPlanner.Parameters(
                 ShardFusionPlanner.Mode.valueOf(config.shardPlannerMode),
                 ShardFusionPlanner.Objective.valueOf(config.shardPlannerObjective),
-                config.shardPlannerRates, prices, warehouse, config.shardPlannerUseWarehouse,
+                config.shardPlannerRates, quote.prices(), warehouse, config.shardPlannerUseWarehouse,
                 config.shardPlannerHunterFortune, config.shardPlannerCrocodileLevel,
                 config.shardPlannerCoinsPerHour, config.shardPlannerCraftSeconds,
                 ShardFusionPlanner.KuudraTier.valueOf(config.shardPlannerKuudraTier),
                 config.shardPlannerKuudraSeconds);
         currentPlan = planner.plan(config.shardPlannerTarget, config.shardPlannerQuantity, parameters);
         selectedPlanNode = currentPlan.possible() ? currentPlan.root() : null;
+        List<TreeLine> lines = new ArrayList<>();
+        flatten(selectedPlanNode, 0, lines);
+        planLines = List.copyOf(lines);
         scroll = 0;
     }
 
     private List<ShardFusionCatalog.Recipe> filteredRecipes() {
+        if (!recipeInput.equals(lastRecipeInput) || !recipeOutput.equals(lastRecipeOutput)) {
+            recipeResults = matchingRecipes();
+            lastRecipeInput = recipeInput;
+            lastRecipeOutput = recipeOutput;
+        }
+        return recipeResults;
+    }
+
+    private List<ShardFusionCatalog.Recipe> matchingRecipes() {
         ShardFusionCatalog.Shard input = resolve(recipeInput);
         ShardFusionCatalog.Shard output = resolve(recipeOutput);
         if (input == null && output == null) return List.of();
         List<ShardFusionCatalog.Recipe> source = input != null
                 ? catalog.usesForInput(input.id()) : catalog.recipesForOutput(output.id());
-        if (output == null) return source;
+        if (input == null || output == null) return source;
         return source.stream().filter(recipe -> recipe.outputs().stream()
                 .anyMatch(value -> value.shard().id().equals(output.id()))).toList();
     }
 
     private Graph graph(ShardFusionCatalog.Shard focus) {
+        if (currentGraph != null && currentGraph.nodes().getFirst() == focus) return currentGraph;
         Map<String, ShardFusionCatalog.Shard> nodes = new LinkedHashMap<>();
         List<GraphEdge> edges = new ArrayList<>();
         nodes.put(focus.id(), focus);
@@ -789,7 +824,8 @@ public final class ShardPlanningScreen extends Screen {
                 edges.add(new GraphEdge(focus.id(), output.shard().id(), output.kind()));
             }
         }
-        return new Graph(List.copyOf(nodes.values()), dedupeEdges(edges));
+        currentGraph = new Graph(List.copyOf(nodes.values()), dedupeEdges(edges));
+        return currentGraph;
     }
 
     private List<GraphEdge> dedupeEdges(List<GraphEdge> source) {
@@ -854,6 +890,7 @@ public final class ShardPlanningScreen extends Screen {
     private void setPage(Page next) {
         if (page == next) return;
         ConfigManager.save();
+        if (page == Page.SETTINGS) currentPlan = null;
         page = next;
         scroll = 0;
         rebuildWidgets();
@@ -943,7 +980,7 @@ public final class ShardPlanningScreen extends Screen {
                 config.shardPlannerInstantBuy = !config.shardPlannerInstantBuy;
                 ConfigManager.save();
                 priceLoaded = false;
-                prices = Map.of();
+                quote = ShardPriceService.Quote.EMPTY;
                 loadPrices();
                 currentPlan = null;
             }
@@ -1129,9 +1166,10 @@ public final class ShardPlanningScreen extends Screen {
         }
     }
 
-    private static double parseDouble(String value, double fallback, double minimum, double maximum) {
+    static double parseDouble(String value, double fallback, double minimum, double maximum) {
         try {
-            return Math.clamp(Double.parseDouble(value.trim().replace(",", "")), minimum, maximum);
+            double parsed = Double.parseDouble(value.trim().replace(",", ""));
+            return Double.isFinite(parsed) ? Math.clamp(parsed, minimum, maximum) : fallback;
         } catch (RuntimeException ignored) {
             return fallback;
         }

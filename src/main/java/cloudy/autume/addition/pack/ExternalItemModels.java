@@ -37,6 +37,7 @@ public final class ExternalItemModels {
     private static final Pattern DRILL_TYPE = Pattern.compile(
             "(?:[a-z] )?(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|(?:VERY )?SPECIAL) DRILL(?: [a-z])?");
     private static final Pattern DRILL_ID = Pattern.compile("(?:[A-Z0-9_]+_)?DRILL(?:_[0-9]+)?");
+    private static final Pattern OVERRIDE_NAME = Pattern.compile("[a-z0-9_]+");
     private static volatile Rules active = new Rules(Map.of(), Map.of());
 
     private ExternalItemModels() {}
@@ -66,7 +67,7 @@ public final class ExternalItemModels {
                     if (!source.startsWith("file/") || !ExternalPack.hasSuffix(source)) return;
                     String path = id.getPath().substring(FOLDER.length(), id.getPath().length() - 5);
                     String[] parts = path.split("/", 2);
-                    if (parts.length != 2 || !parts[1].matches("[a-z0-9_]+")) return;
+                    if (parts.length != 2 || !OVERRIDE_NAME.matcher(parts[1]).matches()) return;
                     String name = parts[1];
                     Identifier model = Identifier.fromNamespaceAndPath(NS, "overrides/" + path);
                     if ("skyblock".equals(parts[0])) {
@@ -94,7 +95,7 @@ public final class ExternalItemModels {
         if (original == null || rules.empty() || stack.isEmpty()) return original;
         Identifier item = BuiltInRegistries.ITEM.getKey(stack.getItem());
         // Menu icons often carry large metadata blobs. Skip them before parsing any NBT.
-        if (preserveItem(item.getPath())) return original;
+        if (!rules.canOverride(original, item)) return original;
         var data = stack.get(DataComponents.CUSTOM_DATA);
         String id = data == null ? "" : IDS.asMap().computeIfAbsent(data, ignored -> SkyBlockItemData.itemId(stack));
         if (id.isEmpty()) {
@@ -104,7 +105,7 @@ public final class ExternalItemModels {
         // BreakingItemParticle uses GROUND without an owner. A dropped ItemEntity has an owner here.
         boolean effect = owner instanceof Display.ItemDisplay || owner instanceof ArmorStand
                 || owner instanceof Projectile || context == ItemDisplayContext.GROUND && owner == null;
-        return rules.resolve(original, item, id, effect, stack.has(DataComponents.PROFILE));
+        return rules.resolveEligible(original, item, id, effect, stack.has(DataComponents.PROFILE));
     }
 
     private static boolean hasDrillType(ItemLore lore) {
@@ -153,14 +154,23 @@ public final class ExternalItemModels {
             return base.isEmpty() && skyBlock.isEmpty();
         }
 
+        boolean canOverride(Identifier original, Identifier item) {
+            return "minecraft".equals(item.getNamespace()) && !preserveItem(item.getPath())
+                    && !preserveModel(original) && (!skyBlock.isEmpty() || base.containsKey(item.getPath()));
+        }
+
         Identifier resolve(Identifier original, Identifier item, String id) {
             return resolve(original, item, id, false, false);
         }
 
         Identifier resolve(Identifier original, Identifier item, String id, boolean effect, boolean profile) {
             if (original == null) return null;
-            if (!"minecraft".equals(item.getNamespace()) || preserveItem(item.getPath()) || preserveSkyBlockItem(id)) return original;
-            if (preserveModel(original)) return original;
+            if (!canOverride(original, item)) return original;
+            return resolveEligible(original, item, id, effect, profile);
+        }
+
+        private Identifier resolveEligible(Identifier original, Identifier item, String id, boolean effect, boolean profile) {
+            if (preserveSkyBlockItem(id)) return original;
             Identifier special = skyBlock.get(id);
             if (special != null) return special;
             Identifier replacement = base.get(item.getPath());

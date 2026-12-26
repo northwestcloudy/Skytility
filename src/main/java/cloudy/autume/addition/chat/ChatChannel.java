@@ -1,6 +1,5 @@
 package cloudy.autume.addition.chat;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /** Hypixel chat channels exposed by the chat-screen switcher. */
@@ -11,6 +10,8 @@ public enum ChatChannel {
     OFFICER("chat.channel.officer", "chat.channel.officer.short", "chat officer"),
     COOP("chat.channel.coop", "chat.channel.coop.short", "chat coop");
 
+    private static final List<ChatChannel> STANDARD = List.of(ALL, PARTY, GUILD, COOP);
+    private static final List<ChatChannel> WITH_OFFICER = List.of(ALL, PARTY, GUILD, OFFICER, COOP);
     private final String labelKey;
     private final String compactLabelKey;
     private final String command;
@@ -34,9 +35,6 @@ public enum ChatChannel {
     }
 
     public static List<ChatChannel> visibleChannels(boolean showOfficer) {
-        List<ChatChannel> result = new ArrayList<>(List.of(ALL, PARTY, GUILD));
-        if (showOfficer) result.add(OFFICER);
-        result.add(COOP);
-        return List.copyOf(result);
+        return showOfficer ? WITH_OFFICER : STANDARD;
     }
 }

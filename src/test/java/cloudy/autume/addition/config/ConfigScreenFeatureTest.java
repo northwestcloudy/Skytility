@@ -683,4 +683,43 @@ final class ConfigScreenFeatureTest {
         assertEquals(35, ConfigScreen.featureGroupBlockHeight(false, 2, 2));
         assertEquals(107, ConfigScreen.featureGroupBlockHeight(true, 1, 2));
     }
+
+    @Test
+    void everyLocalFeatureRoundTripsWithoutTogglingItsNeighbours() {
+        var gson = new Gson();
+        var features = ConfigScreen.Feature.values();
+        for (var target : features) {
+            var config = new ModConfig();
+            config.normalize();
+            var original = gson.fromJson(gson.toJson(config), ModConfig.class);
+            for (int i = 0; i < 2; i++) {
+                target.toggle(config);
+                config.normalize();
+                config = gson.fromJson(gson.toJson(config), ModConfig.class);
+                config.normalize();
+                for (var feature : features) {
+                    boolean expected = feature.enabled(original) ^ (target == feature && i == 0);
+                    assertEquals(expected, feature.enabled(config), target + " changed " + feature);
+                }
+            }
+        }
+    }
+
+    @Test
+    void allLocalFeatureCardsHaveBothTranslationsIncludingTheirCategories() {
+        String saved = ConfigManager.get().language;
+        try {
+            for (String language : List.of("zh_cn", "en_us")) {
+                ConfigManager.get().language = language;
+                for (var feature : ConfigScreen.Feature.values()) {
+                    for (String key : List.of(feature.titleKey, feature.descriptionKey, feature.group.key, feature.category.key)) {
+                        String text = ModText.get(key);
+                        assertFalse(text.isBlank() || text.equals(key), language + " " + feature + " " + key);
+                    }
+                }
+            }
+        } finally {
+            ConfigManager.get().language = saved;
+        }
+    }
 }

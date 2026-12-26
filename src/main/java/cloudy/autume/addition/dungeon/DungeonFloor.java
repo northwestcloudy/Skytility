@@ -2,15 +2,19 @@ package cloudy.autume.addition.dungeon;
 
 import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /** The floor advertised by the local player's active Dungeon Finder queue. */
 public record DungeonFloor(String id) {
-    private static final java.util.regex.Pattern ACTIVE_FLOOR = java.util.regex.Pattern.compile(
-            "(?i)^The Catacombs\\s*\\([FM][1-7]\\)$");
+    private static final Pattern ACTIVE_FLOOR = Pattern.compile(
+            "(?i)^(?:[\\uE067⏣\\uE020ф]\\h*)?The\\h+Catacombs\\h*\\((?:E|[FM][1-7])\\)$");
+    private static final Pattern FLOOR_ID = Pattern.compile("E|[FM][1-7]");
+    private static final Pattern SEPARATORS = Pattern.compile("[\\u200b-\\u200d\\u2060\\ufeff]");
+    private static final Pattern TIER = Pattern.compile("(?:FLOOR\\h*|([FM]))?([IVX]+|[1-7])");
 
     public DungeonFloor {
         id = id == null ? "" : id.toUpperCase(Locale.ROOT);
-        if (!id.matches("(?:E|[FM][1-7])")) throw new IllegalArgumentException("Invalid Dungeon floor");
+        if (!FLOOR_ID.matcher(id).matches()) throw new IllegalArgumentException("Invalid Dungeon floor");
     }
 
     public static Optional<DungeonFloor> fromScoreboard(Iterable<String> lines) {
@@ -23,7 +27,11 @@ public record DungeonFloor(String id) {
      * between normal and Master Mode.
      */
     static Optional<DungeonFloor> retainWhileQueued(DungeonFloor previous, Iterable<String> lines) {
-        Observation observation = observe(lines);
+        return retainedFloor(previous, observe(lines));
+    }
+
+    static Optional<DungeonFloor> retainedFloor(DungeonFloor previous, Observation observation) {
+        if (observation.conflicting() || observation.activeDungeon()) return Optional.empty();
         if (!observation.queued()) return Optional.empty();
         if (observation.floor().isPresent()) return observation.floor();
         if (previous == null || previous.id().startsWith("M") != observation.master()) {
@@ -37,44 +45,51 @@ public record DungeonFloor(String id) {
         boolean master = false;
         boolean activeDungeon = false;
         boolean meaningful = false;
+        boolean conflicting = false;
         String tier = null;
         if (lines == null) {
-            return new Observation(false, false, false, false, Optional.empty());
+            return new Observation(false, false, false, false, false, Optional.empty());
         }
         for (String raw : lines) {
             String line = clean(raw);
             if (!line.isEmpty()) meaningful = true;
             String lower = line.toLowerCase(Locale.ROOT);
             if (lower.startsWith("queued:") && lower.contains("catacombs")) {
+                boolean mode = lower.contains("master") || lower.contains(" mm");
+                if (queued && master != mode) conflicting = true;
                 queued = true;
-                master = lower.contains("master") || lower.contains(" mm");
+                master = mode;
             }
             if (ACTIVE_FLOOR.matcher(line).matches()
                     || lower.startsWith("cleared:")
                     || lower.startsWith("dungeon cleared:")) {
                 activeDungeon = true;
             }
-            if (lower.startsWith("tier:")) tier = line.substring(line.indexOf(':') + 1).trim();
+            if (lower.startsWith("tier:")) {
+                String next = line.substring(line.indexOf(':') + 1).trim();
+                if (tier != null && !tier.equalsIgnoreCase(next)) conflicting = true;
+                tier = next;
+            }
         }
-        if (!queued || tier == null) {
-            return new Observation(queued, master, activeDungeon, meaningful, Optional.empty());
+        if (!queued || tier == null || activeDungeon || conflicting) {
+            return new Observation(queued, master, activeDungeon, meaningful, conflicting, Optional.empty());
         }
         String normalized = tier.toUpperCase(Locale.ROOT);
-        if (normalized.contains("ENTRANCE")) {
-            return new Observation(true, master, activeDungeon, meaningful,
+        if (!master && (normalized.equals("ENTRANCE") || normalized.equals("FLOOR ENTRANCE"))) {
+            return new Observation(true, false, false, meaningful, false,
                     Optional.of(new DungeonFloor("E")));
         }
-        java.util.regex.Matcher number = java.util.regex.Pattern
-                .compile("(?:FLOOR\\s*)?([IVX]+|[1-7])$").matcher(normalized);
-        if (!number.find()) {
-            return new Observation(true, master, activeDungeon, meaningful, Optional.empty());
+        var number = TIER.matcher(normalized);
+        String mode = master ? "M" : "F";
+        if (!number.matches() || number.group(1) != null && !number.group(1).equals(mode)) {
+            return new Observation(true, master, false, meaningful, true, Optional.empty());
         }
-        int value = roman(number.group(1));
+        int value = roman(number.group(2));
         if (value < 1 || value > 7) {
-            return new Observation(true, master, activeDungeon, meaningful, Optional.empty());
+            return new Observation(true, master, false, meaningful, true, Optional.empty());
         }
-        return new Observation(true, master, activeDungeon, meaningful,
-                Optional.of(new DungeonFloor((master ? "M" : "F") + value)));
+        return new Observation(true, master, false, meaningful, false,
+                Optional.of(new DungeonFloor(mode + value)));
     }
 
     private static int roman(String value) {
@@ -92,9 +107,10 @@ public record DungeonFloor(String id) {
 
     private static String clean(String raw) {
         String stripped = net.minecraft.ChatFormatting.stripFormatting(raw == null ? "" : raw);
-        return stripped == null ? "" : stripped.trim();
+        if (stripped == null) return "";
+        return SEPARATORS.matcher(stripped).replaceAll("").replace('\u00a0', ' ').replace('\u202f', ' ').trim();
     }
 
     record Observation(boolean queued, boolean master, boolean activeDungeon,
-                       boolean meaningful, Optional<DungeonFloor> floor) { }
+                       boolean meaningful, boolean conflicting, Optional<DungeonFloor> floor) { }
 }

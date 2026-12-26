@@ -33,7 +33,7 @@ public final class ShardWarehouseManager {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir()
             .resolve("qcloudy_addition_shard_warehouse.json");
     private static final Pattern TITLE = Pattern.compile("^(?:\\((\\d+)/(\\d+)\\) )?Hunting Box$");
-    private static final Pattern OWNED = Pattern.compile("Owned: ([\\d,]+) Shards?");
+    private static final Pattern OWNED = Pattern.compile("Owned: ([0-9]+|[0-9]{1,3}(?:,[0-9]{3}){1,3}) Shards?");
     private static final int MAX_PROFILES = 64;
     private static WarehouseFile data = new WarehouseFile();
     private static String lastSignature = "";
@@ -54,7 +54,8 @@ public final class ShardWarehouseManager {
 
     public static void update(Minecraft client) {
         if (client.player == null
-                || !(MinecraftClientCompat.screen(client) instanceof AbstractContainerScreen<?> screen)) return;
+                || !(MinecraftClientCompat.screen(client) instanceof AbstractContainerScreen<?> screen)
+                || screen.getMenu() != client.player.containerMenu) return;
         Matcher title = TITLE.matcher(screen.getTitle().getString().trim());
         if (!title.matches()) return;
 
@@ -63,7 +64,8 @@ public final class ShardWarehouseManager {
         ShardFusionCatalog catalog = ShardFusionCatalog.instance();
         ShardItemResolver resolver = new ShardItemResolver(catalog);
         int recognizedEntries = 0;
-        for (var slot : client.player.containerMenu.slots) {
+        for (var slot : screen.getMenu().slots) {
+            if (slot.container == client.player.getInventory()) continue;
             ItemStack stack = slot.getItem();
             if (stack.isEmpty()) continue;
             ShardFusionCatalog.Shard shard = identify(catalog, stack);

@@ -31,26 +31,45 @@ public final class HuntingHudRenderer {
     }
 
     public static void render(GuiGraphicsExtractor graphics) {
+        Layout layout = prepare();
+        if (layout != null) render(graphics, layout);
+    }
+
+    // Local to one draw. Never cache wrapped text across changes of font, island or language.
+    static Layout prepare() {
+        List<Line> source = lines();
+        if (source.isEmpty()) return null;
         ModConfig.PanelStyle style = ConfigManager.get().hudStyle.hunting;
-        List<Line> lines = lines();
-        if (lines.isEmpty()) return;
-        int height = height(lines, style);
-        HudPanel.background(graphics, 0, 0, WIDTH, height, style);
+        List<WrappedLine> rows = new ArrayList<>(source.size());
+        int height = 10;
+        for (Line line : source) {
+            List<FormattedCharSequence> parts = wrap(line, style);
+            int color = rows.isEmpty() ? 0xFF000000 | style.titleColor : line.color;
+            rows.add(new WrappedLine(parts, color, line.indent, line.section));
+            height += parts.size() * LINE_HEIGHT + (line.section ? 2 : 0);
+        }
+        return new Layout(rows, Math.max(28, height), style);
+    }
+
+    static void render(GuiGraphicsExtractor graphics, Layout layout) {
+        HudPanel.background(graphics, 0, 0, WIDTH, layout.height, layout.style);
         int y = 5;
-        for (int lineIndex = 0; lineIndex < lines.size(); lineIndex++) {
-            Line line = lines.get(lineIndex);
-            List<FormattedCharSequence> wrapped = wrap(line, style);
-            for (FormattedCharSequence part : wrapped) {
-                graphics.text(Minecraft.getInstance().font, part, PADDING + line.indent, y,
-                        lineIndex == 0 ? 0xFF000000 | style.titleColor : line.color, style.textShadow);
+        for (WrappedLine row : layout.rows) {
+            for (FormattedCharSequence part : row.parts) {
+                graphics.text(Minecraft.getInstance().font, part, PADDING + row.indent, y,
+                        row.color, layout.style.textShadow);
                 y += LINE_HEIGHT;
             }
-            if (line.section) y += 2;
+            if (row.section) y += 2;
         }
     }
 
+    record Layout(List<WrappedLine> rows, int height, ModConfig.PanelStyle style) {}
+    private record WrappedLine(List<FormattedCharSequence> parts, int color, int indent, boolean section) {}
+
     public static int currentHeight() {
-        return height(lines(), ConfigManager.get().hudStyle.hunting);
+        Layout layout = prepare();
+        return layout == null ? 28 : layout.height();
     }
 
     public static boolean loaded() {
@@ -333,12 +352,6 @@ public final class HuntingHudRenderer {
 
     private static String value(String value) {
         return value == null || value.isBlank() ? "—" : value;
-    }
-
-    private static int height(List<Line> lines, ModConfig.PanelStyle style) {
-        int height = 10;
-        for (Line line : lines) height += wrap(line, style).size() * LINE_HEIGHT + (line.section ? 2 : 0);
-        return Math.max(28, height);
     }
 
     private static List<FormattedCharSequence> wrap(Line line, ModConfig.PanelStyle style) {

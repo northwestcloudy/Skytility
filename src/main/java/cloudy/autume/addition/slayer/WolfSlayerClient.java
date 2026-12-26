@@ -216,11 +216,12 @@ public final class WolfSlayerClient {
             var component = stand.getCustomName();
             if (component == null) continue;
             String text = component.getString();
-            String owner = owner(text);
-            BossLabel label = owner == null ? bossLabel(text) : null;
-            if (solve && mobText(text).startsWith("Packmaster Soul")) sawTitle = true;
+            StandText parsed = standText(text);
+            String owner = parsed.owner();
+            BossLabel label = parsed.boss();
+            if (solve && parsed.mob().startsWith("Packmaster Soul")) sawTitle = true;
             if (owner == null && label == null) {
-                if (isAddName(text)) adds.add(stand);
+                if (ADD_NAME.matcher(parsed.mob()).find()) adds.add(stand);
                 if (solve && SvenP2Solver.vulnerable(text)) statuses.add(stand);
                 continue;
             }

@@ -26,6 +26,9 @@ final class PetHeadResources {
     private static final Map<String, HeadData> PETS = loadPets();
     private static final Map<String, String> SKINS = loadStringMap("pet_skin_profiles.json");
 
+    // Only immutable, bundled textures enter this cache. Live player profiles always win.
+    private static final Map<String, ResolvableProfile> BUNDLED_PROFILES = new java.util.concurrent.ConcurrentHashMap<>();
+
     private PetHeadResources() {
     }
 
@@ -42,16 +45,21 @@ final class PetHeadResources {
         HeadData base = PETS.get(normalize(pet.name()));
         if (base == null) return ItemStack.EMPTY;
         ResolvableProfile profile = PetSkinTracker.currentProfile(pet.name());
-        if (profile == null && skinKey != null && !skinKey.isBlank()) {
-            String encoded = skinTexture(skinKey);
-            if (encoded != null) profile = PetDisplayResources.profile(encoded);
+        if (profile == null) {
+            String texture = fallbackTexture(base.texture(), skinKey);
+            if (texture.isBlank()) return ItemStack.EMPTY;
+            profile = BUNDLED_PROFILES.computeIfAbsent(texture, PetDisplayResources::profile);
         }
-        if (profile == null) profile = PetDisplayResources.profile(base.texture());
 
         ItemStack stack = new ItemStack(Items.PLAYER_HEAD);
         stack.set(DataComponents.ITEM_MODEL, Identifier.withDefaultNamespace("player_head"));
         stack.set(DataComponents.PROFILE, profile);
         return stack;
+    }
+
+    static String fallbackTexture(String baseTexture, String skinKey) {
+        String skin = skinTexture(skinKey);
+        return skin.isBlank() ? baseTexture : skin;
     }
 
     private static Map<String, HeadData> loadPets() {

@@ -15,6 +15,9 @@ import java.util.regex.Pattern;
  */
 public final class ChatChannelTracker {
     public static final long DEFAULT_TIMEOUT_NANOS = 3_000_000_000L;
+    private static final Pattern FORMAT = Pattern.compile("§.");
+    private static final Pattern ICONS = Pattern.compile("[\\uE000-\\uF8FF]");
+    private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
     private static final Pattern CHANNEL_SWITCH_EN = Pattern.compile(
             "^You (?:are|'re) now in the "
@@ -122,9 +125,8 @@ public final class ChatChannelTracker {
 
     static String normalize(String rawText) {
         if (rawText == null) return "";
-        return rawText.replaceAll("§.", "")
-                .replaceAll("[\\uE000-\\uF8FF]", "")
-                .trim().replaceAll("\\s+", " ");
+        String stripped = rawText.indexOf('§') >= 0 ? FORMAT.matcher(rawText).replaceAll("") : rawText;
+        return WHITESPACE.matcher(ICONS.matcher(stripped).replaceAll("").trim()).replaceAll(" ");
     }
 
     private static @Nullable ChatChannel channel(String name) {

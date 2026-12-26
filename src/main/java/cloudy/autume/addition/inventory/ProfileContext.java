@@ -4,8 +4,11 @@ import cloudy.autume.addition.tracker.LocationTracker;
 import net.minecraft.client.Minecraft;
 
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 public final class ProfileContext {
+    private static final Pattern INVALID_PROFILE_CHAR = Pattern.compile("[^a-z0-9_-]");
+
     private ProfileContext() {
     }
 
@@ -20,6 +23,6 @@ public final class ProfileContext {
     }
 
     private static String normalize(String value) {
-        return value.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "_");
+        return INVALID_PROFILE_CHAR.matcher(value.toLowerCase(Locale.ROOT)).replaceAll("_");
     }
 }

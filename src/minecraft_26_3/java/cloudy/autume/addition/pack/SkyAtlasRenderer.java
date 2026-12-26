@@ -40,7 +40,7 @@ public final class SkyAtlasRenderer implements AutoCloseable {
             var layer = layers.get(i);
             float alpha = clear * layer.opacity(ticks);
             if (alpha <= 0) continue;
-            float angle = Math.floorMod(ticks, 24000) * (float) (2 * Math.PI / 24000) * layer.rotation();
+            float angle = layer.angle(ticks);
             var transform = RenderSystem.getDynamicUniforms().writeTransform(
                     RenderSystem.getModelViewMatrixCopy().rotateY(angle), new Vector4f(1, 1, 1, alpha));
             var texture = textures.get(i);

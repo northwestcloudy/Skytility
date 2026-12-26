@@ -250,4 +250,59 @@ final class TrackerParsingTest {
         assertEquals("Enderman", PetTracker.current().name());
         assertEquals("?", PetTracker.current().level());
     }
+
+    @Test
+    void crimsonAmountsBeyondIntKeepTheReceivedTextInsteadOfStoppingTheTick() {
+        assertEquals(Integer.MAX_VALUE, TabListTracker.parseCrimsonQuest("✔ Test x2147483647").amount());
+        for (String value : List.of("2147483648", "9".repeat(400))) {
+            var quest = TabListTracker.parseCrimsonQuest("✔ Test x" + value);
+            assertTrue(quest.readyToCollect());
+            assertEquals("Test x" + value, quest.name());
+            assertEquals(1, quest.amount());
+        }
+    }
+
+    @Test
+    void exactScrapTargetTakesPriorityOverGenericCollectorSuffix() {
+        for (IslandArea area : List.of(IslandArea.GLACITE_TUNNELS, IslandArea.MINESHAFT)) {
+            assertEquals(1, TabListTracker.targetFor("Scrap Collector", area));
+            assertEquals(1500, TabListTracker.targetFor("Glacite Collector", area));
+            assertEquals(12, TabListTracker.parseCommission("Scrap Collector: 1/12", area).target());
+        }
+    }
+
+    @Test
+    void malformedCommissionValuesNeverBecomeNegativeOrCompletedProgress() {
+        for (String row : List.of("Mithril Miner: " + "9".repeat(400) + "%",
+                "Mithril Miner: " + "9".repeat(400) + "/500", "Mithril Miner: 1/0")) {
+            var c = TabListTracker.parseCommission(row, IslandArea.DWARVEN_MINES);
+            assertFalse(c.hasNumericProgress());
+            assertEquals(0.0, c.percentage());
+        }
+    }
+
+    @Test
+    void slotMenusStillAcceptCustomNamesAndOtherMenusRequireAnExactHotmButton() {
+        assertTrue(HotmSlotTracker.isHotmEntry(" Heart of the Mountain "));
+        assertTrue(HotmSlotTracker.isHotmEntry("heart of the mountain slot"));
+        assertFalse(HotmSlotTracker.isHotmEntry("Heart of the Mountain Rewards"));
+        assertEquals("My Mining Preset", HotmSlotTracker.selectedName("Heart of the Mountain Slot",
+                List.of(new HotmSlotTracker.MenuEntry("My Mining Preset", List.of("SELECTED")))));
+    }
+
+    @Test
+    void leavingSkyBlockSuppressesThePreviousSampleBeforeTheNextTick() throws ReflectiveOperationException {
+        var field = LocationTracker.class.getDeclaredField("skyBlock");
+        field.setAccessible(true);
+        try {
+            field.setBoolean(null, true);
+            HypixelSessionTracker.markLocation("mini1", "SKYBLOCK", "", "hub", "Hub");
+            assertTrue(LocationTracker.isSkyBlock());
+            HypixelSessionTracker.markLocation("mini2", "BEDWARS", "", "", "");
+            assertFalse(LocationTracker.isSkyBlock());
+        } finally {
+            LocationTracker.reset();
+            HypixelSessionTracker.reset();
+        }
+    }
 }

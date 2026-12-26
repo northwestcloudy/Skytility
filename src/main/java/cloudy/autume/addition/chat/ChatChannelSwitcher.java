@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.WeakHashMap;
 
 /** Installs and coordinates the safe chat-channel row on vanilla ChatScreen. */
@@ -105,6 +106,10 @@ public final class ChatChannelSwitcher {
         private final Minecraft client;
         private final EditBox input;
         private final List<ChatChannelButton> buttons = new ArrayList<>();
+        private ChatChannelTracker.Snapshot lastState;
+        private String lastLanguage;
+        private boolean lastCompact;
+        private boolean lastCoopUnavailable;
 
         private Row(Minecraft client, EditBox input) {
             this.client = client;
@@ -119,26 +124,37 @@ public final class ChatChannelSwitcher {
         }
 
         private void update() {
-            boolean enabled = ConfigManager.get().chat.chatChannelSwitcher;
-            String inputText = input.getValue().stripLeading();
-            boolean visible = enabled && client != null
-                    && HypixelSessionTracker.canSendHypixelCommand()
-                    && !inputText.startsWith("/");
-            boolean showOfficer = ConfigManager.get().chat.chatChannelShowOfficer;
-            List<ChatChannel> channels = ChatChannel.visibleChannels(showOfficer);
-            List<ChatChannelLayout.Slot> layout = visible ? ChatChannelLayout.calculate(
+            var config = ConfigManager.get();
+            if (!config.chat.chatChannelSwitcher || client == null
+                    || !HypixelSessionTracker.canSendHypixelCommand()
+                    || input.getValue().stripLeading().startsWith("/")) {
+                for (ChatChannelButton button : buttons) button.visible = false;
+                return;
+            }
+            List<ChatChannel> channels = ChatChannel.visibleChannels(config.chat.chatChannelShowOfficer);
+            List<ChatChannelLayout.Slot> layout = ChatChannelLayout.calculate(
                     input.getX(), input.getY(), input.getWidth(), channels,
                     channel -> client.font.width(ModText.get(channel.labelKey())) + 12,
-                    channel -> client.font.width(ModText.get(channel.compactLabelKey())) + 10)
-                    : List.of();
+                    channel -> client.font.width(ModText.get(channel.compactLabelKey())) + 10);
             ChatChannelTracker.Snapshot snapshot = TRACKER.snapshot(System.nanoTime());
             boolean coopUnavailable = HypixelSessionTracker.hasAuthoritativeLocation()
                     && !HypixelSessionTracker.isSkyBlockConfirmed();
+            // Still remeasure after font changes. Only translated text and narration
+            // depend on channel state, language, availability and label style.
+            boolean compact = !layout.isEmpty() && layout.getFirst().compact();
+            boolean refresh = !snapshot.equals(lastState) || !Objects.equals(lastLanguage, config.language)
+                    || compact != lastCompact || coopUnavailable != lastCoopUnavailable;
+            lastState = snapshot;
+            lastLanguage = config.language;
+            lastCompact = compact;
+            lastCoopUnavailable = coopUnavailable;
 
+            int next = 0;
             for (ChatChannelButton button : buttons) {
-                ChatChannelLayout.Slot slot = layout.stream()
-                        .filter(candidate -> candidate.channel() == button.channel())
-                        .findFirst().orElse(null);
+                // The layout follows enum order and may omit Officer.
+                ChatChannelLayout.Slot slot = next < layout.size() && layout.get(next).channel() == button.channel()
+                        ? layout.get(next++) : null;
+                boolean wasVisible = button.visible;
                 button.visible = slot != null;
                 if (slot == null) continue;
                 button.applyLayout(slot);
@@ -146,6 +162,7 @@ public final class ChatChannelSwitcher {
                 boolean pending = snapshot.pending() == button.channel();
                 boolean available = button.channel() != ChatChannel.COOP || !coopUnavailable;
                 button.active = available && snapshot.pending() == null && !confirmed;
+                if (wasVisible && !refresh) continue;
                 button.updateState(confirmed, pending);
                 String labelKey = slot.compact()
                         ? button.channel().compactLabelKey() : button.channel().labelKey();

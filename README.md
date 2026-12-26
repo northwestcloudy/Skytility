@@ -2,7 +2,7 @@
 
 **Skytility** (formerly **QCloudy Addition**) is a client-only Fabric mod for Hypixel SkyBlock. It offers maps, compact HUDs, pet information, inventory tools and optional party and chat shortcuts.
 
-- **Development build** · Skytility `0.3.14-alpha21+26.3` for Minecraft 26.3.
+- **Development build** · Skytility `0.3.14-alpha22+26.3` for Minecraft 26.3.
 - **[Stable release](https://github.com/northwestcloudy/Skytility/releases/tag/v0.3.13)** · QCloudy Addition 0.3.13 for Minecraft 26.2 and 26.3. The download filenames still start with `QCloudy_Addition-`.
 
 **Upgrading from QCA?** Replace the old mod JAR in `mods` and keep `config/qcloudy_addition.json` in place. Skytility keeps the Fabric ID `qcloudy_addition` and uses your existing settings, HUD layouts and key bindings. Keep your `.qca` and `.qca.zip` packs as they are.
@@ -176,7 +176,7 @@ As of **0.3.14-alpha19+26.3**, Match (Same Color / Rubix) keeps both mouse butto
 
 ## Installation
 
-The table lists **QCloudy Addition 0.3.13 Release** downloads. For Skytility Alpha 21, use `Skytility-0.3.14-alpha21+26.3.jar` with the dependencies in the 26.3 row.
+The table lists **QCloudy Addition 0.3.13 Release** downloads. For Skytility Alpha 22, use `Skytility-0.3.14-alpha22+26.3.jar` with the dependencies in the 26.3 row.
 
 | Minecraft | Minimum Fabric Loader | Minimum Fabric API | Playable JAR |
 | --- | --- | --- | --- |

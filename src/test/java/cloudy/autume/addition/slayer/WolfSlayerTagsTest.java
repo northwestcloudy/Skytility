@@ -9,6 +9,27 @@ import static org.junit.jupiter.api.Assertions.*;
 
 final class WolfSlayerTagsTest {
     @Test
+    void onePassStandClassificationPreservesExactOwnerAndHealthBoundaries() {
+        for (String raw : List.of("§c☠ TestPlayer’s SLAYER\u00a0BOSS ✦", "Names' SLAY\u200bER   BOSS",
+                "[Lv1] TestPlayer's SLAYER BOSS", "Hi User's SLAYER BOSS", "Alpha Chief Stunned",
+                "§c[Lv. 487] ♧ ☠ Packmaster Soul 40M/60M❤", "Sven Packmaster V 39,999,999/60M❤",
+                "Packmaster Soul 0/60M❤", "Packmaster Soul 61M/60M❤", "Zombie", "x".repeat(513))) {
+            var parsed = standText(raw);
+            assertEquals(owner(raw), parsed.owner());
+            assertEquals(bossLabel(raw), parsed.boss());
+            if (parsed.owner() == null) assertEquals(mobText(raw), parsed.mob());
+        }
+        assertEquals("Names", standText("Names' SLAY\u200bER   BOSS").owner());
+        assertNull(standText("[Lv1] TestPlayer's SLAYER BOSS").owner());
+        for (String hp : List.of("20M", "20,000,001", "40M", "40,000,001", "60M")) {
+            BossLabel label = standText("Packmaster Soul V " + hp + "/60M❤").boss();
+            assertNotNull(label);
+            assertEquals(hp.equals("20,000,001") || hp.equals("40M"), SvenP2Solver.inPhase(label));
+            assertEquals(hp.equals("40,000,001") || hp.equals("60M"), SvenP1Solver.inPhase(label));
+        }
+    }
+
+    @Test
     void mainNamesAndHealthAreNeverSummonsEvenAtZeroHealth() {
         for (String tier : List.of("I", "II", "III", "IV", "V", "Tier 5", "1")) {
             for (String name : List.of("Sven Packmaster", "Packmaster Sven", "Packmaster Soul")) {

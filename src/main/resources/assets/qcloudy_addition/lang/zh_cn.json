@@ -653,6 +653,7 @@
   "shard.planner.tab.settings": "设置",
   "shard.planner.target": "目标 Shard",
   "shard.planner.quantity": "数量",
+  "shard.planner.quantity_overflow": "材料总量超出范围，请减少目标数量。",
   "shard.planner.mode.ironman": "Ironman",
   "shard.planner.mode.normal": "普通模式",
   "shard.planner.objective.fastest": "最快路线",

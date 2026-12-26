@@ -134,15 +134,19 @@ public final class ExternalMenus {
             return !stack.has(DataComponents.CUSTOM_DATA) || SkyBlockItemData.itemId(stack).isEmpty();
         }
 
+        boolean keepGrid(String title, int rows) {
+            return rows < 1 || rows > 6 || TerminalMiddleClick.isTerminal(title, rows * 9)
+                    || automatic != null && Automatic.matches(automatic.keepGrid, title.toLowerCase(Locale.ROOT));
+        }
+
         long mask(String title, int rows, Evidence evidence) {
-            if (TerminalMiddleClick.isTerminal(title, rows * 9)) return 0;
+            if (keepGrid(title, rows)) return 0;
             if (automatic == null) {
                 // Keep the original explicit opt-in semantics of existing third-party packs.
                 if (!evidence.navigation) return 0;
                 return displayOnly.getOrDefault(title, 0) == rows ? evidence.fillers | evidence.empty : evidence.fillers;
             }
             String lower = title.toLowerCase(Locale.ROOT);
-            if (Automatic.matches(automatic.keepGrid, lower)) return 0;
             // An explicitly hidden decoration can be removed on its own, even without navigation.
             if (!evidence.isMenu()) return evidence.hidden;
             if (evidence.input || Automatic.matches(automatic.keepEmpty, lower)) return evidence.fillers;
@@ -198,12 +202,26 @@ public final class ExternalMenus {
         private final ItemStack[] slots = new ItemStack[54];
         private Rules previous;
         private String title;
+        private int previousRows;
+        private boolean keepGrid;
         private long mask;
 
         long update(ContainerScreen screen, Rules rules, int rows) {
             var menu = screen.getMenu();
             String current = plain(screen.getTitle().getString());
-            boolean changed = previous != rules || !current.equals(title);
+            boolean changed = previous != rules || previousRows != rows || !current.equals(title);
+            if (changed) {
+                previous = rules;
+                title = current;
+                previousRows = rows;
+                keepGrid = rules.keepGrid(current, rows);
+            }
+            // No slot data can override a protected title. Skip copies and NBT reads even on live puzzles.
+            if (keepGrid) return 0;
+            if (menu.slots.size() < rows * 9) {
+                previous = null;
+                return 0;
+            }
             for (int i = 0; i < rows * 9; i++) {
                 Slot slot = menu.slots.get(i);
                 if (slot.index != i || slot.container != menu.getContainer()
@@ -222,8 +240,6 @@ public final class ExternalMenus {
                 Set<String> panes = rules.automatic == null ? Set.of() : rules.automatic.hiddenPanesFor(current);
                 for (int i = 0; i < rows * 9; i++) evidence.inspect(rules, panes, i, slots[i]);
                 mask = rules.mask(current, rows, evidence);
-                previous = rules;
-                title = current;
             }
             return mask;
         }

@@ -28,16 +28,22 @@ public final class WeatherHudRenderer {
     }
 
     public static int currentHeight() {
-        WeatherSnapshot snapshot = visibleSnapshot();
-        return snapshot == null ? 0 : height(lines(snapshot,
-                ConfigManager.get().weather.showBonuses).size());
+        return height(visibleLines().size());
+    }
+
+    static List<Line> visibleLines() {
+        WeatherSnapshot snapshot = IslandWeatherTracker.current().orElse(null);
+        if (snapshot == null || LocationTracker.area() != snapshot.island()) return List.of();
+        return lines(snapshot, ConfigManager.get().weather.showBonuses);
     }
 
     /** The caller supplies the independently configured Weather panel style. */
     public static void render(GuiGraphicsExtractor graphics, ModConfig.PanelStyle style) {
-        WeatherSnapshot snapshot = visibleSnapshot();
-        if (snapshot == null || graphics == null || style == null) return;
-        List<Line> lines = lines(snapshot, ConfigManager.get().weather.showBonuses);
+        render(graphics, style, visibleLines());
+    }
+
+    static void render(GuiGraphicsExtractor graphics, ModConfig.PanelStyle style, List<Line> lines) {
+        if (lines.isEmpty() || graphics == null || style == null) return;
         HudPanel.background(graphics, 0, 0, WIDTH, height(lines.size()), style);
         int y = 5;
         for (int index = 0; index < lines.size(); index++) {
@@ -85,12 +91,8 @@ public final class WeatherHudRenderer {
         return String.format(Locale.ROOT, "%d:%02d", safe / 60L, safe % 60L);
     }
 
-    private static WeatherSnapshot visibleSnapshot() {
-        if (!loaded()) return null;
-        return IslandWeatherTracker.current().orElse(null);
-    }
-
-    private static int height(int lineCount) {
+    static int height(int lineCount) {
+        if (lineCount == 0) return 0;
         return Math.max(28, 10 + lineCount * LINE_HEIGHT);
     }
 

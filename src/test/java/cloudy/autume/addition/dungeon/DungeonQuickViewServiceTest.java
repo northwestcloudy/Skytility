@@ -46,6 +46,45 @@ final class DungeonQuickViewServiceTest {
     }
 
     @Test
+    void resetDetachesAllPendingLoadsBeforeSynchronousCancellationCallbacks() {
+        var first = new CompletableFuture<QcaApiClient.Response>();
+        var second = new CompletableFuture<QcaApiClient.Response>();
+        var replacement = new CompletableFuture<QcaApiClient.Response>();
+        var gateway = new SequencedGateway(first, second, replacement);
+        var service = new DungeonQuickViewService(gateway, Clock.systemUTC());
+        var one = service.load("GhostsTM", "M7");
+        var two = service.loadForAdmission("NewPlayer", "M7");
+        one.whenComplete((data, error) -> service.load("GhostsTM", "M7"));
+
+        service.reset();
+
+        assertTrue(one.isCancelled());
+        assertTrue(two.isCancelled());
+        assertTrue(first.isCancelled());
+        assertTrue(second.isCancelled());
+        assertFalse(replacement.isDone());
+        var fresh = service.load("GhostsTM", "M7");
+        assertEquals(3, gateway.calls);
+        replacement.complete(new QcaApiClient.Response(200, DungeonQuickViewSnapshotTest.JSON, Map.of()));
+        assertSame(fresh.join(), service.cached("GhostsTM", "M7"));
+    }
+
+    @Test
+    void completedAdmissionMustNotBeReusedInsideCompletionCallbacks() {
+        var first = new CompletableFuture<QcaApiClient.Response>();
+        var second = new CompletableFuture<QcaApiClient.Response>();
+        var gateway = new SequencedGateway(first, second);
+        var service = new DungeonQuickViewService(gateway, Clock.systemUTC());
+        var again = service.loadForAdmission("GhostsTM", "M7")
+                .thenCompose(ignored -> service.loadForAdmission("GhostsTM", "M7"));
+        first.complete(new QcaApiClient.Response(200, DungeonQuickViewSnapshotTest.JSON, Map.of()));
+        assertEquals(2, gateway.calls);
+        assertFalse(again.isDone());
+        second.complete(new QcaApiClient.Response(200, DungeonQuickViewSnapshotTest.JSON, Map.of()));
+        assertSame(again.join(), service.cached("GhostsTM", "M7"));
+    }
+
+    @Test
     void rejectsAValidButDifferentResponsePlayerBeforeCreatingTheKickAction() {
         FakeGateway gateway = new FakeGateway();
         gateway.future.complete(new QcaApiClient.Response(200,

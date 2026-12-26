@@ -102,4 +102,17 @@ final class HudRendererTest {
                 false, 0xFFAA00);
         assertEquals("141", HudRenderer.displayedLevel(true, pet, "golden_dragon_ancient", 130_700_000.0));
     }
+
+    @Test
+    void petHeightRetainsEveryCombinationOfIconTextAndAccessory() {
+        for (int mask = 0; mask < 32; mask++) {
+            for (String mode : java.util.List.of("ICON_ONLY", "NAME_ONLY", "ICON_AND_NAME")) {
+                int rows = Integer.bitCount(mask & 7);
+                int item = (mask & 16) == 0 ? 0 : mode.equals("NAME_ONLY") ? 12 : 18;
+                int expected = Math.max((mask & 8) == 0 ? 31 : 49, 31 + rows * 12 + item);
+                assertEquals(expected, HudRenderer.petHeight((mask & 1) != 0, (mask & 2) != 0,
+                        (mask & 4) != 0, (mask & 8) != 0, (mask & 16) != 0, mode));
+            }
+        }
+    }
 }

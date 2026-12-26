@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -20,6 +21,7 @@ public final class ConfigManager {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("qcloudy_addition.json");
     private static final Path LEGACY_FILE = FabricLoader.getInstance().getConfigDir().resolve("autumecloudyaddition.json");
     private static ModConfig config = new ModConfig();
+    private static boolean backupBeforeSave;
 
     private ConfigManager() {
     }
@@ -43,13 +45,17 @@ public final class ConfigManager {
                 int previousVersion = loaded.configVersion;
                 loaded.normalize();
                 config = loaded;
+                backupBeforeSave = false;
                 if (!source.equals(FILE) || previousVersion < loaded.configVersion) save();
                 return true;
             }
+            LOGGER.warn("Empty configuration in {}; using safe defaults", source);
         } catch (Exception exception) {
             LOGGER.error("Could not read {}; using safe defaults", source, exception);
-            config = new ModConfig();
         }
+        // An automatic save (e.g. a pet change) must not destroy the only copy.
+        backupBeforeSave = source.equals(FILE);
+        config = new ModConfig();
         return false;
     }
 
@@ -60,18 +66,38 @@ public final class ConfigManager {
     static boolean trySave() {
         try {
             config.normalize();
-            Files.createDirectories(FILE.getParent());
-            Path temporary = FILE.resolveSibling(FILE.getFileName() + ".tmp");
-            Files.writeString(temporary, GSON.toJson(config), StandardCharsets.UTF_8);
-            try {
-                Files.move(temporary, FILE, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (IOException ignored) {
-                Files.move(temporary, FILE, StandardCopyOption.REPLACE_EXISTING);
-            }
+            saveFile(FILE, GSON.toJson(config), backupBeforeSave);
+            backupBeforeSave = false;
             return true;
-        } catch (IOException exception) {
+        } catch (IOException | RuntimeException exception) {
             LOGGER.error("Could not save {}", FILE, exception);
             return false;
+        }
+    }
+
+    static void saveFile(Path file, String json, boolean preserveOriginal) throws IOException {
+        Path directory = file.toAbsolutePath().getParent();
+        Files.createDirectories(directory);
+        Path temporary = Files.createTempFile(directory, "qca-settings-", ".tmp");
+        try {
+            Files.writeString(temporary, json, StandardCharsets.UTF_8);
+            if (preserveOriginal && !Files.notExists(file)) {
+                Path backup = Files.createTempFile(directory, file.getFileName() + ".unreadable-", ".bak");
+                try {
+                    Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException failure) {
+                    Files.deleteIfExists(backup);
+                    throw failure;
+                }
+                LOGGER.warn("Preserved unreadable settings in {}", backup);
+            }
+            try {
+                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temporary);
         }
     }
 }

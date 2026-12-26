@@ -9,6 +9,7 @@ import java.util.Map;
 
 /** Pure-Java, offline multi-step Shard route planner. */
 public final class ShardFusionPlanner {
+    static final String QUANTITY_OVERFLOW = "shard.planner.quantity_overflow";
     private static final int MAX_DEPTH = 28;
     private static final double EPSILON = 1.0E-10;
 
@@ -21,27 +22,35 @@ public final class ShardFusionPlanner {
     public Plan plan(String targetId, int quantity, Parameters parameters) {
         ShardFusionCatalog.Shard target = catalog.byId(targetId).orElse(null);
         if (target == null || quantity < 1) return Plan.impossible(target, quantity, "Invalid target");
+        if (parameters.useWarehouse() && parameters.warehouse().getOrDefault(target.id(), 0) >= quantity) {
+            Node owned = new Node(target, quantity, quantity, Acquisition.INVENTORY, 0, 0,
+                    null, List.of(), 0.0, List.of());
+            return new Plan(target, quantity, owned, Map.of(), Map.of(), Map.of(target.id(), quantity),
+                    0, 0.0, true, "");
+        }
         if (parameters.objective() == Objective.CHEAPEST && parameters.prices().isEmpty()) {
             return Plan.impossible(target, quantity, "Bazaar price provider unavailable");
         }
 
         int count = catalog.shards().size();
-        double[][] costs = new double[MAX_DEPTH + 1][count];
-        Choice[][] choices = new Choice[MAX_DEPTH + 1][count];
-        for (double[] row : costs) Arrays.fill(row, Double.POSITIVE_INFINITY);
+        double[][] costs = new double[MAX_DEPTH + 1][];
+        Choice[][] choices = new Choice[MAX_DEPTH + 1][];
+        costs[0] = new double[count];
+        choices[0] = new Choice[count];
 
         for (ShardFusionCatalog.Shard shard : catalog.shards()) {
             Direct direct = direct(shard, parameters);
             costs[0][shard.ordinal()] = direct.cost();
-            choices[0][shard.ordinal()] = new Choice(null, 0, direct.method(), 0);
+            choices[0][shard.ordinal()] = new Choice(null, 0);
         }
 
         double craftCost = craftCost(parameters);
         for (int depth = 1; depth <= MAX_DEPTH; depth++) {
+            costs[depth] = new double[count];
+            choices[depth] = new Choice[count];
             for (ShardFusionCatalog.Shard shard : catalog.shards()) {
-                Direct direct = direct(shard, parameters);
-                double best = direct.cost();
-                Choice bestChoice = new Choice(null, 0, direct.method(), depth);
+                double best = costs[0][shard.ordinal()];
+                Choice bestChoice = choices[0][shard.ordinal()];
                 for (ShardFusionCatalog.Recipe recipe : catalog.recipesForOutput(shard.id())) {
                     int output = outputCount(recipe, shard.id());
                     if (output <= 0) continue;
@@ -52,11 +61,18 @@ public final class ShardFusionPlanner {
                     double candidate = (recipe.inputCount() * (left + right) + craftCost) / expectedOutput;
                     if (candidate + EPSILON < best) {
                         best = candidate;
-                        bestChoice = new Choice(recipe, output, Acquisition.FUSION, depth);
+                        bestChoice = new Choice(recipe, output);
                     }
                 }
                 costs[depth][shard.ordinal()] = best;
                 choices[depth][shard.ordinal()] = bestChoice;
+            }
+            // Each pass only reads the preceding costs. At an exact fixed point all subsequent
+            // passes select the same recipes. Keep all depth slots for cycle checks and alternatives.
+            if (Arrays.equals(costs[depth], costs[depth - 1])) {
+                Arrays.fill(costs, depth + 1, costs.length, costs[depth]);
+                Arrays.fill(choices, depth + 1, choices.length, choices[depth]);
+                break;
             }
         }
 
@@ -67,8 +83,13 @@ public final class ShardFusionPlanner {
         Map<String, Integer> available = new LinkedHashMap<>();
         if (parameters.useWarehouse()) available.putAll(parameters.warehouse());
         Accumulator totals = new Accumulator();
-        Node root = build(target, quantity, MAX_DEPTH, parameters, costs, choices, available, totals,
-                java.util.Set.of());
+        Node root;
+        try {
+            root = build(target, quantity, MAX_DEPTH, parameters, costs, choices, available, totals,
+                    java.util.Set.of());
+        } catch (ArithmeticException overflow) {
+            return Plan.impossible(target, quantity, QUANTITY_OVERFLOW);
+        }
         if (containsUnavailable(root)) {
             return Plan.impossible(target, quantity,
                     "No acyclic complete route with the current rates and mode");
@@ -81,10 +102,10 @@ public final class ShardFusionPlanner {
                        double[][] costs, Choice[][] choices, Map<String, Integer> available,
                        Accumulator totals, java.util.Set<String> path) {
         totals.nodes++;
-        int owned = Math.min(requested, available.getOrDefault(shard.id(), 0));
+        int owned = Math.clamp(available.getOrDefault(shard.id(), 0), 0, requested);
         if (owned > 0) {
             available.put(shard.id(), available.get(shard.id()) - owned);
-            totals.inventory.merge(shard.id(), owned, Integer::sum);
+            totals.inventory.merge(shard.id(), owned, Math::addExact);
         }
         int remaining = requested - owned;
         Choice choice = choices[Math.max(0, depth)][shard.ordinal()];
@@ -100,7 +121,7 @@ public final class ShardFusionPlanner {
                         null, List.of(), Double.POSITIVE_INFINITY, List.of());
             }
             Map<String, Integer> bucket = direct.method() == Acquisition.BUY ? totals.buy : totals.hunt;
-            bucket.merge(shard.id(), remaining, Integer::sum);
+            bucket.merge(shard.id(), remaining, Math::addExact);
             double cost = remaining * direct.cost();
             totals.cost += cost;
             return new Node(shard, requested, owned, direct.method(), 0, 0,
@@ -109,8 +130,8 @@ public final class ShardFusionPlanner {
 
         ShardFusionCatalog.Recipe recipe = choice.recipe();
         int output = Math.max(1, choice.outputCount());
-        int crafts = ceilDiv(remaining, output);
-        int inputQuantity = safeMultiply(crafts, recipe.inputCount());
+        int crafts = Math.ceilDiv(remaining, output);
+        int inputQuantity = Math.multiplyExact(crafts, recipe.inputCount());
         java.util.Set<String> nextPath = new java.util.HashSet<>(path);
         nextPath.add(shard.id());
         nextPath = java.util.Set.copyOf(nextPath);
@@ -118,7 +139,7 @@ public final class ShardFusionPlanner {
                 available, totals, nextPath);
         Node right = build(recipe.right(), inputQuantity, depth - 1, parameters, costs, choices,
                 available, totals, nextPath);
-        totals.crafts += crafts;
+        totals.crafts = Math.addExact(totals.crafts, crafts);
         double ownCost = crafts * craftCost(parameters);
         totals.cost += ownCost;
         return new Node(shard, requested, owned, Acquisition.FUSION, crafts, output,
@@ -149,6 +170,7 @@ public final class ShardFusionPlanner {
     private Direct direct(ShardFusionCatalog.Shard shard, Parameters parameters) {
         double rate = parameters.customRates().getOrDefault(shard.id(),
                 ShardAcquisitionRates.instance().rate(shard.id()));
+        if (!Double.isFinite(rate)) rate = 0.0;
         if ("L15".equals(shard.id()) && rate <= 0.0) {
             rate = kuudraRate(parameters.kuudraTier(), parameters.coinsPerHour(), parameters.kuudraSeconds());
         }
@@ -159,6 +181,7 @@ public final class ShardFusionPlanner {
             return new Direct(huntHours, Acquisition.HUNT);
         }
         double price = parameters.prices().getOrDefault(shard.id(), Double.POSITIVE_INFINITY);
+        if (!(price > 0.0)) price = Double.POSITIVE_INFINITY;
         if (parameters.objective() == Objective.CHEAPEST) {
             return new Direct(price, Acquisition.BUY);
         }
@@ -210,15 +233,6 @@ public final class ShardFusionPlanner {
             if (output.shard().id().equals(shardId)) count = Math.max(count, output.count());
         }
         return count;
-    }
-
-    private static int ceilDiv(int numerator, int denominator) {
-        return (numerator + denominator - 1) / denominator;
-    }
-
-    private static int safeMultiply(int left, int right) {
-        long value = (long) left * right;
-        return (int) Math.min(1_000_000_000L, value);
     }
 
     private static boolean containsUnavailable(Node node) {
@@ -276,8 +290,7 @@ public final class ShardFusionPlanner {
         }
     }
 
-    private record Choice(ShardFusionCatalog.Recipe recipe, int outputCount,
-                          Acquisition method, int depth) {
+    private record Choice(ShardFusionCatalog.Recipe recipe, int outputCount) {
     }
 
     private record Direct(double cost, Acquisition method) {

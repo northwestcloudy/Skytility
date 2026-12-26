@@ -27,7 +27,7 @@ final class DungeonQueueAdmissionContext {
         if (observation.queued()) {
             if (previous == Phase.ACTIVE_OR_DEPARTED) generation++;
             phase = Phase.QUEUED;
-            Optional<DungeonFloor> retained = DungeonFloor.retainWhileQueued(currentFloor, lines);
+            Optional<DungeonFloor> retained = DungeonFloor.retainedFloor(currentFloor, observation);
             currentFloor = retained.orElse(null);
             return;
         }

@@ -23,7 +23,8 @@ public final class CompactNumbers {
             };
         }
         try {
-            return Double.parseDouble(value) * multiplier;
+            double parsed = Double.parseDouble(value) * multiplier;
+            return Double.isFinite(parsed) ? parsed : 0.0;
         } catch (NumberFormatException ignored) {
             return 0.0;
         }
@@ -35,6 +36,7 @@ public final class CompactNumbers {
     }
 
     public static String format(double value) {
+        if (!Double.isFinite(value)) return "—";
         double absolute = Math.abs(value);
         if (absolute >= 1_000_000_000_000.0) return oneDecimal(value / 1_000_000_000_000.0) + "t";
         if (absolute >= 1_000_000_000.0) return oneDecimal(value / 1_000_000_000.0) + "b";
@@ -45,6 +47,7 @@ public final class CompactNumbers {
     }
 
     public static String percent(double value) {
+        if (!Double.isFinite(value)) return "—";
         return oneDecimal(Math.clamp(value, 0.0, 100.0)) + "%";
     }
 

@@ -36,6 +36,7 @@ public final class PetSkinTracker {
     private static final Set<String> DRONE_MOD_IDS = Set.of(
             "GRUNGLE", "CONTRABAND", "MINING_OFF_CAMERA");
     private static boolean memorySavesEnabled = true;
+    private static final Pattern INSTANCE_SEPARATORS = Pattern.compile("[^a-z0-9]");
     private static final Pattern HELD_ITEM_MESSAGE = Pattern.compile("^Your pet is now holding (.+?)\\.$");
     private static final Pattern REMOVED_ITEM_MESSAGE = Pattern.compile("^You removed .+? from your pet!$");
     private static final Pattern PETS_MENU = Pattern.compile(
@@ -356,7 +357,7 @@ public final class PetSkinTracker {
 
     private static String normalizeInstanceId(String value) {
         if (value == null || value.isBlank()) return "";
-        return value.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        return INSTANCE_SEPARATORS.matcher(value.trim().toLowerCase(Locale.ROOT)).replaceAll("");
     }
 
     private static boolean isPrecursorDrone(String normalizedPetName) {

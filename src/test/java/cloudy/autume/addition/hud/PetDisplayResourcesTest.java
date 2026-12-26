@@ -62,4 +62,13 @@ final class PetDisplayResourcesTest {
         assertFalse(mod.getMetadata().getDependencies().stream()
                 .anyMatch(dep -> dep.getKind() == ModDependency.Kind.DEPENDS && dep.getModId().equals("firmament")));
     }
+
+    @Test
+    void unknownSkinsRetainTheBaseTexture() {
+        String base = PetHeadResources.baseTexture("Jade Dragon");
+        org.junit.jupiter.api.Assertions.assertEquals(base, PetHeadResources.fallbackTexture(base, "not_listed"));
+        org.junit.jupiter.api.Assertions.assertEquals(base, PetHeadResources.fallbackTexture(base, null));
+        org.junit.jupiter.api.Assertions.assertEquals(PetHeadResources.skinTexture("jade_dragon_baby"),
+                PetHeadResources.fallbackTexture(base, "jade_dragon_baby"));
+    }
 }

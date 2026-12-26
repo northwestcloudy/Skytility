@@ -14,8 +14,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public final class ModConfig {
+    private static final Pattern SHARD_ID = Pattern.compile("[CUREL]\\d+");
+    private static final Pattern GRAPH_POSITION = Pattern.compile("-?\\d+,-?\\d+");
     public int configVersion;
     public String language = "en_us";
     public boolean manualReconnectButton = true;
@@ -60,6 +63,8 @@ public final class ModConfig {
         if (playerVisuals == null) playerVisuals = new PlayerVisualSettings();
         playerVisuals.normalize();
         hudStyle.ensurePanels();
+        // Gson still serializes the deprecated field after migrating each panel.
+        if (!Float.isFinite(hudStyle.scale)) hudStyle.scale = 1.0f;
         if (configVersion < 2) {
             hudStyle.copyLegacyAppearanceToPanels();
             configVersion = 2;
@@ -962,16 +967,16 @@ public final class ModConfig {
         public PartyCommandPermission fastPartyOtherPermission = PartyCommandPermission.PARTY_MEMBERS;
         public List<String> fastPartyCommandWhitelist = new ArrayList<>();
 
-        /** Legacy schema-27 fields retained only so schema-28 files can migrate safely. */
-        public PartyCommandTrigger fastPartyWarpTrigger = PartyCommandTrigger.EVERYONE;
-        public PartyCommandTrigger fastPartyAllInviteTrigger = PartyCommandTrigger.EVERYONE;
-        public PartyCommandTrigger fastPartyTransferTrigger = PartyCommandTrigger.EVERYONE;
-        public PartyCommandTrigger fastPartyKickTrigger = PartyCommandTrigger.EVERYONE;
-        public PartyCommandTrigger fastPartyCoordinatesTrigger = PartyCommandTrigger.EVERYONE;
-        public PartyCommandTrigger fastPartyPromoteTrigger = PartyCommandTrigger.EVERYONE;
-        public PartyCommandTrigger fastPartyStreamTrigger = PartyCommandTrigger.EVERYONE;
-        public PartyCommandTrigger fastPartyDungeonTrigger = PartyCommandTrigger.EVERYONE;
-        public PartyCommandTrigger fastPartyKuudraTrigger = PartyCommandTrigger.EVERYONE;
+        /** Migration-only. Apply legacy defaults in repairPartyCommandTriggers, never on modern reload. */
+        public PartyCommandTrigger fastPartyWarpTrigger;
+        public PartyCommandTrigger fastPartyAllInviteTrigger;
+        public PartyCommandTrigger fastPartyTransferTrigger;
+        public PartyCommandTrigger fastPartyKickTrigger;
+        public PartyCommandTrigger fastPartyCoordinatesTrigger;
+        public PartyCommandTrigger fastPartyPromoteTrigger;
+        public PartyCommandTrigger fastPartyStreamTrigger;
+        public PartyCommandTrigger fastPartyDungeonTrigger;
+        public PartyCommandTrigger fastPartyKuudraTrigger;
 
         /** Local client-only command aliases. This family is independent from party-chat keywords. */
         public boolean partyCommands = true;
@@ -1262,7 +1267,7 @@ public final class ModConfig {
             if ("IRONMAN".equals(shardPlannerMode)) shardPlannerObjective = "FASTEST";
             if (shardPlannerTarget == null) shardPlannerTarget = "L4";
             shardPlannerTarget = shardPlannerTarget.trim().toUpperCase(Locale.ROOT);
-            if (!shardPlannerTarget.matches("[CUREL]\\d+")) shardPlannerTarget = "L4";
+            if (!SHARD_ID.matcher(shardPlannerTarget).matches()) shardPlannerTarget = "L4";
             shardPlannerQuantity = Math.clamp(shardPlannerQuantity, 1, 1_000_000);
             shardPlannerHunterFortune = Math.clamp(shardPlannerHunterFortune, 0, 10_000);
             shardPlannerCrocodileLevel = Math.clamp(shardPlannerCrocodileLevel, 0, 10);
@@ -1279,7 +1284,7 @@ public final class ModConfig {
                     if (entry.getKey() == null || entry.getValue() == null || repairedRates.size() >= 324) continue;
                     String id = entry.getKey().trim().toUpperCase(Locale.ROOT);
                     double rate = entry.getValue();
-                    if (id.matches("[CUREL]\\d+") && Double.isFinite(rate) && rate >= 0.0) {
+                    if (SHARD_ID.matcher(id).matches() && Double.isFinite(rate) && rate >= 0.0) {
                         repairedRates.put(id, rate);
                     }
                 }
@@ -1290,7 +1295,7 @@ public final class ModConfig {
                 for (var entry : shardFusionLinePositions.entrySet()) {
                     if (entry.getKey() == null || entry.getValue() == null || repairedPositions.size() >= 324) continue;
                     String id = entry.getKey().trim().toUpperCase(Locale.ROOT);
-                    if (id.matches("[CUREL]\\d+") && entry.getValue().matches("-?\\d+,-?\\d+")) {
+                    if (SHARD_ID.matcher(id).matches() && GRAPH_POSITION.matcher(entry.getValue()).matches()) {
                         repairedPositions.put(id, entry.getValue());
                     }
                 }

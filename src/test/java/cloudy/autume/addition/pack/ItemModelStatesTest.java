@@ -1,6 +1,7 @@
 package cloudy.autume.addition.pack;
 
 import com.google.gson.JsonParser;
+import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -49,7 +50,25 @@ final class ItemModelStatesTest {
     @Test
     void aMalformedOrOverlyDeepDefinitionIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> properties("{}"));
+        for (String invalid : new String[]{"null", "[]", "{\"model\":42}", "{\"model\":null}"}) {
+            assertThrows(IllegalArgumentException.class, () -> properties(invalid));
+        }
         assertThrows(IllegalArgumentException.class,
                 () -> properties("{\"model\":" + "[".repeat(60) + "{}" + "]".repeat(60) + "}"));
+    }
+
+    @Test
+    void deeplyNestedSelectorValuesAreCheckedBeforeSerialization() {
+        var definition = new JsonObject();
+        var model = new JsonObject();
+        definition.add("model", model);
+        model.addProperty("property", "component");
+        var node = model;
+        for (int i = 0; i < 10_000; ++i) {
+            var child = new JsonObject();
+            node.add("value", child);
+            node = child;
+        }
+        assertThrows(IllegalArgumentException.class, () -> ItemModelStates.properties(definition));
     }
 }

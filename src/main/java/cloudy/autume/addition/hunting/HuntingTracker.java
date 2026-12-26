@@ -41,11 +41,16 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class HuntingTracker {
     private static final Pattern CAPTURED_MOBS = Pattern.compile("(?i)Captured Mobs\\s*:?\\s*([0-9,]+)");
+    private static final Pattern MENU_RESOURCE = Pattern.compile(
+            "^(?:(?:current )?(?:forest|desert) whispers?|(?:forest|safari) essence|forest fortune|sweep)\\s*:.*");
+    private static final Direction[] WALL_DIRECTIONS = Direction.values();
     private static final long BEHAVIOR_CAPTURE_SUPPRESS_MS = 3_000L;
     private static final long BENEFATOR_WARNING_MS = 30_000L;
     private static final int FLOOR_SCAN_RADIUS = 10;
@@ -512,7 +517,7 @@ public final class HuntingTracker {
         for (String raw : lines) {
             String line = HuntingTextParser.plain(raw);
             Matcher captured = CAPTURED_MOBS.matcher(line);
-            if (captured.find()) capturedMobs = (int) Math.max(0, HuntingTextParser.whole(captured.group(1)));
+            if (captured.find()) capturedMobs = Math.clamp(HuntingTextParser.whole(captured.group(1)), 0, Integer.MAX_VALUE);
             String ticket = ticketIn(line);
             if (!ticket.isBlank()) safariTicketTier = ticket;
             for (String biome : HuntingTextParser.SAFARI_CRITTERS.keySet()) {
@@ -530,7 +535,7 @@ public final class HuntingTracker {
             if (!Double.isFinite(value) || value < 0.0) continue;
             double previous = resources.getOrDefault(update.resource(), 0.0);
             double next = update.additive() ? previous + value : value;
-            if (Double.compare(resources.getOrDefault(update.resource(), -1.0), next) == 0) continue;
+            if (!Double.isFinite(next) || Double.compare(resources.getOrDefault(update.resource(), -1.0), next) == 0) continue;
             resources.put(update.resource(), next);
             if (memory != null) memory.resources.put(update.resource().name(), next);
             changed = true;
@@ -660,15 +665,16 @@ public final class HuntingTracker {
     private static void recordCapture(HuntingTextParser.Capture capture) {
         if (personalSafariCapture(capture)) {
             capturedCritters.add(capture.critter());
-            capturedMobs++;
+            if (capturedMobs < Integer.MAX_VALUE) capturedMobs++;
         }
         if (wumpaPrerequisiteCapture(capture)) {
             wumpaPrerequisiteCaptures.add(capture.critter());
             if (wumpaPrerequisitesComplete(wumpaPrerequisiteCaptures)) markWumpaSpawned(
                     WumpaPhase.AVAILABLE, ModText.get("alert.wumpa_spawned.requirements"));
         }
-        safariShardCount += Math.max(1, capture.amount());
-        shardDrops.merge(capture.shard(), Math.max(1, capture.amount()), Integer::sum);
+        int amount = Math.max(1, capture.amount());
+        safariShardCount = addCount(safariShardCount, amount);
+        shardDrops.merge(capture.shard(), amount, HuntingTracker::addCount);
         if (capture.critter().equals("Wumpa")) {
             wumpaPhase = WumpaPhase.CAUGHT;
             if (ConfigManager.get().hunting.wumpaHud && ConfigManager.get().hunting.wumpaAlerts) {
@@ -676,6 +682,10 @@ public final class HuntingTracker {
                         "wumpa-caught", "WUMPA CAUGHT", "Encounter complete");
             }
         }
+    }
+
+    static int addCount(int total, int amount) {
+        return Math.clamp((long) total + amount, 0, Integer.MAX_VALUE);
     }
 
     static boolean personalSafariCapture(HuntingTextParser.Capture capture) {
@@ -1050,10 +1060,11 @@ public final class HuntingTracker {
         }
         BlockPos origin = client.player.blockPosition();
         double nearest = Double.MAX_VALUE;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int dx = -FLOOR_SCAN_RADIUS; dx <= FLOOR_SCAN_RADIUS; dx++) {
             for (int dy = -FLOOR_SCAN_VERTICAL; dy <= FLOOR_SCAN_VERTICAL; dy++) {
                 for (int dz = -FLOOR_SCAN_RADIUS; dz <= FLOOR_SCAN_RADIUS; dz++) {
-                    BlockPos pos = origin.offset(dx, dy, dz);
+                    pos.setWithOffset(origin, dx, dy, dz);
                     if (!client.level.getBlockState(pos).is(Blocks.TRIPWIRE)) continue;
                     double distance = Math.sqrt(client.player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)));
                     nearest = Math.min(nearest, distance);
@@ -1209,25 +1220,14 @@ public final class HuntingTracker {
             snoozleWallFaces = List.of();
             return;
         }
-        BlockPos origin = client.player.blockPosition();
-        Set<BlockPos> remaining = new HashSet<>();
-        for (int dx = -SNOOZLE_WALL_SCAN_RADIUS; dx <= SNOOZLE_WALL_SCAN_RADIUS; dx++) {
-            for (int dy = -SNOOZLE_WALL_SCAN_VERTICAL; dy <= SNOOZLE_WALL_SCAN_VERTICAL; dy++) {
-                for (int dz = -SNOOZLE_WALL_SCAN_RADIUS; dz <= SNOOZLE_WALL_SCAN_RADIUS; dz++) {
-                    BlockPos pos = origin.offset(dx, dy, dz);
-                    if (client.level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)
-                            && snoozleWallMaterial(client.level.getBlockState(pos))) {
-                        remaining.add(pos.immutable());
-                    }
-                }
-            }
-        }
+        Set<BlockPos> remaining = snoozleCandidates(client.player.blockPosition(),
+                client.level::hasChunk, pos -> snoozleWallMaterial(client.level.getBlockState(pos)));
 
         List<WallFace> found = new ArrayList<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        while (!remaining.isEmpty()) {
-            BlockPos seed = remaining.iterator().next();
-            remaining.remove(seed);
+        // A fresh hash iterator per isolated component repeatedly walks empty buckets.
+        for (BlockPos seed : List.copyOf(remaining)) {
+            if (!remaining.remove(seed)) continue;
             queue.add(seed);
             List<BlockPos> component = new ArrayList<>();
             boolean cobbledDeepslate = false;
@@ -1235,16 +1235,17 @@ public final class HuntingTracker {
             while (!queue.isEmpty()) {
                 BlockPos pos = queue.removeFirst();
                 component.add(pos);
-                cobbledDeepslate |= client.level.getBlockState(pos).is(Blocks.COBBLED_DEEPSLATE);
-                tuff |= client.level.getBlockState(pos).is(Blocks.TUFF);
-                for (Direction direction : Direction.values()) {
+                var state = client.level.getBlockState(pos);
+                cobbledDeepslate |= state.is(Blocks.COBBLED_DEEPSLATE);
+                tuff |= state.is(Blocks.TUFF);
+                for (Direction direction : WALL_DIRECTIONS) {
                     BlockPos neighbour = pos.relative(direction);
                     if (remaining.remove(neighbour)) queue.addLast(neighbour);
                 }
             }
             if (!snoozleWallComponent(cobbledDeepslate, tuff, component.size())) continue;
             for (BlockPos pos : component) {
-                for (Direction direction : Direction.values()) {
+                for (Direction direction : WALL_DIRECTIONS) {
                     if (client.level.getBlockState(pos.relative(direction)).isAir()) {
                         found.add(new WallFace(pos, direction));
                     }
@@ -1252,6 +1253,41 @@ public final class HuntingTracker {
             }
         }
         snoozleWallFaces = List.copyOf(found);
+    }
+
+    // Check each intersecting chunk once. The mutable probe never escapes into the retained set.
+    static Set<BlockPos> snoozleCandidates(BlockPos origin, BiPredicate<Integer, Integer> loaded,
+                                           Predicate<BlockPos> material) {
+        // Inclusive int loops must also be able to advance past the final coordinate.
+        if (Math.abs((long) origin.getX()) >= Integer.MAX_VALUE - SNOOZLE_WALL_SCAN_RADIUS
+                || Math.abs((long) origin.getZ()) >= Integer.MAX_VALUE - SNOOZLE_WALL_SCAN_RADIUS
+                || Math.abs((long) origin.getY()) >= Integer.MAX_VALUE - SNOOZLE_WALL_SCAN_VERTICAL) {
+            return Set.of();
+        }
+        int minX = origin.getX() - SNOOZLE_WALL_SCAN_RADIUS;
+        int maxX = origin.getX() + SNOOZLE_WALL_SCAN_RADIUS;
+        int minZ = origin.getZ() - SNOOZLE_WALL_SCAN_RADIUS;
+        int maxZ = origin.getZ() + SNOOZLE_WALL_SCAN_RADIUS;
+        int minY = origin.getY() - SNOOZLE_WALL_SCAN_VERTICAL;
+        int maxY = origin.getY() + SNOOZLE_WALL_SCAN_VERTICAL;
+        Set<BlockPos> matches = new HashSet<>();
+        BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
+        for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
+            for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) {
+                if (!loaded.test(cx, cz)) continue;
+                int endX = Math.min(maxX, (cx << 4) + 15);
+                int endZ = Math.min(maxZ, (cz << 4) + 15);
+                for (int x = Math.max(minX, cx << 4); x <= endX; x++) {
+                    for (int z = Math.max(minZ, cz << 4); z <= endZ; z++) {
+                        for (int y = minY; y <= maxY; y++) {
+                            probe.set(x, y, z);
+                            if (material.test(probe)) matches.add(probe.immutable());
+                        }
+                    }
+                }
+            }
+        }
+        return matches;
     }
 
     private static boolean snoozleWallMaterial(net.minecraft.world.level.block.state.BlockState state) {
@@ -1277,10 +1313,9 @@ public final class HuntingTracker {
         if (update.remainingSeconds() > 0) {
             boolean sameTemple = update.temple().isBlank() || previous.temple().isBlank()
                     || update.temple().equals(previous.temple());
-            long candidate = update.additiveDuration()
-                    ? (sameTemple ? Math.max(now, previous.expiresAt()) : now)
-                    + update.remainingSeconds() * 1_000L
-                    : now + update.remainingSeconds() * 1_000L;
+            long base = update.additiveDuration() && sameTemple ? Math.max(now, previous.expiresAt()) : now;
+            if (update.remainingSeconds() > (Long.MAX_VALUE - base) / 1_000L) return;
+            long candidate = base + update.remainingSeconds() * 1_000L;
             expiresAt = Math.abs(candidate - previous.expiresAt()) <= 2_000L
                     ? previous.expiresAt() : candidate;
         } else if (!update.active()) {
@@ -1355,8 +1390,6 @@ public final class HuntingTracker {
         if (client.player == null || screen == null) return;
         String title = HuntingTextParser.plain(screen.getTitle().getString());
         String lowerTitle = title.toLowerCase(Locale.ROOT);
-        List<String> menuLines = new ArrayList<>();
-        menuLines.add(title);
         List<String> itemTexts = new ArrayList<>();
         List<String> resourceLines = new ArrayList<>();
         boolean chapterMenu = lowerTitle.contains("chapter")
@@ -1374,14 +1407,11 @@ public final class HuntingTracker {
             for (String rawLine : itemText.split("\\n")) {
                 String line = HuntingTextParser.plain(rawLine);
                 if (line.isBlank()) continue;
-                menuLines.add(line);
                 boundedItemLines.add(line);
                 String lower = line.toLowerCase(Locale.ROOT);
                 if ((lower.contains("helia") || lower.contains("hina") || lower.contains("galatea"))
                         && lower.contains("chapter")) chapterMenu = true;
-                if (lower.matches("^(?:current )?(?:forest|desert) whispers?\\s*:.*")
-                        || lower.matches("^(?:forest|safari) essence\\s*:.*")
-                        || lower.matches("^(?:forest fortune|sweep)\\s*:.*")) {
+                if (MENU_RESOURCE.matcher(lower).matches()) {
                     resourceLines.add(line);
                 }
             }

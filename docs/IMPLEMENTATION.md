@@ -2,9 +2,16 @@
 
 QCloudy Addition Release `0.3.13` targets Minecraft 26.2 and 26.3. See the [installation table](../README.md#installation) for both sets of dependencies.
 
+## Alpha 22 compatibility and error handling
+
+- Settings stay in `config/qcloudy_addition.json`. Writes use a temporary file in the same directory before replacing the original. If the file cannot be parsed at startup, the next save first makes a copy named `qcloudy_addition.json.unreadable-*.bak`. If that copy fails, the original stays in place and the error is logged.
+- Nameplate text results are reused only while the scoreboard, Tab list, area and dungeon state match. Decisions use object identity and game time so a replacement entity cannot inherit a decision from a reused ID.
+- Dungeon Quick View detaches outstanding requests before cancellation. Late replies cannot populate the next session. Conflicting queue details clear the inferred floor. A previously confirmed floor can survive a missing tier line while the same queue mode remains visible.
+- The Shard Planner keeps prices and source information from the same request together. No quote is needed when the warehouse already holds the requested quantity of the target Shard. If material counts would overflow, the planner asks for a smaller quantity.
+
 ## External resource packs
 
-**0.3.14-alpha21+26.3** supports two ZIP layouts for local files directly inside `resourcepacks`. Both use a root `pack.mcmeta` and an optional root `pack.png`. Minecraft validates the metadata and manages pack selection, order and reloads. Skytility reads resources directly from the archive without extracting files to disk or executing code.
+**0.3.14-alpha22+26.3** supports two ZIP layouts for local files directly inside `resourcepacks`. Both use a root `pack.mcmeta` and an optional root `pack.png`. Minecraft validates the metadata and manages pack selection, order and reloads. Skytility reads resources directly from the archive without extracting files to disk or executing code.
 
 - Original `.qca` packs keep `assets/` at the root. Skytility extends vanilla pack discovery to recognize the suffix.
 - For `.qca.zip`, move the resource tree under `qca/assets/`, preserving all paths below `assets/`. Minecraft can list the ZIP from its root metadata. Skytility reads the `qca/` overlay when the pack is selected. Without Skytility, the overlay is inactive.

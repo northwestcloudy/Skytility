@@ -104,4 +104,25 @@ final class FishingHookResolverTest {
             int id, FishingHookResolver.Ownership ownership, double distanceSquared) {
         return new FishingHookResolver.Candidate(id, ownership, distanceSquared);
     }
+
+    @Test
+    void lateOwnershipInvalidatesAnOwnerlessAssociationWithoutClaimingAnotherHook() {
+        FishingHookResolver resolver = new FishingHookResolver(40);
+        resolver.onRodUse(Set.of(), false);
+        assertEquals(88, resolver.resolve(NO_HOOK, List.of(candidate(88, UNKNOWN, 1.0))));
+        assertEquals(NO_HOOK, resolver.observe(NO_HOOK, List.of(
+                candidate(88, OTHER_PLAYER, 1.0), candidate(89, UNKNOWN, 0.1))));
+        assertFalse(resolver.needsCandidates());
+        assertEquals(NO_HOOK, resolver.resolve(NO_HOOK, List.of(candidate(89, UNKNOWN, 0.1))));
+        assertEquals(90, resolver.resolve(90, List.of()));
+    }
+
+    @Test
+    void lastAssociationTickStillAcceptsTheLocalHookAndKeepsItOnceConfirmed() {
+        FishingHookResolver resolver = new FishingHookResolver(2);
+        resolver.onRodUse(Set.of(), false);
+        assertEquals(NO_HOOK, resolver.resolve(NO_HOOK, List.of()));
+        assertEquals(9, resolver.resolve(NO_HOOK, List.of(candidate(9, UNKNOWN, 1))));
+        assertEquals(9, resolver.observe(NO_HOOK, List.of(candidate(9, LOCAL_PLAYER, 4))));
+    }
 }

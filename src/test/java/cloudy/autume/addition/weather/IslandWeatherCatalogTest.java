@@ -67,4 +67,38 @@ final class IslandWeatherCatalogTest {
                 WeatherSnapshot.EvidenceSource.ACTION_BAR, List.of("Weather: Clear")));
         assertTrue(IslandWeatherTracker.current().isEmpty());
     }
+
+    @Test
+    void preservesAllUnitsInCompactAndSpacedTimers() {
+        for (String timer : List.of("1h20m35s", "1h 20m 35s", "1:20:35", "1 hour 20 minutes 35 seconds")) {
+            var result = IslandWeatherParser.parse(IslandArea.DWARVEN_MINES, WeatherSnapshot.EvidenceSource.TAB,
+                    List.of("Weather: Breeze - Ends in " + timer));
+            assertEquals(4835, result.snapshot().explicitRemainingSeconds(), timer);
+        }
+    }
+
+    @Test
+    void overflowingOrRepeatedWeatherTimersDoNotCrashOrInventTime() {
+        for (String timer : List.of("1h ".repeat(4500), "1m2m", "9223372036854775807d",
+                "9223372036854775807s 1m", "12:60", "1:02:60")) {
+            var result = IslandWeatherParser.parse(IslandArea.DWARVEN_MINES, WeatherSnapshot.EvidenceSource.TAB,
+                    List.of("Weather: Breeze - Ends in " + timer));
+            assertTrue(result.active());
+            assertFalse(result.snapshot().hasExplicitRemainingTime());
+        }
+    }
+
+    @Test
+    void multilineLabelsAndUnlabelledAnnouncementsAreStillRecognized() {
+        for (String separator : List.of("\n","\r\n","\r","\u2028","\u0085")) {
+            var result = IslandWeatherParser.parse(IslandArea.DWARVEN_MINES, WeatherSnapshot.EvidenceSource.TAB,
+                    List.of("Info" + separator + "Weather:" + separator + "Breeze" + separator + "Remaining: 1m"));
+            assertTrue(result.active());
+            assertEquals(60, result.snapshot().explicitRemainingSeconds());
+        }
+        for (String text : List.of("Breeze HAS BEGUN!", "Breeze is now active.")) {
+            assertTrue(IslandWeatherParser.parse(IslandArea.DWARVEN_MINES,
+                    WeatherSnapshot.EvidenceSource.CHAT, List.of(text)).active());
+        }
+    }
 }

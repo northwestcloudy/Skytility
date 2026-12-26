@@ -125,4 +125,44 @@ final class ShardFusionPlannerTest {
                 useWarehouse, 0, 0, 10_000_000.0, 0,
                 ShardFusionPlanner.KuudraTier.NONE, 60);
     }
+
+    @Test
+    void fullyOwnedTargetsNeedNeitherMarketDataNorAHuntRoute() {
+        var config = parameters(ShardFusionPlanner.Mode.NORMAL, ShardFusionPlanner.Objective.CHEAPEST,
+                Map.of(), Map.of(), Map.of("L4", 6), true);
+        var plan = planner.plan("L4", 5, config);
+        assertTrue(plan.possible());
+        assertEquals(Map.of("L4", 5), plan.inventoryUsed());
+        assertEquals(0.0, plan.estimatedCost());
+        assertFalse(planner.plan("L4", 7, config).possible());
+        assertFalse(planner.plan("bad-id", 1, config).possible());
+        assertFalse(planner.plan("L4", 0, config).possible());
+    }
+
+    @Test
+    void largeFusionInputsStayExactOrReturnAnExplicitError() {
+        var config = parameters(ShardFusionPlanner.Mode.NORMAL, ShardFusionPlanner.Objective.CHEAPEST,
+                Map.of(), Map.of("U59", 1.0, "C10", 1.0), Map.of(), false);
+        for (int count : new int[]{1_000_000, Integer.MAX_VALUE - 1}) {
+            var plan = planner.plan("C16", count, config);
+            assertTrue(plan.possible(), plan.problem());
+            assertEquals(count / 2, plan.crafts());
+            assertEquals(Map.of("U59", count, "C10", count), plan.buyMaterials());
+        }
+        var oversized = planner.plan("C16", Integer.MAX_VALUE, config);
+        assertFalse(oversized.possible());
+        assertEquals(ShardFusionPlanner.QUANTITY_OVERFLOW, oversized.problem());
+        assertTrue(oversized.buyMaterials().isEmpty());
+    }
+
+    @Test
+    void negativeStockAndInvalidMarketNumbersCannotCreateFalseCosts() {
+        var config = parameters(ShardFusionPlanner.Mode.NORMAL, ShardFusionPlanner.Objective.CHEAPEST,
+                Map.of(), Map.of("L4", 1.0, "C1", Double.NaN, "C10", -20.0),
+                Map.of("L4", Integer.MIN_VALUE), true);
+        var plan = planner.plan("L4", 3, config);
+        assertTrue(plan.possible());
+        assertEquals(3.0, plan.estimatedCost());
+        assertTrue(plan.inventoryUsed().isEmpty());
+    }
 }

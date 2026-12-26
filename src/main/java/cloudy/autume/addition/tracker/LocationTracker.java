@@ -214,7 +214,8 @@ public final class LocationTracker {
     }
 
     public static boolean isSkyBlock() {
-        return skyBlock || HypixelSessionTracker.isSkyBlockConfirmed();
+        // A just-received non-SkyBlock location overrides the previous one-second sample.
+        return HypixelSessionTracker.hasAuthoritativeLocation() ? HypixelSessionTracker.isSkyBlockConfirmed() : skyBlock;
     }
 
     public static String visibleLocation() {

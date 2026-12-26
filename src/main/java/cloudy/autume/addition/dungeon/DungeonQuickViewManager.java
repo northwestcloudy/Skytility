@@ -102,10 +102,13 @@ public final class DungeonQuickViewManager {
                 || !ConfigManager.get().dungeons.playerQuickView) {
             return;
         }
+        String title = screen.getTitle().getString();
+        // Unrelated clicks still invalidate a prior candidate without rendering all tooltips.
+        List<DungeonPartyFinderFloorTracker.MenuEntry> entries =
+                DungeonPartyFinderFloorTracker.isGroupBuilderTitle(title)
+                        ? DungeonPartyFinderFloorTracker.menuEntries(client, screen) : List.of();
         DungeonPartyFinderFloorTracker.observeGroupBuilderConfirm(
-                screen.getTitle().getString(),
-                DungeonPartyFinderFloorTracker.menuEntries(client, screen),
-                clickedSlot.index, System.nanoTime());
+                title, entries, clickedSlot.index, System.nanoTime());
     }
 
     /** Called every client tick so a missing party-info response fails closed. */
@@ -297,7 +300,7 @@ public final class DungeonQuickViewManager {
             return;
         }
         if (attempt.snapshot == null) return;
-        String evidenceBlocker = attempt.snapshot.requirementsEvidenceBlocker();
+        String evidenceBlocker = attempt.snapshot.requirementsEvidenceBlockerFor(attempt.policy.floor());
         if (!evidenceBlocker.isEmpty()) {
             showEvidenceUnknown(client, attempt, evidenceBlocker);
             return;
@@ -528,11 +531,7 @@ public final class DungeonQuickViewManager {
             DungeonPartyAuthorityTracker.Snapshot party, boolean authorityReady,
             long nowNanos, String authorityUnavailableReason) {
         DungeonRequirementEvidence base = attempt.snapshot.requirementsEvidence();
-        if (base == null || base.floor() != attempt.policy.floor()) {
-            base = DungeonRequirementEvidence.unavailable(
-                    attempt.policy.floor(), "UNSUPPORTED_EVIDENCE");
-        }
-        String evidenceBlocker = attempt.snapshot.requirementsEvidenceBlocker();
+        String evidenceBlocker = attempt.snapshot.requirementsEvidenceBlockerFor(attempt.policy.floor());
         if (!evidenceBlocker.isEmpty()) {
             return DungeonRequirementEvidence.unavailable(
                     attempt.policy.floor(), evidenceBlocker);
@@ -659,7 +658,7 @@ public final class DungeonQuickViewManager {
                 || !admissionEvidenceFresh(attempt.snapshot,
                 attempt.snapshotReceivedAtNanos, nowNanos,
                 attempt.snapshotReceivedAtEpochMillis)
-                || !attempt.snapshot.requirementsEvidenceTrusted()
+                || !attempt.snapshot.requirementsEvidenceBlockerFor(attempt.policy.floor()).isEmpty()
                 || !attempt.event.playerName().equalsIgnoreCase(attempt.snapshot.playerName())
                 || !attempt.event.playerName().equalsIgnoreCase(attempt.snapshot.queryName())
                 || !attempt.policy.equals(currentPolicy(attempt.floor))

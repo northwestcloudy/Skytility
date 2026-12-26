@@ -18,4 +18,12 @@ final class CompactNumbersTest {
         assertEquals(1_400_000.0, CompactNumbers.parse("1.4M"));
         assertEquals(931_886.2, CompactNumbers.parse("931,886.2"));
     }
+
+    @Test
+    void oversizedValuesNeverRenderAsInfiniteQuantities() {
+        assertEquals(0, CompactNumbers.parse("9".repeat(400)));
+        assertEquals(0, CompactNumbers.parse("1e305t"));
+        assertEquals("—", CompactNumbers.format(Double.POSITIVE_INFINITY));
+        assertEquals("—", CompactNumbers.percent(Double.NaN));
+    }
 }

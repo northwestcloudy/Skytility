@@ -133,4 +133,15 @@ final class VerticalScrollbarTest {
         assertFalse(scrollbar.dragging());
         assertFalse(scrollbar.mouseDragged(InputConstants.MOUSE_BUTTON_LEFT, 80, 400).consumed());
     }
+
+    @Test
+    void largeScrollStepsAndPagesSaturateWithoutChangingDirection() {
+        var bar = new VerticalScrollbar();
+        bar.update(0, 0, 200, Integer.MAX_VALUE, 1000);
+        assertEquals(0, bar.mouseScrolled(Double.MAX_VALUE, 16, 1000).scroll());
+        assertEquals(Integer.MAX_VALUE, bar.mouseScrolled(-Double.MAX_VALUE, 16, 1000).scroll());
+        assertEquals(1000, bar.mouseScrolled(Double.NaN, 16, 1000).scroll());
+        assertEquals(Integer.MAX_VALUE,
+                bar.mouseClicked(InputConstants.MOUSE_BUTTON_LEFT, 1, 150, Integer.MAX_VALUE - 3).scroll());
+    }
 }

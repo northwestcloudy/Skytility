@@ -53,8 +53,18 @@ final class DungeonPartyFinderFloorTracker {
     static void update(Minecraft client) {
         if (client == null || client.player == null
                 || !(MinecraftClientCompat.screen(client) instanceof AbstractContainerScreen<?> screen)) return;
-        observeOwnListingMenu(screen.getTitle().getString(), menuEntries(client, screen),
+        String title = screen.getTitle().getString();
+        if (!isPartyFinderTitle(title)) return;
+        observeOwnListingMenu(title, menuEntries(client, screen),
                 client.getUser().getName(), System.nanoTime());
+    }
+
+    static boolean isPartyFinderTitle(String title) {
+        return clean(title).toLowerCase(Locale.ROOT).contains("party finder");
+    }
+
+    static boolean isGroupBuilderTitle(String title) {
+        return clean(title).equalsIgnoreCase("Group Builder");
     }
 
     static List<MenuEntry> menuEntries(Minecraft client, AbstractContainerScreen<?> screen) {
@@ -63,17 +73,19 @@ final class DungeonPartyFinderFloorTracker {
                 ? Item.TooltipContext.EMPTY : Item.TooltipContext.of(client.level);
         List<MenuEntry> entries = new ArrayList<>();
         for (var slot : screen.getMenu().slots) {
-            if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
+            if (slot.container instanceof Inventory) continue;
+            var stack = slot.getItem();
+            if (stack.isEmpty()) continue;
             List<String> tooltip = new ArrayList<>();
             try {
-                slot.getItem().getTooltipLines(context, client.player, TooltipFlag.NORMAL)
+                stack.getTooltipLines(context, client.player, TooltipFlag.NORMAL)
                         .forEach(line -> tooltip.add(line.getString()));
+                entries.add(new MenuEntry(slot.index, stack.getHoverName().getString(), tooltip,
+                        stack.is(Items.PLAYER_HEAD), stack.is(Items.BOOKSHELF),
+                        stack.is(Items.EMERALD_BLOCK)));
             } catch (RuntimeException ignored) {
-                continue;
+                // Preserve other slots if a modded stack cannot build its tooltip.
             }
-            entries.add(new MenuEntry(slot.index, slot.getItem().getHoverName().getString(), tooltip,
-                    slot.getItem().is(Items.PLAYER_HEAD), slot.getItem().is(Items.BOOKSHELF),
-                    slot.getItem().is(Items.EMERALD_BLOCK)));
         }
         return List.copyOf(entries);
     }
@@ -306,8 +318,7 @@ final class DungeonPartyFinderFloorTracker {
 
     static Optional<DungeonFloor> floorFromPartyFinder(
             String title, List<MenuEntry> entries, String localPlayer) {
-        String cleanTitle = clean(title).toLowerCase(Locale.ROOT);
-        if (!cleanTitle.contains("party finder") || entries == null || entries.isEmpty()
+        if (!isPartyFinderTitle(title) || entries == null || entries.isEmpty()
                 || !FriendName.valid(localPlayer)) return Optional.empty();
 
         int maximumSlot = entries.stream().mapToInt(MenuEntry::slot).max().orElse(-1);
@@ -333,7 +344,7 @@ final class DungeonPartyFinderFloorTracker {
 
     static Optional<DungeonFloor> floorFromGroupBuilder(
             String title, List<MenuEntry> entries, int clickedSlot) {
-        if (!clean(title).equalsIgnoreCase("Group Builder")
+        if (!isGroupBuilderTitle(title)
                 || entries == null || entries.isEmpty() || clickedSlot < 0) {
             return Optional.empty();
         }

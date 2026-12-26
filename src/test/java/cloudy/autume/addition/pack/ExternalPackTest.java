@@ -60,6 +60,23 @@ final class ExternalPackTest {
             Map.of("ATOMSPLIT_KATANA", SWORD, "VOIDWALKER_KATANA", SWORD, "VOIDEDGE_KATANA", SWORD, "VORPAL_KATANA", SWORD));
 
     @Test
+    void metadataIsOnlyNeededForPossibleBaseOrSkyblockOverrides() {
+        var base = new ExternalItemModels.Rules(RULES.base(), Map.of());
+        var special = new ExternalItemModels.Rules(Map.of(), RULES.skyBlock());
+        var flower = Identifier.parse("hypixel_skyblock:item/cosmetic/taylor/fall26/flower_petal_3_tintable");
+        var other = Identifier.parse("another_mod:diamond_sword");
+        for (var pack : List.of(base, special, RULES)) {
+            assertFalse(pack.canOverride(flower, DIAMOND_SWORD));
+            assertFalse(pack.canOverride(CUSTOM, other));
+            assertFalse(pack.canOverride(CUSTOM, PAPER));
+            assertTrue(pack.canOverride(CUSTOM, DIAMOND_SWORD));
+        }
+        assertFalse(base.canOverride(CUSTOM, ROD));
+        assertTrue(special.canOverride(CUSTOM, ROD));
+        assertEquals(SWORD, special.resolve(CUSTOM, ROD, "ATOMSPLIT_KATANA"));
+    }
+
+    @Test
     void paperAndArrowsRetainIncomingModelsBeforeAnySpecialMapping() {
         for (var item : List.of(PAPER, Identifier.parse("minecraft:arrow"), Identifier.parse("minecraft:spectral_arrow"),
                 Identifier.parse("minecraft:tipped_arrow"))) {
@@ -215,6 +232,22 @@ final class ExternalPackTest {
         assertEquals(1, sky.opacity(42000));
         assertEquals(0, sky.opacity(0));
         assertEquals(0, sky.opacity(-24000));
+        assertEquals(-Math.PI / 2, sky.angle(6000), 1e-6);
+        assertEquals(sky.angle(6000), sky.angle(-18000));
+    }
+
+    @Test
+    void extremePackRotationAndClockValuesKeepTransformsFinite() {
+        for (float speed : new float[]{Float.MAX_VALUE, -Float.MAX_VALUE, 0, 1, -1}) {
+            var sky = new ExternalSky.Entry("sky", 1439, 0, 1, 2, true, speed).layer();
+            for (long ticks : new long[]{Long.MIN_VALUE, -1, 0, 18_000, 23_999, Long.MAX_VALUE}) {
+                assertTrue(Math.abs(sky.angle(ticks)) <= 2 * Math.PI);
+                assertTrue(sky.opacity(ticks) >= 0 && sky.opacity(ticks) <= 1);
+            }
+        }
+        for (float invalid : new float[]{Float.NaN, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY}) {
+            assertThrows(IllegalArgumentException.class, () -> new ExternalSky.Entry("sky", 0, 1, 2, 3, true, invalid).layer());
+        }
     }
 
     @Test

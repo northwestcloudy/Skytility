@@ -19,8 +19,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 final class PetDisplayResources {
+    private static final Pattern ITEM_LABEL = Pattern.compile("(?i)^(?:held item|pet item|item)\\s*:\\s*");
+    private static final Pattern SPACES = Pattern.compile("\\s+");
     private static final String DATA_ROOT = "/assets/qcloudy_addition/data/";
     private static final Map<String, String> SKIN_NAMES = loadSkinNames();
     private static final Map<String, Accessory> ACCESSORIES = loadAccessories();
@@ -32,7 +35,8 @@ final class PetDisplayResources {
     static String skinName(String skinKey) {
         if (skinKey == null || skinKey.isBlank()) return "";
         String key = normalize(skinKey).replace("pet_skin_", "");
-        return SKIN_NAMES.getOrDefault(key, titleCase(key) + " Skin");
+        String name = SKIN_NAMES.get(key);
+        return name != null ? name : titleCase(key) + " Skin";
     }
 
     static Accessory accessory(String itemIdOrName) {
@@ -109,9 +113,8 @@ final class PetDisplayResources {
     }
 
     private static String normalizeAccessoryName(String value) {
-        String normalized = value.trim();
-        normalized = normalized.replaceFirst("(?i)^(?:held item|pet item|item)\\s*:\\s*", "");
-        return normalized.toLowerCase(Locale.ROOT).replace('’', '\'').replaceAll("\\s+", " ");
+        String normalized = ITEM_LABEL.matcher(value.trim()).replaceFirst("");
+        return SPACES.matcher(normalized.toLowerCase(Locale.ROOT).replace('’', '\'')).replaceAll(" ");
     }
 
     private static String titleCase(String key) {

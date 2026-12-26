@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.14-alpha22] - 2026-12-26
+
+- Reduced repeated work when displaying pets, weather, hunting objectives and groups of mob nameplates.
+- Sped up Shard searches and fusion plans. Targets already covered by your warehouse now work without market prices, and excessive quantities show a warning.
+- Fixed an exception when switching worlds with several profile requests pending. Conflicting floor information no longer carries over to the next Party Finder check.
+- Fixed nameplates inheriting another mob’s visibility, fishing alerts following another player’s hook and compact weather timers dropping time units.
+- Protected unreadable settings before the next save and fixed scrolling, counter and timer errors at extreme values.
+- Added fallbacks for malformed item models and incomplete menu layouts in external resource packs.
+
 ## [0.3.14-alpha21] - 2026-12-26
 
 - With **Terminal Middle Click** enabled, each ordinary right click in a five- or six-row F7/M7 **Name** terminal (e.g. `What starts with: 'A'?`) now becomes one middle click. Other terminals keep their existing controls.

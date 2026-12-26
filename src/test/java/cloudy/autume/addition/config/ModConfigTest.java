@@ -628,4 +628,16 @@ final class ModConfigTest {
         assertEquals("VERY_SPECIAL", config.pets.rememberedDetails.get("phoenix").tier);
         assertEquals("UNKNOWN", config.pets.rememberedDetails.get("unsafe").tier);
     }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    void legacyNonFiniteScaleCannotBlockSavingOtherPreferences() {
+        var config = new ModConfig();
+        config.hudStyle.scale = Float.NaN;
+        config.language = "zh_cn";
+        config.normalize();
+        var json = new com.google.gson.Gson().toJson(config);
+        assertTrue(json.contains("zh_cn"));
+        assertEquals(1.0f, config.hudStyle.pet.scale);
+    }
 }

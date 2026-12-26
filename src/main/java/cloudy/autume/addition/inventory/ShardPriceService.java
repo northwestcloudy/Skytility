@@ -23,8 +23,16 @@ public final class ShardPriceService {
             new ShardBazaarService(QcaApiClient.createDefault(userAgent()), Clock.systemUTC()));
 
     private final ShardBazaarService bazaarService;
-    private volatile Availability availability = Availability.NOT_LOADED;
-    private volatile String sourceName = "market snapshot (not loaded)";
+    record Quote(Map<String, Double> prices, Availability availability, String source) {
+        static final Quote EMPTY = new Quote(Map.of(), Availability.NOT_LOADED, "market snapshot (not loaded)");
+        static final Quote FAILED = new Quote(Map.of(), Availability.UNAVAILABLE, "market snapshot (unavailable)");
+
+        Quote {
+            prices = Map.copyOf(prices);
+        }
+    }
+
+    private volatile Quote last = Quote.EMPTY;
 
     ShardPriceService(ShardBazaarService bazaarService) {
         this.bazaarService = java.util.Objects.requireNonNull(bazaarService, "bazaarService");
@@ -35,11 +43,11 @@ public final class ShardPriceService {
     }
 
     public Availability availability() {
-        return availability;
+        return last.availability();
     }
 
     public String sourceName() {
-        return sourceName;
+        return last.source();
     }
 
     /**
@@ -48,6 +56,13 @@ public final class ShardPriceService {
      * false is instant-sell/liquidation value.
      */
     public Map<String, Double> snapshot(boolean instantBuy) {
+        Quote quote = quote(instantBuy);
+        last = quote;
+        return quote.prices();
+    }
+
+    // The planner retains the source and values of one request together, even across two screens.
+    Quote quote(boolean instantBuy) {
         ShardBazaarSide side = instantBuy
                 ? ShardBazaarSide.INSTANT_BUY : ShardBazaarSide.INSTANT_SELL;
         try {
@@ -57,24 +72,20 @@ public final class ShardPriceService {
             for (ShardFusionCatalog.Shard shard : ShardFusionCatalog.instance().shards()) {
                 snapshot.price(shard.bazaarId()).ifPresent(price -> prices.put(shard.id(), price));
             }
-            availability = prices.isEmpty() ? Availability.NO_DATA : Availability.AVAILABLE;
+            Availability availability = prices.isEmpty() ? Availability.NO_DATA : Availability.AVAILABLE;
             String cacheLabel = result.fromSessionCache() ? " · client cache" : "";
             String staleLabel = snapshot.stale() ? " · stale" : "";
-            sourceName = snapshot.source() + cacheLabel + staleLabel;
-            return Map.copyOf(prices);
+            return new Quote(prices, availability, snapshot.source() + cacheLabel + staleLabel);
         } catch (RuntimeException exception) {
-            availability = Availability.UNAVAILABLE;
-            sourceName = "market snapshot (unavailable)";
             QCloudyAdditionClient.LOGGER.warn("Could not load the Shard price snapshot", exception);
-            return Map.of();
+            return Quote.FAILED;
         }
     }
 
     /** Clears only the bounded in-process price cache. */
     public void reset() {
         bazaarService.clearSessionCache();
-        availability = Availability.NOT_LOADED;
-        sourceName = "market snapshot (not loaded)";
+        last = Quote.EMPTY;
     }
 
     private static String userAgent() {

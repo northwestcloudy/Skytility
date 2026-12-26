@@ -67,31 +67,32 @@ public final class HudRenderer {
             });
         }
 
-        if (HuntingHudRenderer.loaded()) {
+        var hunting = HuntingHudRenderer.prepare();
+        if (hunting != null) {
             float scale = style(ModConfig.HudType.HUNTING).scale;
-            int height = HuntingHudRenderer.currentHeight();
+            int height = hunting.height();
             int x = resolveX(config.hudStyle.huntingX, HuntingHudRenderer.WIDTH, graphics.guiWidth(), scale);
             int y = resolveY(config.hudStyle.huntingY, height, graphics.guiHeight(), scale);
-            renderScaled(graphics, x, y, scale, () -> HuntingHudRenderer.render(graphics));
+            renderScaled(graphics, x, y, scale, () -> HuntingHudRenderer.render(graphics, hunting));
         }
 
-        if (config.weather.hud && WeatherHudRenderer.loaded()) {
+        var weather = config.weather.hud ? WeatherHudRenderer.visibleLines() : List.<WeatherHudRenderer.Line>of();
+        if (!weather.isEmpty()) {
             float scale = style(ModConfig.HudType.WEATHER).scale;
-            int height = WeatherHudRenderer.currentHeight();
+            int height = WeatherHudRenderer.height(weather.size());
             int x = resolveX(config.hudStyle.weatherX, WeatherHudRenderer.WIDTH,
                     graphics.guiWidth(), scale);
             int y = resolveY(config.hudStyle.weatherY, height, graphics.guiHeight(), scale);
             renderScaled(graphics, x, y, scale,
-                    () -> WeatherHudRenderer.render(graphics, style(ModConfig.HudType.WEATHER)));
+                    () -> WeatherHudRenderer.render(graphics, style(ModConfig.HudType.WEATHER), weather));
         }
 
         if (isPetLoaded()) {
             float scale = style(ModConfig.HudType.PET).scale;
-            int petWidth = currentPetWidth();
-            int petHeight = currentPetHeight();
-            int x = resolveX(config.hudStyle.petX, petWidth, graphics.guiWidth(), scale);
-            int y = resolveY(config.hudStyle.petY, petHeight, graphics.guiHeight(), scale);
-            renderScaled(graphics, x, y, scale, () -> renderPet(graphics));
+            PetLayout pet = preparePet(PetTracker.current());
+            int x = resolveX(config.hudStyle.petX, pet.width(), graphics.guiWidth(), scale);
+            int y = resolveY(config.hudStyle.petY, pet.height(), graphics.guiHeight(), scale);
+            renderScaled(graphics, x, y, scale, () -> renderPet(graphics, pet));
         }
     }
 
@@ -109,15 +110,15 @@ public final class HudRenderer {
                 }
             }
             case HUNTING -> {
-                if (isHuntingLoaded()) HuntingHudRenderer.render(graphics);
+                HuntingHudRenderer.render(graphics);
             }
             case WEATHER -> {
-                if (ConfigManager.get().weather.hud && WeatherHudRenderer.loaded()) {
+                if (ConfigManager.get().weather.hud) {
                     WeatherHudRenderer.render(graphics, style(ModConfig.HudType.WEATHER));
                 }
             }
             case PET -> {
-                if (isPetLoaded()) renderPet(graphics);
+                if (isPetLoaded()) renderPet(graphics, preparePet(PetTracker.current()));
             }
             case SPIRIT_MASK_COOLDOWN -> renderDeathSaveCooldownPanel(graphics,
                     DeathSaveAlertManager.Ability.SPIRIT_MASK, 30_000L, true,
@@ -257,15 +258,17 @@ public final class HudRenderer {
         HudPanel.text(graphics, ModText.get("hud.commissions"), 6, y, 0xFFFFD45A, style);
         y += 11;
         List<TabListTracker.CommissionProgress> commissions = TabListTracker.commissionProgress();
-        int commissionBarWidth = commissionBarWidth(commissions, style);
+        String[] labels = new String[commissions.size()];
+        int commissionBarWidth = commissionBarWidth(commissions, style, labels);
         if (commissions.isEmpty()) {
             HudPanel.text(graphics, ModText.get("hud.no_tasks"), 10, y, 0xFF98A5AC, style);
             y += 24;
         } else {
-            for (TabListTracker.CommissionProgress commission : commissions) {
+            for (int i = 0; i < commissions.size(); i++) {
+                var commission = commissions.get(i);
                 HudPanel.text(graphics, commission.name(), 10, y, 0xFFFFFFFF, style);
                 y += 10;
-                renderCommissionBar(graphics, commission, y, commissionBarWidth, style);
+                renderCommissionBar(graphics, commission, labels[i], y, commissionBarWidth, style);
                 y += 14;
             }
         }
@@ -309,7 +312,7 @@ public final class HudRenderer {
 
     private static void renderCommissionBar(GuiGraphicsExtractor graphics,
                                             TabListTracker.CommissionProgress commission,
-                                            int y, int width, ModConfig.PanelStyle style) {
+                                            String label, int y, int width, ModConfig.PanelStyle style) {
         int x = 10;
         int height = 10;
         double fraction = Math.clamp(commission.percentage() / 100.0, 0.0, 1.0);
@@ -320,19 +323,21 @@ public final class HudRenderer {
             graphics.fill(x + 1, y + 1, x + 1 + fillWidth, y + height - 1, fillColor);
         }
         graphics.outline(x, y, width, height, 0xFF35434B);
-        HudPanel.text(graphics, commissionProgressText(commission, ConfigManager.get().mining.commissionProgressMode),
+        HudPanel.text(graphics, label,
                 x + 4, y + 1, 0xFFFFFFFF, style);
     }
 
     private static int commissionBarWidth(List<TabListTracker.CommissionProgress> commissions,
-                                          ModConfig.PanelStyle style) {
+                                          ModConfig.PanelStyle style, String[] labels) {
         int widestName = 0;
         int widestProgress = 0;
         String mode = ConfigManager.get().mining.commissionProgressMode;
-        for (TabListTracker.CommissionProgress commission : commissions) {
+        for (int i = 0; i < commissions.size(); i++) {
+            var commission = commissions.get(i);
+            labels[i] = commissionProgressText(commission, mode);
             widestName = Math.max(widestName, measuredWidth(commission.name(), style));
             widestProgress = Math.max(widestProgress,
-                    measuredWidth(commissionProgressText(commission, mode), style));
+                    measuredWidth(labels[i], style));
         }
         return fittedCommissionBarWidth(widestName, widestProgress);
     }
@@ -348,53 +353,76 @@ public final class HudRenderer {
         return String.format(Locale.ROOT, "%.1f%%", Math.clamp(commission.percentage(), 0.0, 100.0));
     }
 
-    private static void renderPet(GuiGraphicsExtractor graphics) {
-        PetTracker.PetSnapshot pet = PetTracker.current();
-        if (pet == null) return;
-        var config = ConfigManager.get();
-        ModConfig.PanelStyle style = style(ModConfig.HudType.PET);
-        PetSkinTracker.PetDetails details = PetSkinTracker.currentDetails(pet.name());
+    /** One frame owns one layout, so a profile change cannot reuse an old icon or text width. */
+    private record PetLayout(String title, String name, int nameColor, String xp, String maximum,
+                             String skin, ItemStack head, PetDisplayResources.Accessory accessory,
+                             String itemName, String itemMode, int textX, int width, int height) {}
+
+    private static PetLayout preparePet(PetTracker.PetSnapshot pet) {
+        var pets = ConfigManager.get().pets;
+        var style = style(ModConfig.HudType.PET);
+        var details = PetSkinTracker.currentDetails(pet.name());
         String skinKey = effectiveSkinKey(pet.name(), details);
-        PetDisplayResources.Accessory accessory = currentAccessory(pet.name(), details);
-        int width = currentPetWidth();
-        int height = currentPetHeight();
-        HudPanel.background(graphics, 0, 0, width, height, style);
-        HudPanel.title(graphics, petTitle(), 6, 5, style);
-        ItemStack petHead = config.pets.showPetIcon
-                ? PetHeadResources.stack(pet, skinKey, details.totalExperience()) : ItemStack.EMPTY;
-        boolean hasIcon = !petHead.isEmpty();
-        int textX = hasIcon ? 40 : 8;
-        if (!petHead.isEmpty()) {
-            renderPetHead(graphics, petHead);
-        }
-        String visibleLevel = displayedLevel(config.pets.showOverflowLevel, pet, skinKey, details.totalExperience());
-        HudPanel.text(graphics, "[Lvl " + visibleLevel + "] " + pet.name(),
-                textX, 17, 0xFF000000 | pet.rarityColor(), style);
-        int y = 29;
-        if (config.pets.showLevelProgress) {
-            HudPanel.text(graphics, levelProgress(pet), textX, y, 0xFF9ED8FF, style);
-            y += 12;
-        }
-        if (shouldShowMaxProgress(config.pets.showMaxProgress, pet)) {
-            PetLeveling.Progress progress = PetLeveling.progress(pet);
-            String value = ModText.get("hud.pet.max_progress", progress.maxLevel(),
+        var accessory = currentAccessory(pet.name(), details);
+        ItemStack head = pets.showPetIcon ? PetHeadResources.stack(pet, skinKey, details.totalExperience()) : ItemStack.EMPTY;
+        int textX = head.isEmpty() ? 8 : 40;
+        String title = petTitle();
+        String level = displayedLevel(pets.showOverflowLevel, pet, skinKey, details.totalExperience());
+        String name = "[Lvl " + level + "] " + pet.name();
+        int width = Math.max(PET_WIDTH, measuredWidth(title, style) + 12);
+        width = Math.max(width, textX + measuredWidth(name, style) + 8);
+        String xp = pets.showLevelProgress ? levelProgress(pet) : null;
+        String maximum = null;
+        if (shouldShowMaxProgress(pets.showMaxProgress, pet)) {
+            var progress = PetLeveling.progress(pet);
+            maximum = ModText.get("hud.pet.max_progress", progress.maxLevel(),
                     CompactNumbers.format(progress.current()), CompactNumbers.format(progress.maximum()),
                     CompactNumbers.percent(progress.percentage()));
-            HudPanel.text(graphics, value, textX, y, 0xFFFFD07D, style);
-            y += 12;
         }
-        if (config.pets.showSkinName && !skinKey.isBlank()) {
-            HudPanel.text(graphics, ModText.get("hud.pet.skin", PetDisplayResources.skinName(skinKey)),
-                    textX, y, 0xFFD7B5FF, style);
-            y += 12;
-        }
+        String skin = pets.showSkinName && !skinKey.isBlank()
+                ? ModText.get("hud.pet.skin", PetDisplayResources.skinName(skinKey)) : null;
+        if (xp != null) width = Math.max(width, textX + measuredWidth(xp, style) + 8);
+        if (maximum != null) width = Math.max(width, textX + measuredWidth(maximum, style) + 8);
+        if (skin != null) width = Math.max(width, textX + measuredWidth(skin, style) + 8);
+        String mode = pets.petAccessoryDisplay;
+        String itemName = null;
         if (accessory != null) {
-            String mode = config.pets.petAccessoryDisplay;
-            if (!"NAME_ONLY".equals(mode)) graphics.item(accessory.icon(), textX, y - 3);
-            if (!"ICON_ONLY".equals(mode)) {
-                int accessoryTextX = "ICON_AND_NAME".equals(mode) ? textX + 19 : textX;
-                HudPanel.text(graphics, ModText.get("hud.pet.item", accessory.name()),
-                        accessoryTextX, y, 0xFFB9E7C6, style);
+            if ("ICON_ONLY".equals(mode)) width = Math.max(width, textX + 24);
+            else {
+                itemName = ModText.get("hud.pet.item", accessory.name());
+                int itemX = "ICON_AND_NAME".equals(mode) ? textX + 19 : textX;
+                width = Math.max(width, itemX + measuredWidth(itemName, style) + 8);
+            }
+        }
+        int height = petHeight(xp != null, maximum != null, skin != null, !head.isEmpty(), accessory != null, mode);
+        return new PetLayout(title, name, 0xFF000000 | pet.rarityColor(), xp, maximum, skin, head,
+                accessory, itemName, mode, textX, width, height);
+    }
+
+    private static void renderPet(GuiGraphicsExtractor graphics, PetLayout pet) {
+        var style = style(ModConfig.HudType.PET);
+        HudPanel.background(graphics, 0, 0, pet.width, pet.height, style);
+        HudPanel.title(graphics, pet.title, 6, 5, style);
+        if (!pet.head.isEmpty()) renderPetHead(graphics, pet.head);
+        HudPanel.text(graphics, pet.name, pet.textX, 17, pet.nameColor, style);
+        int y = 29;
+        if (pet.xp != null) {
+            HudPanel.text(graphics, pet.xp, pet.textX, y, 0xFF9ED8FF, style);
+            y += 12;
+        }
+        if (pet.maximum != null) {
+            HudPanel.text(graphics, pet.maximum, pet.textX, y, 0xFFFFD07D, style);
+            y += 12;
+        }
+        if (pet.skin != null) {
+            HudPanel.text(graphics, pet.skin, pet.textX, y, 0xFFD7B5FF, style);
+            y += 12;
+        }
+        if (pet.accessory != null) {
+            if (!"NAME_ONLY".equals(pet.itemMode)) graphics.item(pet.accessory.icon(), pet.textX, y - 3);
+            if (pet.itemName != null) {
+                int itemX = "ICON_AND_NAME".equals(pet.itemMode) ? pet.textX + 19 : pet.textX;
+                HudPanel.text(graphics, pet.itemName, itemX, y, 0xFFB9E7C6, style);
             }
         }
     }
@@ -426,62 +454,26 @@ public final class HudRenderer {
         return 5 + 13 + 12 + Math.max(1, taskCount) * 12 + 5;
     }
 
+    static int petHeight(boolean xp, boolean maximum, boolean skin, boolean icon, boolean accessory, String mode) {
+        int lines = (xp ? 1 : 0) + (maximum ? 1 : 0) + (skin ? 1 : 0);
+        int itemHeight = !accessory ? 0 : "NAME_ONLY".equals(mode) ? 12 : 18;
+        return Math.max(icon ? 49 : 31, 31 + lines * 12 + itemHeight);
+    }
+
     public static int currentPetHeight() {
         var pets = ConfigManager.get().pets;
         var pet = PetTracker.current();
-        boolean showMaxProgress = pet == null || shouldShowMaxProgress(pets.showMaxProgress, pet);
-        int lines = (pets.showLevelProgress ? 1 : 0) + (showMaxProgress ? 1 : 0);
-        int accessoryHeight = 0;
-        if (pet != null) {
-            var details = PetSkinTracker.currentDetails(pet.name());
-            if (pets.showSkinName && !effectiveSkinKey(pet.name(), details).isBlank()) lines++;
-            if (currentAccessory(pet.name(), details) != null) {
-                accessoryHeight = "NAME_ONLY".equals(pets.petAccessoryDisplay) ? 12 : 18;
-            }
-        }
-        int contentHeight = 31 + lines * 12 + accessoryHeight;
-        boolean hasIcon = pet != null && hasPetIcon(ConfigManager.get(), pet);
-        return Math.max(hasIcon ? 49 : 31, contentHeight);
+        if (pet == null) return petHeight(pets.showLevelProgress, true, false, false, false, "");
+        var details = PetSkinTracker.currentDetails(pet.name());
+        return petHeight(pets.showLevelProgress, shouldShowMaxProgress(pets.showMaxProgress, pet),
+                pets.showSkinName && !effectiveSkinKey(pet.name(), details).isBlank(),
+                pets.showPetIcon && !PetHeadResources.baseTexture(pet.name()).isEmpty(),
+                currentAccessory(pet.name(), details) != null, pets.petAccessoryDisplay);
     }
 
     public static int currentPetWidth() {
         var pet = PetTracker.current();
-        if (pet == null) return PET_WIDTH;
-        var config = ConfigManager.get();
-        ModConfig.PanelStyle style = style(ModConfig.HudType.PET);
-        PetSkinTracker.PetDetails details = PetSkinTracker.currentDetails(pet.name());
-        String skinKey = effectiveSkinKey(pet.name(), details);
-        PetDisplayResources.Accessory accessory = currentAccessory(pet.name(), details);
-        boolean hasIcon = hasPetIcon(config, pet);
-        int textX = hasIcon ? 40 : 8;
-        String visibleLevel = displayedLevel(config.pets.showOverflowLevel, pet, skinKey, details.totalExperience());
-        int width = Math.max(PET_WIDTH, measuredWidth(petTitle(), style) + 12);
-        width = Math.max(width, textX + measuredWidth("[Lvl " + visibleLevel + "] " + pet.name(), style) + 8);
-        if (config.pets.showLevelProgress) {
-            width = Math.max(width, textX + measuredWidth(levelProgress(pet), style) + 8);
-        }
-        if (shouldShowMaxProgress(config.pets.showMaxProgress, pet)) {
-            PetLeveling.Progress progress = PetLeveling.progress(pet);
-            String value = ModText.get("hud.pet.max_progress", progress.maxLevel(),
-                    CompactNumbers.format(progress.current()), CompactNumbers.format(progress.maximum()),
-                    CompactNumbers.percent(progress.percentage()));
-            width = Math.max(width, textX + measuredWidth(value, style) + 8);
-        }
-        if (config.pets.showSkinName && !skinKey.isBlank()) {
-            String value = ModText.get("hud.pet.skin", PetDisplayResources.skinName(skinKey));
-            width = Math.max(width, textX + measuredWidth(value, style) + 8);
-        }
-        if (accessory != null) {
-            String mode = config.pets.petAccessoryDisplay;
-            if ("ICON_ONLY".equals(mode)) {
-                width = Math.max(width, textX + 24);
-            } else {
-                int accessoryTextX = "ICON_AND_NAME".equals(mode) ? textX + 19 : textX;
-                String value = ModText.get("hud.pet.item", accessory.name());
-                width = Math.max(width, accessoryTextX + measuredWidth(value, style) + 8);
-            }
-        }
-        return width;
+        return pet == null ? PET_WIDTH : preparePet(pet).width();
     }
 
     static int miningHeightForCommissionCount(int commissionCount) {
@@ -529,12 +521,6 @@ public final class HudRenderer {
         PetDisplayResources.Accessory received = PetDisplayResources.accessoryInLines(TabListTracker.petWidget());
         if (received != null) PetSkinTracker.rememberHeldItem(petName, received.name());
         return received;
-    }
-
-    private static boolean hasPetIcon(ModConfig config, PetTracker.PetSnapshot pet) {
-        if (!config.pets.showPetIcon) return false;
-        PetSkinTracker.PetDetails details = PetSkinTracker.currentDetails(pet.name());
-        return !PetHeadResources.stack(pet, effectiveSkinKey(pet.name(), details), details.totalExperience()).isEmpty();
     }
 
     private static int measuredWidth(String value, ModConfig.PanelStyle style) {
@@ -606,8 +592,11 @@ public final class HudRenderer {
         matrices.pushMatrix();
         matrices.translate(x, y);
         matrices.scale(scale, scale);
-        renderer.run();
-        matrices.popMatrix();
+        try {
+            renderer.run();
+        } finally {
+            matrices.popMatrix();
+        }
     }
 
     private static Identifier id(String path) {

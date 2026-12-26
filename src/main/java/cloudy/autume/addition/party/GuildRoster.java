@@ -85,6 +85,7 @@ public final class GuildRoster {
                 Matcher total = TOTAL.matcher(line);
                 if (total.matches()) {
                     expectedTotal = count(total.group(1));
+                    if (expectedTotal < 0) resetPendingSnapshot();
                     continue;
                 }
                 if (RULE.matcher(line).matches()) {

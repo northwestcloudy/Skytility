@@ -179,8 +179,13 @@ final class WolfSlayerEvidence {
     }
 
     static String owner(String text) {
+        return ownerFromPlain(plainLabel(text));
+    }
+
+    private static String ownerFromPlain(String plain) {
+        if (!plain.contains("SLAYER BOSS")) return null;
         // Keep the complete player token. Decorations may surround the line, never match substrings.
-        String line = MOB_ICONS.matcher(plainLabel(text)).replaceFirst("");
+        String line = MOB_ICONS.matcher(plain).replaceFirst("");
         var m = OWNER.matcher(OWNER_SUFFIX.matcher(line).replaceFirst(""));
         return m.matches() ? m.group(1) : null;
     }
@@ -191,10 +196,24 @@ final class WolfSlayerEvidence {
 
     /** Discard only leading level/type icons. The trailing public heart is part of the HP grammar. */
     static String mobText(String text) {
-        String line = plainLabel(text);
-        line = MOB_ICONS.matcher(line).replaceFirst("");
+        return mobFromPlain(plainLabel(text));
+    }
+
+    private static String mobFromPlain(String plain) {
+        String line = MOB_ICONS.matcher(plain).replaceFirst("");
         line = LEVEL.matcher(line).replaceFirst("");
         return MOB_ICONS.matcher(line).replaceFirst("");
+    }
+
+    record StandText(String owner, BossLabel boss, String mob) {}
+
+    // Normalize each nearby stand once. An owner line may have icons, never a mob level.
+    static StandText standText(String text) {
+        String plain = plainLabel(text);
+        String owner = ownerFromPlain(plain);
+        if (owner != null) return new StandText(owner, null, "");
+        String mob = mobFromPlain(plain);
+        return new StandText(null, bossFromMob(mob), mob);
     }
 
     enum Tag { BODY, SUMMON, OWNER, OTHER_BOSS, OTHER }
@@ -221,7 +240,10 @@ final class WolfSlayerEvidence {
     }
 
     static BossLabel bossLabel(String text) {
-        String line = mobText(text);
+        return bossFromMob(mobText(text));
+    }
+
+    private static BossLabel bossFromMob(String line) {
         for (String boss : List.of("Sven Packmaster", "Packmaster Soul")) {
             if (!(line.equals(boss) || line.startsWith(boss + " "))) continue;
             String suffix = line.substring(boss.length()).strip();
@@ -300,7 +322,7 @@ final class WolfSlayerEvidence {
 
     static String clean(String value) {
         if (value == null || value.length() > 512) return "";
-        String stripped = ChatFormatting.stripFormatting(value);
+        String stripped = value.indexOf('§') == -1 ? value : ChatFormatting.stripFormatting(value);
         return stripped == null || stripped.length() > 180 ? "" : stripped.replace('\u00a0', ' ').strip();
     }
 

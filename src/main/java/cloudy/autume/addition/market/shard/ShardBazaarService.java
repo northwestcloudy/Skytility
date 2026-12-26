@@ -18,6 +18,7 @@ import java.util.concurrent.CompletionException;
 public final class ShardBazaarService {
     private final Gateway gateway;
     private final Clock clock;
+    private long session;
     private final Map<ShardBazaarSide, Entry> cache = new EnumMap<>(ShardBazaarSide.class);
     private final Map<ShardBazaarSide, CompletableFuture<ShardBazaarLoadResult>> inFlight =
             new EnumMap<>(ShardBazaarSide.class);
@@ -40,8 +41,9 @@ public final class ShardBazaarService {
         }
         if (cached != null) cache.remove(side);
         CompletableFuture<ShardBazaarLoadResult> existing = inFlight.get(side);
-        if (existing != null) return existing;
+        if (existing != null && !existing.isDone()) return existing;
 
+        long requestSession = session;
         CompletableFuture<QcaApiClient.Response> network;
         try {
             network = gateway.fetch(side);
@@ -60,12 +62,15 @@ public final class ShardBazaarService {
             }
             Instant cacheUntil = snapshot.sessionCacheBoundary(clock.instant());
             synchronized (ShardBazaarService.this) {
-                if (cacheUntil.isAfter(clock.instant())) cache.put(side, new Entry(snapshot, cacheUntil));
+                if (session == requestSession && cacheUntil.isAfter(clock.instant())) {
+                    cache.put(side, new Entry(snapshot, cacheUntil));
+                }
             }
             return new ShardBazaarLoadResult(snapshot, false);
         });
         inFlight.put(side, result);
         result.whenComplete((ignored, failure) -> {
+            if (result.isCancelled()) network.cancel(true);
             synchronized (ShardBazaarService.this) {
                 if (inFlight.get(side) == result) inFlight.remove(side);
             }
@@ -74,6 +79,9 @@ public final class ShardBazaarService {
     }
 
     public synchronized void clearSessionCache() {
+        // Previous callers may still consume their result, but the next session must fetch its own.
+        session++;
+        inFlight.clear();
         cache.clear();
     }
 

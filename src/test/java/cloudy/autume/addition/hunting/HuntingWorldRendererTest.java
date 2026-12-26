@@ -104,4 +104,49 @@ final class HuntingWorldRendererTest {
         var pos = new BlockPos(x, y, z);
         return FairySoulWaypoint.forArea(area).stream().filter(s -> s.pos().equals(pos)).findFirst().orElseThrow();
     }
+
+    @Test
+    void snoozleScanKeepsInclusiveVolumeAcrossNegativeChunkBorders() {
+        for (int offset : new int[]{-17, -8, 0, 8, 15, 16}) {
+            var center = new BlockPos(offset, -12, -offset);
+            Set<Long> queriedChunks = new LinkedHashSet<>();
+            var matches = HuntingTracker.snoozleCandidates(center,
+                    (x, z) -> queriedChunks.add(((long) x << 32) ^ (z & 0xffffffffL)), pos -> true);
+            assertEquals(37 * 37 * 21, matches.size());
+            assertTrue(queriedChunks.size() <= 16);
+            assertTrue(matches.contains(center.offset(-18, -10, -18)));
+            assertTrue(matches.contains(center.offset(18, 10, 18)));
+            assertFalse(matches.contains(center.offset(19, 0, 0)));
+            assertTrue(matches.stream().noneMatch(pos -> pos instanceof BlockPos.MutableBlockPos));
+        }
+    }
+
+    @Test
+    void snoozleScanSkipsUnloadedChunksAndReusesOnlyTheProbe() {
+        int[] counts = new int[2];
+        var matches = HuntingTracker.snoozleCandidates(BlockPos.ZERO, (x, z) -> {
+            counts[0]++;
+            return x == -1 && z == 0;
+        }, pos -> {
+            counts[1]++;
+            return pos.getY() == 0 && pos.getZ() == 0;
+        });
+        assertEquals(16, counts[0]);
+        assertEquals(16 * 16 * 21, counts[1]);
+        assertEquals(16, matches.size());
+        for (int x = -16; x < 0; x++) assertTrue(matches.contains(new BlockPos(x, 0, 0)));
+    }
+
+    @Test
+    void outOfWorldCoordinatesCannotWrapAnInclusiveScan() {
+        for (int edge : new int[]{Integer.MAX_VALUE, Integer.MIN_VALUE}) {
+            int sign = Integer.signum(edge);
+            for (var pos : java.util.List.of(new BlockPos(edge - sign * 18, 0, 0),
+                    new BlockPos(0, edge - sign * 10, 0), new BlockPos(0, 0, edge))) {
+                assertTrue(HuntingTracker.snoozleCandidates(pos, (x, z) -> {
+                    throw new AssertionError("outside the coordinate range");
+                }, ignored -> true).isEmpty());
+            }
+        }
+    }
 }

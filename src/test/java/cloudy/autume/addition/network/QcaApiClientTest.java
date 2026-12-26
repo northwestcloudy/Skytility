@@ -140,6 +140,24 @@ final class QcaApiClientTest {
         assertTrue(transport.future.isCancelled());
     }
 
+    @Test
+    void cancellingAStreamingRequestAlsoReleasesItsSubscription() {
+        StreamingClient transport = new StreamingClient(new byte[]{123}, false, null);
+        var client = new QcaApiClient(transport, "QCA-Test/1", 1024);
+        var request = client.fetchDungeonQuickView("Test", "F7");
+        assertTrue(request.cancel(true));
+        assertTrue(transport.future.isCancelled());
+        assertTrue(transport.subscription.cancelled);
+    }
+
+    @Test
+    void readsSlicedAndDirectBuffersUpToTheExactByteLimit() {
+        String text = "a".repeat(512) + "b".repeat(512);
+        StreamingClient transport = new StreamingClient(text.getBytes(StandardCharsets.UTF_8), true, null);
+        var client = new QcaApiClient(transport, "QCA-Test/1", 1024);
+        assertEquals(text, client.fetchDungeonQuickView("Test", "F7").join().body());
+    }
+
     private static Throwable rootCause(Throwable failure) {
         Throwable result = failure;
         while (result.getCause() != null) result = result.getCause();
@@ -264,7 +282,12 @@ final class QcaApiClientTest {
             HttpResponse.BodySubscriber<T> subscriber = responseBodyHandler.apply(RESPONSE_INFO);
             subscription = new TrackingSubscription();
             subscriber.onSubscribe(subscription);
-            if (bytes.length > 0) subscriber.onNext(List.of(ByteBuffer.wrap(bytes)));
+            if (bytes.length > 1) {
+                int mid = bytes.length / 2;
+                ByteBuffer direct = ByteBuffer.allocateDirect(mid).put(bytes, 0, mid).flip();
+                subscriber.onNext(List.of(direct));
+                subscriber.onNext(List.of(ByteBuffer.wrap(bytes, mid, bytes.length - mid).slice()));
+            } else if (bytes.length > 0) subscriber.onNext(List.of(ByteBuffer.wrap(bytes)));
             if (completes) subscriber.onComplete();
             CompletableFuture<HttpResponse<T>> response = subscriber.getBody().toCompletableFuture()
                     .thenApply(body -> new StubResponse<>(

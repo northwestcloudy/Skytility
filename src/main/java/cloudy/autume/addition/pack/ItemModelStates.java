@@ -50,8 +50,10 @@ final class ItemModelStates {
     }
 
     static Set<String> properties(JsonElement definition) {
+        JsonElement model = definition instanceof JsonObject root ? root.get("model") : null;
+        if (!(model instanceof JsonObject)) throw new IllegalArgumentException("Missing item model");
         Set<String> properties = new HashSet<>();
-        collect(definition.getAsJsonObject().get("model"), properties, 0);
+        collect(model, properties, 0);
         return Set.copyOf(properties);
     }
 
@@ -62,6 +64,11 @@ final class ItemModelStates {
             for (var child : node.getAsJsonArray()) collect(child, properties, depth + 1);
         } else if (node.isJsonObject()) {
             JsonObject object = node.getAsJsonObject();
+            // Validate depth before stringifying any selector's nested predicate or value.
+            for (var entry : object.entrySet()) {
+                if (entry.getValue().isJsonObject() || entry.getValue().isJsonArray())
+                    collect(entry.getValue(), properties, depth + 1);
+            }
             if (object.has("property")) {
                 String property = object.get("property").getAsString();
                 if (property.startsWith("minecraft:")) property = property.substring("minecraft:".length());
@@ -72,10 +79,6 @@ final class ItemModelStates {
                     }
                     properties.add(property);
                 }
-            }
-            for (var entry : object.entrySet()) {
-                if (entry.getValue().isJsonObject() || entry.getValue().isJsonArray())
-                    collect(entry.getValue(), properties, depth + 1);
             }
         }
     }

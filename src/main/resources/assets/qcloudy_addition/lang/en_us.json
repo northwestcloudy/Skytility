@@ -653,6 +653,7 @@
   "shard.planner.tab.settings": "Settings",
   "shard.planner.target": "Target Shard",
   "shard.planner.quantity": "Quantity",
+  "shard.planner.quantity_overflow": "Material count too large. Reduce the target quantity.",
   "shard.planner.mode.ironman": "Ironman",
   "shard.planner.mode.normal": "Normal",
   "shard.planner.objective.fastest": "Fastest",

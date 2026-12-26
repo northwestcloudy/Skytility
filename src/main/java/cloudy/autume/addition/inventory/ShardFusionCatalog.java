@@ -18,6 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Immutable, offline Attribute Shard catalog and fusion evaluator.
@@ -30,6 +31,7 @@ public final class ShardFusionCatalog {
     public static final String RESOURCE = "/assets/qcloudy_addition/data/shard_fusions.json";
     public static final int EXPECTED_SHARD_COUNT = 324;
     private static final int MAX_OUTPUTS = 3;
+    private static final Pattern NON_ALPHANUMERIC = Pattern.compile("[^a-z0-9]+");
     private static final Set<String> CHAMELEON_EXCLUSIONS = Set.of(
             "Chameleon", "Molthorn", "Galaxy Fish", "Bitbug");
     private static final Set<String> MINING_SHARDS = Set.of(
@@ -45,6 +47,7 @@ public final class ShardFusionCatalog {
     private final List<SpecialRule> specialRules;
     private final Shard chameleon;
     private volatile RecipeIndex recipeIndex;
+    private volatile List<SearchEntry> searchIndex;
 
     private ShardFusionCatalog(RawCatalog raw) {
         dataVersion = requireText(raw.dataVersion, "dataVersion");
@@ -152,9 +155,9 @@ public final class ShardFusionCatalog {
         String value = normalize(query);
         if (value.isBlank()) return shards;
         List<ScoredShard> matches = new ArrayList<>();
-        for (Shard shard : shards) {
-            int score = score(shard, value);
-            if (score >= 0) matches.add(new ScoredShard(shard, score));
+        for (SearchEntry entry : searchIndex()) {
+            int score = entry.score(value);
+            if (score >= 0) matches.add(new ScoredShard(entry.shard(), score));
         }
         matches.sort(Comparator.comparingInt(ScoredShard::score)
                 .thenComparing(entry -> entry.shard().rarity().ordinal())
@@ -435,11 +438,18 @@ public final class ShardFusionCatalog {
         return priority;
     }
 
-    private static int score(Shard shard, String query) {
+    // Normalize immutable catalog text once. Never retain the player's search terms.
+    private List<SearchEntry> searchIndex() {
+        var entries = searchIndex;
+        if (entries == null) {
+            entries = shards.stream().map(ShardFusionCatalog::searchEntry).toList();
+            searchIndex = entries;
+        }
+        return entries;
+    }
+
+    private static SearchEntry searchEntry(Shard shard) {
         List<String> exact = List.of(normalize(shard.id()), normalize(shard.name()), normalize(shard.attributeName()));
-        if (exact.contains(query)) return 0;
-        if (exact.stream().anyMatch(value -> value.startsWith(query))) return 1;
-        if (exact.stream().anyMatch(value -> value.contains(query))) return 2;
         List<String> metadata = new ArrayList<>();
         metadata.add(normalize(shard.rarity().displayName));
         metadata.add(normalize(shard.category().displayName));
@@ -448,7 +458,17 @@ public final class ShardFusionCatalog {
         shard.mobTypes().forEach(value -> metadata.add(normalize(value)));
         shard.effect().forEach(value -> metadata.add(normalize(value.text())));
         shard.acquisition().forEach(value -> metadata.add(normalize(value.text())));
-        return metadata.stream().anyMatch(value -> value.contains(query)) ? 3 : -1;
+        return new SearchEntry(shard, exact, List.copyOf(metadata));
+    }
+
+    private record SearchEntry(Shard shard, List<String> exact, List<String> metadata) {
+        int score(String query) {
+            if (exact.contains(query)) return 0;
+            for (String field : exact) if (field.startsWith(query)) return 1;
+            for (String field : exact) if (field.contains(query)) return 2;
+            for (String field : metadata) if (field.contains(query)) return 3;
+            return -1;
+        }
     }
 
     static String normalize(String value) {
@@ -457,7 +477,7 @@ public final class ShardFusionCatalog {
                 .toLowerCase(Locale.ROOT)
                 .replace("attribute shard", "")
                 .replace("shard", "");
-        return result.replaceAll("[^a-z0-9]+", "");
+        return NON_ALPHANUMERIC.matcher(result).replaceAll("");
     }
 
     private void validateReferences() {

@@ -23,20 +23,24 @@ public final class HotmSlotTracker {
                 || !(MinecraftClientCompat.screen(client) instanceof AbstractContainerScreen<?> screen)) return;
         String title = screen.getTitle().getString();
 
+        boolean slotMenu = MENU_TITLE.equalsIgnoreCase(title.trim());
         Item.TooltipContext context = client.level == null
                 ? Item.TooltipContext.EMPTY : Item.TooltipContext.of(client.level);
         List<MenuEntry> entries = new ArrayList<>();
         for (var slot : screen.getMenu().slots) {
             if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
-            List<String> tooltip = new ArrayList<>();
+            var stack = slot.getItem();
             try {
-                for (var line : slot.getItem().getTooltipLines(context, client.player, TooltipFlag.NORMAL)) {
+                String name = stack.getHoverName().getString();
+                if (!slotMenu && !isHotmEntry(name)) continue;
+                List<String> tooltip = new ArrayList<>();
+                for (var line : stack.getTooltipLines(context, client.player, TooltipFlag.NORMAL)) {
                     tooltip.add(line.getString());
                 }
+                entries.add(new MenuEntry(name, tooltip));
             } catch (RuntimeException ignored) {
-                continue;
+                // A broken item supplied by another mod must not interrupt the other trackers.
             }
-            entries.add(new MenuEntry(slot.getItem().getHoverName().getString(), tooltip));
         }
 
         String selected = selectedName(title, entries);
@@ -59,10 +63,14 @@ public final class HotmSlotTracker {
         return "";
     }
 
+    static boolean isHotmEntry(String name) {
+        return "Heart of the Mountain".equalsIgnoreCase(name.trim())
+                || MENU_TITLE.equalsIgnoreCase(name.trim());
+    }
+
     static String currentSelection(List<MenuEntry> entries) {
         for (MenuEntry entry : entries) {
-            if (!"Heart of the Mountain".equalsIgnoreCase(entry.name().trim())
-                    && !MENU_TITLE.equalsIgnoreCase(entry.name().trim())) continue;
+            if (!isHotmEntry(entry.name())) continue;
             for (String line : entry.tooltip()) {
                 String value = line.trim();
                 if (value.regionMatches(true, 0, "Current:", 0, "Current:".length())) {

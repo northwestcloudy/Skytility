@@ -47,8 +47,12 @@ final class FishingHookResolver {
         }
 
         if (fallbackHookId != NO_HOOK) {
-            boolean stillLoaded = candidates.stream().anyMatch(candidate -> candidate.id() == fallbackHookId);
-            if (stillLoaded) return fallbackHookId;
+            // Owner metadata can arrive after an apparently ownerless lava hook.
+            for (Candidate candidate : candidates) {
+                if (candidate.id() == fallbackHookId && candidate.ownership() != Ownership.OTHER_PLAYER) {
+                    return fallbackHookId;
+                }
+            }
             fallbackHookId = NO_HOOK;
         }
 

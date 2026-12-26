@@ -12,6 +12,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -32,6 +33,7 @@ public final class DungeonQuickViewService {
     private final Clock clock;
     private final Map<String, Entry> cache = new HashMap<>();
     private final Map<String, CompletableFuture<DungeonQuickViewSnapshot>> inFlight = new HashMap<>();
+    private long session;
 
     public DungeonQuickViewService(QcaApiClient apiClient, Clock clock) {
         this(Objects.requireNonNull(apiClient, "apiClient")::fetchDungeonQuickView, clock);
@@ -70,8 +72,9 @@ public final class DungeonQuickViewService {
             cache.remove(key);
         }
         CompletableFuture<DungeonQuickViewSnapshot> existing = inFlight.get(key);
-        if (existing != null) return existing;
+        if (existing != null && !existing.isDone()) return existing;
 
+        long requestSession = session;
         CompletableFuture<QcaApiClient.Response> network;
         try {
             network = gateway.fetch(target, normalizedFloor);
@@ -93,7 +96,12 @@ public final class DungeonQuickViewService {
                         "The Dungeon quick-view response was for a different query.");
             }
             synchronized (DungeonQuickViewService.this) {
-                cache.put(key, new Entry(snapshot, clock.instant().plus(SESSION_CACHE_TTL)));
+                // A reset can race a response that already finished parsing.
+                if (session == requestSession) {
+                    Instant received = clock.instant();
+                    cache.values().removeIf(entry -> !received.isBefore(entry.validUntil));
+                    cache.put(key, new Entry(snapshot, received.plus(SESSION_CACHE_TTL)));
+                }
             }
             return snapshot;
         });
@@ -117,10 +125,17 @@ public final class DungeonQuickViewService {
         return null;
     }
 
-    public synchronized void reset() {
-        cache.clear();
-        for (CompletableFuture<DungeonQuickViewSnapshot> future : inFlight.values()) future.cancel(true);
-        inFlight.clear();
+    public void reset() {
+        List<CompletableFuture<DungeonQuickViewSnapshot>> pending;
+        synchronized (this) {
+            session++;
+            cache.clear();
+            if (inFlight.isEmpty()) return;
+            pending = List.copyOf(inFlight.values());
+            inFlight.clear();
+        }
+        // cancel() can synchronously remove an entry or start a new load.
+        for (var future : pending) future.cancel(true);
     }
 
     private static DungeonQuickViewException responseFailure(QcaApiClient.Response response) {

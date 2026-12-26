@@ -25,7 +25,7 @@ public final class WardenCooldownSupport {
 
     static boolean captureReady(int entityTicks, int latencyMs, Pose pose) {
         if (pose == Pose.EMERGING || pose == Pose.DIGGING) return false;
-        return Math.max(0, entityTicks) + latencyTicks(latencyMs) >= CAPTURE_COOLDOWN_TICKS;
+        return Math.max(0L, entityTicks) + latencyTicks(latencyMs) >= CAPTURE_COOLDOWN_TICKS;
     }
 
     static int latencyTicks(int latencyMs) {

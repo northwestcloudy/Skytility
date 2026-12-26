@@ -52,8 +52,8 @@ public final class ExternalSky {
 
     record Entry(String file, int start, int full, int fade, int end, boolean additive, float rotation) {
         Layer layer() {
-            if (file == null || !file.matches("[a-z0-9_]{1,64}") || !Float.isFinite(rotation)) {
-                throw new IllegalArgumentException("Invalid sky texture or rotation");
+            if (file == null || !file.matches("[a-z0-9_]{1,64}")) {
+                throw new IllegalArgumentException("Invalid sky texture");
             }
             var texture = Identifier.fromNamespaceAndPath("qcloudy_addition", "textures/sky/" + file + ".png");
             return new Layer(texture, start, full, fade, end, additive, rotation);
@@ -63,6 +63,7 @@ public final class ExternalSky {
     // Times are minutes past midnight. A layer can span midnight.
     public record Layer(Identifier texture, int start, int full, int fade, int end, boolean additive, float rotation) {
         public Layer {
+            if (!Float.isFinite(rotation)) throw new IllegalArgumentException("Invalid sky rotation");
             if (Math.min(Math.min(start, full), Math.min(fade, end)) < 0
                     || Math.max(Math.max(start, full), Math.max(fade, end)) >= 1440
                     || elapsed(full, start) == 0 || elapsed(full, start) > elapsed(fade, start)
@@ -73,6 +74,12 @@ public final class ExternalSky {
 
         private static int elapsed(int minute, int start) {
             return Math.floorMod(minute - start, 1440);
+        }
+
+        public float angle(long ticks) {
+            // Reduce in double precision. Even a finite pack value can overflow a float transform.
+            double rotatedTicks = (double) Math.floorMod(ticks, 24000) * rotation;
+            return (float) ((rotatedTicks % 24000.0) * (2 * Math.PI / 24000.0));
         }
 
         public float opacity(long ticks) {

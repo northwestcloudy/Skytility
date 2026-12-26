@@ -49,8 +49,8 @@ public final class VerticalScrollbar {
             return Interaction.consumed(clamped);
         }
         int page = Math.max(1, geometry.trackHeight() - PAGE_OVERLAP);
-        int target = mouseY < geometry.thumbY() ? clamped - page : clamped + page;
-        return Interaction.consumed(geometry.clampScroll(target));
+        long target = mouseY < geometry.thumbY() ? (long) clamped - page : (long) clamped + page;
+        return Interaction.consumed(Math.clamp(target, 0, geometry.maximumScroll()));
     }
 
     public Interaction mouseDragged(int button, double mouseY, int currentScroll) {
@@ -75,8 +75,10 @@ public final class VerticalScrollbar {
         // The grab offset is tied to the current thumb. Moving scroll by wheel
         // while it is held would make the next drag event jump unexpectedly.
         if (dragging) return Interaction.consumed(clamped);
-        int target = clamped - (int) Math.round(vertical * Math.max(1, step));
-        return Interaction.consumed(geometry.clampScroll(target));
+        long delta = Math.round(vertical * Math.max(1, step));
+        if (delta >= clamped) return Interaction.consumed(0);
+        if (delta <= clamped - geometry.maximumScroll()) return Interaction.consumed(geometry.maximumScroll());
+        return Interaction.consumed(clamped - (int) delta);
     }
 
     public boolean contains(double mouseX, double mouseY) {

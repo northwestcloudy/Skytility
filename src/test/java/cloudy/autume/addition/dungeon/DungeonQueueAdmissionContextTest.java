@@ -12,6 +12,32 @@ final class DungeonQueueAdmissionContextTest {
     private static final DungeonFloor F7 = new DungeonFloor("F7");
 
     @Test
+    void readsAQueuedScoreboardOnlyOnce() {
+        DungeonQueueAdmissionContext context = new DungeonQueueAdmissionContext();
+        var rows = List.of("Queued: The Catacombs", "Tier: Floor VII").iterator();
+        context.update(() -> rows);
+        assertTrue(context.allows(F7));
+    }
+
+    @Test
+    void invalidOrConflictingTiersCannotReuseThePreviousFloor() {
+        for (List<String> rows : List.of(
+                List.of("Tier: Floor 17"),
+                List.of("Tier: Floor VIII"),
+                List.of("Tier: Floor VI", "Tier: Floor VII"),
+                List.of("Queued: Master Mode The Catacombs", "Tier: Floor VII"),
+                List.of("Tier: Floor VII", "⏣ The Catacombs (F7)"))) {
+            var context = new DungeonQueueAdmissionContext();
+            context.update(List.of("Queued: The Catacombs", "Tier: Floor VII"));
+            var mixed = new java.util.ArrayList<>(rows);
+            mixed.add("Queued: The Catacombs");
+            context.update(mixed);
+            assertFalse(context.allows(F7), mixed.toString());
+            assertFalse(context.allows(new DungeonFloor("M7")), mixed.toString());
+        }
+    }
+
+    @Test
     void ownListingIsAllowedInHubAndWhileMatchingQueueIsVisible() {
         DungeonQueueAdmissionContext context = new DungeonQueueAdmissionContext();
 
@@ -96,5 +122,15 @@ final class DungeonQueueAdmissionContextTest {
 
         assertTrue(context.allows(F7));
         assertNotEquals(departedGeneration, context.generation());
+    }
+
+    @Test
+    void hiddenFormattingStillAllowsAFullTierButNeverAnInvalidSuffix() {
+        for (String whitespace : List.of("\u200b", "\u2060", "\u202f", "\ufeff", "\u00a0")) {
+            assertTrue(DungeonFloor.fromScoreboard(List.of("Queued: The Catacombs",
+                    "Tier:" + whitespace + " Floor VII" + whitespace)).filter(F7::equals).isPresent());
+            assertTrue(DungeonFloor.fromScoreboard(List.of("Queued: The Catacombs",
+                    "Tier: Floor 1" + whitespace + "7")).isEmpty());
+        }
     }
 }

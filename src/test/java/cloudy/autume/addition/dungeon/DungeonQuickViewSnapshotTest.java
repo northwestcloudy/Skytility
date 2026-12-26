@@ -82,6 +82,45 @@ final class DungeonQuickViewSnapshotTest {
             "\"requirementsEvidence\":" + REQUIREMENTS_EVIDENCE + ",\n\"metadata\":");
 
     @Test
+    void integerEvidenceMustNotRoundOrSaturateThroughDouble() {
+        for (String value : List.of("9223372036854775808", "312.00000000000000001", "1e-500", "-1e-500")) {
+            var snapshot = DungeonQuickViewSnapshot.parse(JSON_WITH_REQUIREMENTS
+                    .replace("\"value\":312", "\"value\":" + value));
+            assertFalse(snapshot.requirementsEvidenceTrusted(), value);
+            assertNull(snapshot.requirementsEvidence().floorCompletions().value());
+        }
+        for (long value : List.of(0L, 9_007_199_254_740_993L, Long.MAX_VALUE)) {
+            var snapshot = DungeonQuickViewSnapshot.parse(JSON_WITH_REQUIREMENTS
+                    .replace("\"value\":312", "\"value\":" + value));
+            assertTrue(snapshot.requirementsEvidenceTrusted());
+            assertEquals(value, snapshot.requirementsEvidence().floorCompletions().value());
+        }
+    }
+
+    @Test
+    void truncatedIdentityAndFloorPrefixesDoNotValidateAdmissionEvidence() {
+        for (String data : List.of(
+                JSON_WITH_REQUIREMENTS.replace("\"responseFloor\":\"M7\"", "\"responseFloor\":\"M70\""),
+                JSON_WITH_REQUIREMENTS.replace("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "1-2-3-4-5"),
+                JSON_WITH_REQUIREMENTS.replace("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                        "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb1"))) {
+            assertFalse(DungeonQuickViewSnapshot.parse(data).requirementsEvidenceTrusted());
+        }
+        assertThrows(DungeonQuickViewException.class, () -> DungeonQuickViewSnapshot.parse(
+                JSON.replace("\"name\":\"GhostsTM\"", "\"name\":\"Player01234567890\"")));
+    }
+
+    @Test
+    void internallyConsistentResponseMustStillMatchTheLocalListingFloor() {
+        var snapshot = DungeonQuickViewSnapshot.parse(JSON_WITH_REQUIREMENTS);
+        assertTrue(snapshot.requirementsEvidenceTrusted());
+        assertEquals("", snapshot.requirementsEvidenceBlockerFor(DungeonFloorKey.M7));
+        assertEquals("FLOOR_MISMATCH", snapshot.requirementsEvidenceBlockerFor(DungeonFloorKey.F7));
+        assertEquals("UNSUPPORTED_EVIDENCE", DungeonQuickViewSnapshot.parse(JSON)
+                .requirementsEvidenceBlockerFor(DungeonFloorKey.M7));
+    }
+
+    @Test
     void parsesTheDedicatedBoundedContractAndTriState() {
         DungeonQuickViewSnapshot view = DungeonQuickViewSnapshot.parse(JSON);
         assertEquals("GhostsTM", view.playerName());

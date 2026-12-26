@@ -30,14 +30,15 @@ public final class IslandWeatherParser {
                     + "(?:none|clear|inactive|no active weather)[.!]?$|"
                     + "^(?:the\\s+)?weather\\s+(?:has\\s+)?ended[.!]?$|"
                     + "^weather\\s+is\\s+no\\s+longer\\s+active[.!]?$" );
+    private static final String UNIT = "(?:d(?:ays?)?|h(?:ours?|rs?)?|m(?:in(?:ute)?s?)?|s(?:ec(?:ond)?s?)?)";
+    private static final String CLOCK_TEXT = "([0-9]{1,3}):([0-9]{2})(?::([0-9]{2}))?\\b";
     private static final Pattern TIMER_MARKER = Pattern.compile(
             "(?i)\\b(?:ends?\\s+in|remaining|time\\s+left)\\s*[:：-]?\\s*"
-                    + "((?:[0-9]+\\s*(?:d(?:ays?)?|h(?:ours?|rs?)?|m(?:in(?:ute)?s?)?|s(?:ec(?:ond)?s?)?)\\s*)+"
-                    + "|[0-9]{1,3}:[0-9]{2}(?::[0-9]{2})?)\\b" );
+                    + "(?=" + CLOCK_TEXT + "|[0-9]+\\s*" + UNIT + "(?:\\b|(?=[0-9])))");
     private static final Pattern DURATION_PART = Pattern.compile(
-            "(?i)([0-9]+)\\s*(d(?:ays?)?|h(?:ours?|rs?)?|m(?:in(?:ute)?s?)?|s(?:ec(?:ond)?s?)?)\\b" );
-    private static final Pattern CLOCK = Pattern.compile(
-            "^([0-9]{1,3}):([0-9]{2})(?::([0-9]{2}))?$" );
+            "(?i)\\s*([0-9]+)\\s*(" + UNIT + ")(?:\\b|(?=[0-9]))");
+    private static final Pattern CLOCK = Pattern.compile(CLOCK_TEXT);
+    private static final Pattern LINE_BREAK = Pattern.compile("\\R");
     private static final Pattern SEVERITY = Pattern.compile(
             "(?i)^(?:mild|extreme)\\s+|\\s*\\((?:mild|extreme)\\)\\s*$" );
 
@@ -71,6 +72,10 @@ public final class IslandWeatherParser {
         }
         for (int index = 0; index < lines.size(); index++) {
             String line = lines.get(index);
+            // Most Tab, sidebar and action bar lines cannot begin any supported message.
+            // Keep whole lines for label/value pairs and score glyphs above.
+            String lower = line.toLowerCase(Locale.ROOT);
+            if (!lower.contains("weather") && !lower.contains("begun") && !lower.contains("active")) continue;
             if (CLEAR.matcher(line).matches()) return ParseResult.clear();
 
             if (LABEL_ONLY.matcher(line).matches()) {
@@ -132,9 +137,9 @@ public final class IslandWeatherParser {
     private static long explicitDuration(String line) {
         Matcher marker = TIMER_MARKER.matcher(line);
         if (!marker.find()) return -1L;
-        String value = marker.group(1).trim();
-        Matcher clock = CLOCK.matcher(value);
-        if (clock.matches()) {
+        int cursor = marker.end();
+        Matcher clock = CLOCK.matcher(line).region(cursor, line.length());
+        if (clock.lookingAt()) {
             long first = Long.parseLong(clock.group(1));
             long second = Long.parseLong(clock.group(2));
             String third = clock.group(3);
@@ -144,10 +149,12 @@ public final class IslandWeatherParser {
         }
 
         long seconds = 0L;
-        boolean found = false;
-        Matcher part = DURATION_PART.matcher(value);
-        while (part.find()) {
-            found = true;
+        // Consume one unit at a time. A repeated regex group can overflow the Java
+        // stack on long input, and a word boundary alone misses the "1h" in "1h20m".
+        int seen = 0;
+        Matcher part = DURATION_PART.matcher(line);
+        while (part.region(cursor, line.length()).lookingAt()) {
+            cursor = part.end();
             long amount;
             try {
                 amount = Long.parseLong(part.group(1));
@@ -155,6 +162,9 @@ public final class IslandWeatherParser {
                 return -1L;
             }
             String unit = part.group(2).toLowerCase(Locale.ROOT);
+            int bit = 1 << (unit.charAt(0) - 'a');
+            if ((seen & bit) != 0) return -1L;
+            seen |= bit;
             long multiplier = unit.startsWith("d") ? 86_400L
                     : unit.startsWith("h") ? 3_600L
                     : unit.startsWith("m") ? 60L : 1L;
@@ -162,14 +172,19 @@ public final class IslandWeatherParser {
                     || seconds > Long.MAX_VALUE - amount * multiplier) return -1L;
             seconds += amount * multiplier;
         }
-        return found ? seconds : -1L;
+        return seen != 0 ? seconds : -1L;
     }
 
     private static List<String> flatten(Iterable<String> receivedTexts) {
         List<String> result = new ArrayList<>();
         for (String raw : receivedTexts) {
             if (raw == null) continue;
-            for (String rawLine : raw.split("\\R")) {
+            if (!LINE_BREAK.matcher(raw).find()) {
+                String line = plain(raw);
+                if (!line.isBlank()) result.add(line);
+                continue;
+            }
+            for (String rawLine : LINE_BREAK.split(raw)) {
                 String line = plain(rawLine);
                 if (!line.isBlank()) result.add(line);
             }

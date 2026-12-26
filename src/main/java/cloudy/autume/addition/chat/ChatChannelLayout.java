@@ -17,27 +17,33 @@ public final class ChatChannelLayout {
                                       List<ChatChannel> channels,
                                       ToIntFunction<ChatChannel> preferredWidth,
                                       ToIntFunction<ChatChannel> compactWidth) {
-        if (inputWidth <= 0 || channels == null || channels.isEmpty()) return List.of();
-        int preferredTotal = total(channels, preferredWidth);
-        boolean compact = preferredTotal > inputWidth;
-        ToIntFunction<ChatChannel> selected = compact ? compactWidth : preferredWidth;
-        int selectedTotal = total(channels, selected);
-        if (selectedTotal > inputWidth) return List.of();
+        if (inputWidth <= 0 || inputY < 2 + HEIGHT + GAP
+                || channels == null || channels.isEmpty()) return List.of();
+        int[] widths = new int[channels.size()];
+        long total = measure(channels, preferredWidth, widths);
+        boolean compact = total > inputWidth;
+        if (compact) total = measure(channels, compactWidth, widths);
+        if (total > inputWidth || inputX + total > Integer.MAX_VALUE) return List.of();
 
         int x = inputX;
-        int y = Math.max(2, inputY - HEIGHT - GAP);
+        int y = inputY - HEIGHT - GAP;
         List<Slot> result = new ArrayList<>(channels.size());
         for (ChatChannel channel : channels) {
-            int width = Math.max(MINIMUM_WIDTH, selected.applyAsInt(channel));
+            int width = widths[result.size()];
             result.add(new Slot(channel, x, y, width, HEIGHT, compact));
             x += width + GAP;
         }
         return List.copyOf(result);
     }
 
-    private static int total(List<ChatChannel> channels, ToIntFunction<ChatChannel> width) {
-        int result = GAP * Math.max(0, channels.size() - 1);
-        for (ChatChannel channel : channels) result += Math.max(MINIMUM_WIDTH, width.applyAsInt(channel));
+    private static long measure(List<ChatChannel> channels, ToIntFunction<ChatChannel> width, int[] widths) {
+        long result = (long) GAP * (channels.size() - 1);
+        int index = 0;
+        for (ChatChannel channel : channels) {
+            int measured = Math.max(MINIMUM_WIDTH, width.applyAsInt(channel));
+            widths[index++] = measured;
+            result += measured;
+        }
         return result;
     }
 

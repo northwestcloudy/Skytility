@@ -15,6 +15,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class DungeonJoinAndFloorTest {
     @Test
+    void tooltipScanGatesKeepOnlyListingScreensAndGroupBuilderClicks() {
+        assertTrue(DungeonPartyFinderFloorTracker.isPartyFinderTitle("§aCatacombs Party Finder (1/2)"));
+        assertTrue(DungeonPartyFinderFloorTracker.isGroupBuilderTitle("  §aGROUP BUILDER§r "));
+        assertFalse(DungeonPartyFinderFloorTracker.isGroupBuilderTitle("Party Finder"));
+        assertFalse(DungeonPartyFinderFloorTracker.isPartyFinderTitle("Group Builder"));
+        for (String title : List.of("Inventory", "Bank", "What starts with: 'A'?",
+                "Change all to same color!", "Group Builder Help", "")) {
+            assertFalse(DungeonPartyFinderFloorTracker.isPartyFinderTitle(title));
+            assertFalse(DungeonPartyFinderFloorTracker.isGroupBuilderTitle(title));
+        }
+    }
+
+    @Test
     void acceptsOnlyDungeonFinderJoinMessages() {
         assertEquals("GhostsTM", DungeonJoinParser.newcomer(
                 "§dParty Finder §f> §b[MVP+] GhostsTM §ejoined the dungeon group! (§bArcher Level 9§e)")

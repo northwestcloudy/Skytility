@@ -48,7 +48,7 @@ public final class HuntingTextParser {
             "(?i)(?:❄\\s*)?\\bCold\\s*(?:[:：]|➜)?\\s*([0-9]{1,3})\\b");
     private static final Pattern CLOCK = Pattern.compile("\\b([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?\\b");
     private static final Pattern DURATION_PART = Pattern.compile(
-            "(?i)([0-9]+)\\s*(days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\\b");
+            "(?i)(?<![0-9])([0-9]+)\\s*(days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)(?=\\b|[0-9])");
     private static final Pattern TREE_CRITTER_TIMER = Pattern.compile(
             "(?i)\\bCritter\\s+in\\s*:\\s*((?:[0-9]+\\s*(?:h|m|s)\\s*){1,3}|[0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?)\\b");
     private static final Pattern PERSONAL_TREE_GIFT_REWARDS = Pattern.compile(
@@ -73,6 +73,9 @@ public final class HuntingTextParser {
     public static final List<String> WUMPA_PREREQUISITES = List.copyOf(
             SAFARI_CRITTERS.get("Icy").stream().filter(name -> !name.equals("Wumpa")).toList());
     public static final Map<String, ShardRarity> SAFARI_CRITTER_RARITIES = safariCritterRarities();
+    private static final List<Map.Entry<String, ShardRarity>> LOWERCASE_RARITIES =
+            SAFARI_CRITTER_RARITIES.entrySet().stream()
+                    .map(entry -> Map.entry(entry.getKey().toLowerCase(Locale.ROOT), entry.getValue())).toList();
     public static final Set<String> QUEST_ITEMS = Set.of(
             "Bag of Seeds", "Flavor-packed Fish", "Icebreaker", "Lime Gem", "Lush Lily Pad",
             "Shining Coin", "Soothing Incense", "Orange Gem", "Purple Gem", "Wholesale Wheat",
@@ -280,7 +283,8 @@ public final class HuntingTextParser {
             Matcher donation = BENEFACTOR_DONATION.matcher(line);
             if (!donation.matches()) continue;
             String temple = titleCase(donation.group(1)) + " Temple";
-            long seconds = durationSeconds(donation.group(2));
+            long seconds = parsedDuration(donation.group(2));
+            if (seconds < 0) return BenefactorUpdate.EMPTY;
             return new BenefactorUpdate(true, true, seconds, true, temple,
                     benefactorEffect(temple), line);
         }
@@ -298,7 +302,9 @@ public final class HuntingTextParser {
             if (!(BENEFACTOR_WORD.matcher(line).find() || lineLower.contains("remaining")
                     || lineLower.contains("time left") || lineLower.contains("expires")
                     || lineLower.contains("active donation"))) continue;
-            remaining = Math.max(remaining, durationSeconds(line));
+            long seconds = parsedDuration(line);
+            if (seconds < 0) return BenefactorUpdate.EMPTY;
+            remaining = Math.max(remaining, seconds);
         }
         boolean observed = inactive || explicitActive || remaining > 0;
         if (!observed) return BenefactorUpdate.EMPTY;
@@ -345,7 +351,8 @@ public final class HuntingTextParser {
         if (!active) return ContestSnapshot.EMPTY;
         int currentIndex = bracketIndex(score);
         long next = explicitNext >= 0 ? explicitNext
-                : explicitRemaining >= 0 && score >= 0 ? score + explicitRemaining : nextThreshold(score);
+                : explicitRemaining >= 0 && score >= 0 && score <= Long.MAX_VALUE - explicitRemaining
+                ? score + explicitRemaining : nextThreshold(score);
         long remaining = explicitRemaining >= 0 ? explicitRemaining
                 : score < 0 || next < 0 ? -1 : Math.max(0, next - score);
         String bracket = currentBracket.isBlank() && currentIndex >= 0 ? BRACKET_NAMES[currentIndex] : currentBracket;
@@ -365,7 +372,11 @@ public final class HuntingTextParser {
         if (critter.isBlank()) return null;
         int amount = 1;
         Matcher amountMatcher = CAPTURE_AMOUNT.matcher(line);
-        while (amountMatcher.find()) amount = Math.max(amount, Integer.parseInt(amountMatcher.group(1)));
+        while (amountMatcher.find()) {
+            int received = receivedCount(amountMatcher.group(1));
+            if (received < 0) return null;
+            amount = Math.max(amount, received);
+        }
         String shard = critter + " Shard";
         return new Capture(critter, shard, amount, lootShare, lower.contains("sparkling"));
     }
@@ -388,7 +399,18 @@ public final class HuntingTextParser {
     public static CritterProgress critterProgress(String raw) {
         Matcher matcher = CRITTER_PROGRESS.matcher(plain(raw));
         if (!matcher.find()) return null;
-        return new CritterProgress(matcher.group(1), Integer.parseInt(matcher.group(2)), Integer.parseInt(matcher.group(3)));
+        int current = receivedCount(matcher.group(2));
+        int target = receivedCount(matcher.group(3));
+        if (current < 0 || target <= 0) return null;
+        return new CritterProgress(matcher.group(1), current, target);
+    }
+
+    private static int receivedCount(String value) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException ignored) {
+            return -1;
+        }
     }
 
     public static int cold(Iterable<String> lines) {
@@ -403,8 +425,8 @@ public final class HuntingTextParser {
     public static ShardRarity critterRarity(String rawEntityName) {
         String lower = plain(rawEntityName).toLowerCase(Locale.ROOT);
         if (lower.isBlank()) return null;
-        for (Map.Entry<String, ShardRarity> entry : SAFARI_CRITTER_RARITIES.entrySet()) {
-            if (lower.contains(entry.getKey().toLowerCase(Locale.ROOT))) return entry.getValue();
+        for (Map.Entry<String, ShardRarity> entry : LOWERCASE_RARITIES) {
+            if (lower.contains(entry.getKey())) return entry.getValue();
         }
         return null;
     }
@@ -421,16 +443,29 @@ public final class HuntingTextParser {
     }
 
     public static long durationSeconds(String raw) {
+        return Math.max(0L, parsedDuration(raw));
+    }
+
+    // Preserve a real zero-second timer while rejecting durations that cannot be stored in milliseconds.
+    private static long parsedDuration(String raw) {
         String line = plain(raw);
         long seconds = 0;
         Matcher part = DURATION_PART.matcher(line);
         while (part.find()) {
-            long value = Long.parseLong(part.group(1));
-            String unit = part.group(2).toLowerCase(Locale.ROOT);
-            if (unit.startsWith("d")) seconds += value * 86_400;
-            else if (unit.startsWith("h")) seconds += value * 3600;
-            else if (unit.startsWith("m")) seconds += value * 60;
-            else seconds += value;
+            long value;
+            try {
+                value = Long.parseLong(part.group(1));
+            } catch (NumberFormatException ignored) {
+                return -1;
+            }
+            int multiplier = switch (Character.toLowerCase(part.group(2).charAt(0))) {
+                case 'd' -> 86_400;
+                case 'h' -> 3_600;
+                case 'm' -> 60;
+                default -> 1;
+            };
+            if (value > (Long.MAX_VALUE / 1_000L - seconds) / multiplier) return -1;
+            seconds += value * multiplier;
         }
         Matcher clock = CLOCK.matcher(line);
         if (clock.find()) {
@@ -440,7 +475,7 @@ public final class HuntingTextParser {
             seconds += third == null ? first * 60 + second
                     : first * 3600 + second * 60 + Long.parseLong(third);
         }
-        return seconds;
+        return seconds > Long.MAX_VALUE / 1_000L ? -1 : seconds;
     }
 
     /** Parses the floating countdown already rendered by a Tree Protection Order. */
@@ -448,7 +483,8 @@ public final class HuntingTextParser {
         Matcher matcher = TREE_CRITTER_TIMER.matcher(plain(raw));
         if (!matcher.find()) return null;
         String display = matcher.group(1).trim().replaceAll("\\s+", " ");
-        return new TreeCritterTimer(display, durationSeconds(display));
+        long seconds = parsedDuration(display);
+        return seconds < 0 ? null : new TreeCritterTimer(display, seconds);
     }
 
     private static String trackedTreeGiftLoot(String raw, Map<String, Boolean> enabled) {

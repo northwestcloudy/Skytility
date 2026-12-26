@@ -7,6 +7,7 @@ import cloudy.autume.addition.tracker.HypixelSessionTracker;
 import cloudy.autume.addition.tracker.IslandArea;
 import cloudy.autume.addition.tracker.LocationTracker;
 import cloudy.autume.addition.tracker.TabListTracker;
+import com.google.common.collect.MapMaker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Display;
@@ -21,16 +22,16 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 
 /** Client render decisions only. Never change a server entity, its name or its team. */
 public final class MobNameplates {
     private record Decision(long tick, String text, boolean hide) {}
-    private static final Map<Entity, Decision> decisions = new WeakHashMap<>();
+    // Entity.equals compares numeric IDs, which may be reused by a new entity during the same tick.
+    private static final Map<Entity, Decision> decisions = new MapMaker().weakKeys().makeMap();
     private static List<String> sidebar, tab;
     private static IslandArea area;
     private static boolean dungeon;
-    private static List<String> objectives = List.of();
+    private static MobNameplateRules.Labels labels;
     private static final Set<String> bossTitles = new HashSet<>();
     private static long barTick = Long.MIN_VALUE;
     private static int barCount;
@@ -50,7 +51,7 @@ public final class MobNameplates {
             dungeon = LocationTracker.isDungeon();
             sidebar = LocationTracker.scoreboardLines();
             tab = TabListTracker.lines();
-            objectives = MobNameplateRules.objectives(sidebar, tab);
+            labels = new MobNameplateRules.Labels(area, dungeon, MobNameplateRules.objectives(sidebar, tab));
             barTick = Long.MIN_VALUE;
             decisions.clear();
         }
@@ -60,9 +61,8 @@ public final class MobNameplates {
         updateBossTitles(tick);
         Decision decision = decisions.get(entity);
         if (decision != null && decision.tick == tick && decision.text.equals(text)) return decision.hide;
-        String name = MobNameplateRules.ordinaryName(text, area, dungeon);
-        boolean hide = name != null && !bossTitles.contains(name)
-                && !MobNameplateRules.targeted(name, objectives) && !hasMarker(entity);
+        String name = labels.candidate(text);
+        boolean hide = name != null && !bossTitles.contains(name) && !hasMarker(entity);
         decisions.put(entity, new Decision(tick, text, hide));
         return hide;
     }
@@ -91,10 +91,10 @@ public final class MobNameplates {
             if (dx * dx + dz * dz > 0.25 * 0.25) return false;
             if (other instanceof ArmorStand && other.isCustomNameVisible()) {
                 Component line = other.getCustomName();
-                return line != null && MobNameplateRules.isMarker(line.getString());
+                return line != null && labels.marker(line.getString());
             }
             if (other instanceof Display.TextDisplay text && text.textRenderState() != null)
-                return MobNameplateRules.isMarker(text.textRenderState().text().getString());
+                return labels.marker(text.textRenderState().text().getString());
             return false;
         }).isEmpty();
     }

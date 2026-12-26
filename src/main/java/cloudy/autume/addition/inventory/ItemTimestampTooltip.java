@@ -8,13 +8,12 @@ import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
+import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
-import java.time.format.FormatStyle;
-import java.time.temporal.ChronoField;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -64,20 +63,26 @@ public final class ItemTimestampTooltip {
             Matcher matcher = DURATION.matcher(plain);
             while (matcher.find()) if (!matcher.group().isBlank()) lastMatch = matcher.toMatchResult();
             if (lastMatch == null) continue;
-            long years = group(lastMatch, "years");
-            long days = group(lastMatch, "days");
-            long hours = group(lastMatch, "hours");
-            long minutes = group(lastMatch, "minutes");
-            long seconds = group(lastMatch, "seconds");
-            if (years + days + hours + minutes + seconds == 0) continue;
             ZonedDateTime baseline = type.relative ? lastTimer : ZonedDateTime.now(HYPIXEL_ZONE);
             if (baseline == null) continue;
-            ZonedDateTime completion = baseline.plusYears(years).plusDays(days).plusHours(hours)
-                    .plusMinutes(minutes).plusSeconds(seconds);
-            lastTimer = completion;
-            lines.add(++index, Component.literal(ModText.get(type.translationKey) + ": ")
-                    .withStyle(ChatFormatting.GRAY)
-                    .append(Component.literal(format(completion.toInstant())).withStyle(ChatFormatting.AQUA)));
+            try {
+                long years = group(lastMatch, "years");
+                long days = group(lastMatch, "days");
+                long hours = group(lastMatch, "hours");
+                long minutes = group(lastMatch, "minutes");
+                long seconds = group(lastMatch, "seconds");
+                if ((years | days | hours | minutes | seconds) == 0) continue;
+                ZonedDateTime completion = baseline.plusYears(years).plusDays(days).plusHours(hours)
+                        .plusMinutes(minutes).plusSeconds(seconds);
+                String display = format(completion.toInstant());
+                lastTimer = completion;
+                lines.add(++index, Component.literal(ModText.get(type.translationKey) + ": ")
+                        .withStyle(ChatFormatting.GRAY)
+                        .append(Component.literal(display).withStyle(ChatFormatting.AQUA)));
+            } catch (NumberFormatException | DateTimeException | ArithmeticException ignored) {
+                // Ignore an out-of-range server timer without chaining its duration to a previous event.
+                lastTimer = null;
+            }
         }
     }
 
@@ -87,11 +92,16 @@ public final class ItemTimestampTooltip {
     }
 
     static String format(Instant instant) {
-        ZonedDateTime local = instant.atZone(ZoneId.systemDefault());
-        return switch (ConfigManager.get().inventory.timestampFormat) {
+        return format(instant.atZone(ZoneId.systemDefault()), ConfigManager.get().inventory.timestampFormat);
+    }
+
+    static String format(ZonedDateTime local, String format) {
+        return switch (format) {
             case "LOCAL_12H" -> LOCAL_12H.format(local);
             case "ISO" -> DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(local);
-            case "RFC" -> DateTimeFormatter.RFC_1123_DATE_TIME.format(local);
+            // RFC 1123 has no extended-year encoding. Some item timestamps exceed four digits.
+            case "RFC" -> (local.getYear() < 0 || local.getYear() > 9999
+                    ? DateTimeFormatter.ISO_OFFSET_DATE_TIME : DateTimeFormatter.RFC_1123_DATE_TIME).format(local);
             default -> LOCAL_24H.format(local);
         };
     }
@@ -119,19 +129,21 @@ public final class ItemTimestampTooltip {
         UNTIL_READY("Until ready:", "tooltip.timer.available", false),
         TIME_UNTIL("Time until:", "tooltip.timer.available", false);
 
+        private static final CountdownType[] TYPES = values();
         final String marker;
         final String translationKey;
         final boolean relative;
 
         CountdownType(String marker, String translationKey, boolean relative) {
-            this.marker = marker;
+            this.marker = marker.toLowerCase(Locale.ROOT);
             this.translationKey = translationKey;
             this.relative = relative;
         }
 
         static CountdownType match(String line) {
-            for (CountdownType value : values()) {
-                if (line.toLowerCase(Locale.ROOT).contains(value.marker.toLowerCase(Locale.ROOT))) return value;
+            String lower = line.toLowerCase(Locale.ROOT);
+            for (CountdownType value : TYPES) {
+                if (lower.contains(value.marker)) return value;
             }
             return null;
         }

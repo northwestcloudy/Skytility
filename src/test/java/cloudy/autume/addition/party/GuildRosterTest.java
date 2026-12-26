@@ -69,6 +69,17 @@ final class GuildRosterTest {
     }
 
     @Test
+    void anExplicitInvalidTotalIsNotAnOmittedOptionalTotal() {
+        for (String count : java.util.List.of("10001", "2147483648", "99999999999999999999")) {
+            GuildRoster roster = completeRoster();
+            roster.observe(Component.literal("Guild Name: QCloudy\nOnline Members: 1\n"
+                    + "OnlyOne ●\nOffline Members: 0\nTotal Members: " + count + "\n--------------------"));
+            assertFalse(roster.isKnown(), count);
+            assertFalse(roster.contains("OnlyOne"));
+        }
+    }
+
+    @Test
     void storePersistsAccountScopedCompleteRoster() {
         Path file = temporaryDirectory.resolve("guild.json");
         GuildRosterStore first = new GuildRosterStore(file);

@@ -63,6 +63,13 @@ public record DungeonQuickViewSnapshot(
         return requirementsEvidenceBlocker().isEmpty();
     }
 
+    /** A self-consistent reply for the wrong listing cannot authorize even a local DUPE decision. */
+    String requirementsEvidenceBlockerFor(DungeonFloorKey listingFloor) {
+        String blocker = requirementsEvidenceBlocker();
+        if (!blocker.isEmpty()) return blocker;
+        return requirementsEvidence.floor() == listingFloor ? "" : "FLOOR_MISMATCH";
+    }
+
     /** Returns the precise global blocker, or an empty string when evidence is trusted. */
     public String requirementsEvidenceBlocker() {
         if (requirementsEvidence == null) return "UNSUPPORTED_EVIDENCE";
@@ -90,9 +97,9 @@ public record DungeonQuickViewSnapshot(
                 throw new DungeonQuickViewException("Unsupported Dungeon quick-view schema.");
             }
             JsonObject identity = object(root, "identity");
-            String playerName = string(identity, "name", true, 16);
-            String queryName = string(identity, "queryName", false, 16);
-            UUID playerUuid = uuid(string(identity, "uuid", false, 36));
+            String playerName = identifier(identity, "name", true, 16);
+            String queryName = identifier(identity, "queryName", false, 16);
+            UUID playerUuid = uuid(identifier(identity, "uuid", false, 36));
             Stat catacombs = stat(object(root, "catacombs"));
             JsonObject rawClasses = object(root, "classes");
             EnumMap<DungeonClass, Stat> classes = new EnumMap<>(DungeonClass.class);
@@ -101,7 +108,7 @@ public record DungeonQuickViewSnapshot(
                 classes.put(value, raw == null ? Stat.missing() : stat(raw));
             }
             JsonObject rawFloor = object(root, "floor");
-            FloorStats floor = new FloorStats(string(rawFloor, "id", false, 2),
+            FloorStats floor = new FloorStats(identifier(rawFloor, "id", false, 2),
                     longNumber(rawFloor, "runs"), longNumber(rawFloor, "fastestMs"));
             JsonObject secrets = object(root, "secrets");
             Long total = longNumber(secrets, "total");
@@ -156,16 +163,16 @@ public record DungeonQuickViewSnapshot(
                         floor, "UNSUPPORTED_EVIDENCE");
             }
             JsonObject evidenceIdentity = object(raw, "identity");
-            String evidenceName = string(evidenceIdentity, "name", true, 16);
-            String evidenceQuery = string(evidenceIdentity, "queryName", true, 16);
-            UUID evidenceUuid = uuid(string(evidenceIdentity, "uuid", true, 36));
+            String evidenceName = identifier(evidenceIdentity, "name", true, 16);
+            String evidenceQuery = identifier(evidenceIdentity, "queryName", true, 16);
+            UUID evidenceUuid = uuid(identifier(evidenceIdentity, "uuid", true, 36));
             JsonObject request = object(raw, "request");
-            String requestedFloor = string(request, "floor", true, 2).toUpperCase(Locale.ROOT);
-            String responseFloor = string(request, "responseFloor", true, 2).toUpperCase(Locale.ROOT);
+            String requestedFloor = identifier(request, "floor", true, 2).toUpperCase(Locale.ROOT);
+            String responseFloor = identifier(request, "responseFloor", true, 2).toUpperCase(Locale.ROOT);
             boolean floorMatches = bool(request, "floorMatches");
             JsonObject profile = object(raw, "profile");
             boolean selectionCertain = bool(profile, "selectionCertain");
-            UUID profileId = uuid(string(profile, "id", false, 36));
+            UUID profileId = uuid(identifier(profile, "id", false, 36));
             boolean fresh = bool(raw, "fresh");
 
             if (displayStale || !fresh) unavailable = "SOURCE_STALE";
@@ -246,7 +253,8 @@ public record DungeonQuickViewSnapshot(
                     + normalized.substring(20);
         }
         try {
-            return UUID.fromString(normalized);
+            UUID parsed = UUID.fromString(normalized);
+            return parsed.toString().equalsIgnoreCase(normalized) ? parsed : null;
         } catch (IllegalArgumentException ignored) {
             return null;
         }
@@ -286,6 +294,13 @@ public record DungeonQuickViewSnapshot(
         return result;
     }
 
+    /** Display strings may be shortened, but a prefix must never prove identity or floor. */
+    private static String identifier(JsonObject object, String key, boolean required, int maximum) {
+        String value = string(object, key, required, Integer.MAX_VALUE);
+        if (value.length() > maximum) throw new IllegalArgumentException("Invalid identifier: " + key);
+        return value;
+    }
+
     private static String string(JsonObject object, String key, boolean required, int maximum) {
         JsonElement element = object.get(key);
         if (element == null || element.isJsonNull()) {
@@ -310,12 +325,14 @@ public record DungeonQuickViewSnapshot(
     }
 
     private static Long longNumber(JsonObject object, String key) {
-        Double value = decimal(object, key);
-        if (value == null) return null;
-        if (value < 0 || value > Long.MAX_VALUE || value != Math.rint(value)) {
+        JsonElement element = object.get(key);
+        if (element == null || element.isJsonNull()) return null;
+        if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()) {
             throw new IllegalArgumentException("Invalid integer: " + key);
         }
-        return value.longValue();
+        long value = element.getAsBigDecimal().longValueExact();
+        if (value < 0) throw new IllegalArgumentException("Invalid integer: " + key);
+        return value;
     }
 
     private static Double decimal(JsonObject object, String key) {
@@ -324,8 +341,11 @@ public record DungeonQuickViewSnapshot(
         if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()) {
             throw new IllegalArgumentException("Invalid number: " + key);
         }
-        double value = new BigDecimal(element.getAsString()).doubleValue();
-        if (!Double.isFinite(value) || value < 0) throw new IllegalArgumentException("Invalid number: " + key);
+        BigDecimal exact = element.getAsBigDecimal();
+        double value = exact.doubleValue();
+        if (!Double.isFinite(value) || exact.signum() < 0 || value == 0 && exact.signum() != 0) {
+            throw new IllegalArgumentException("Invalid number: " + key);
+        }
         return value;
     }
 

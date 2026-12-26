@@ -135,6 +135,21 @@ final class ExternalMenusTest {
     }
 
     @Test
+    void protectedGridsAndInvalidHeightsNeverNeedSlotEvidence() {
+        for (var rules : List.of(LEGACY, AUTO)) {
+            for (int rows : new int[]{1, 2, 3, 4, 5, 6}) {
+                assertFalse(rules.keepGrid("Menu", rows));
+                assertEquals(rows == 5 || rows == 6, rules.keepGrid("What starts with: 'A'?", rows));
+            }
+            for (int rows : new int[]{Integer.MIN_VALUE, -1, 0, 7, Integer.MAX_VALUE}) {
+                assertEquals(0, rules.mask("Bank", rows, null));
+            }
+        }
+        assertTrue(AUTO.keepGrid("Ender Chest (1/9)", 6));
+        assertFalse(AUTO.keepGrid("View Ender Chest", 6));
+    }
+
+    @Test
     void bothPackFormatsDeserializeWithOptionalFieldsOmitted() {
         var gson = new Gson();
         assertEquals(LEGACY, gson.fromJson(gson.toJson(LEGACY), Rules.class));

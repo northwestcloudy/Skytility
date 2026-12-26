@@ -131,8 +131,8 @@ public final class QcaApiClient {
         }, requestTimeout.toNanos(), TimeUnit.NANOSECONDS);
 
         transport.whenComplete((response, failure) -> {
-            activeBody.set(null);
             if (!settled.compareAndSet(false, true)) return;
+            activeBody.set(null);
             if (failure != null) {
                 result.completeExceptionally(failure);
                 return;
@@ -147,8 +147,8 @@ public final class QcaApiClient {
             deadline.cancel(false);
             if (result.isCancelled()) {
                 if (!settled.compareAndSet(false, true)) return;
-                transport.cancel(true);
                 BoundedBodySubscriber subscriber = activeBody.getAndSet(null);
+                transport.cancel(true);
                 if (subscriber != null) subscriber.abort(
                         new java.util.concurrent.CancellationException(
                                 "QCA API request was cancelled"));
@@ -223,6 +223,7 @@ public final class QcaApiClient {
         private final int maxBytes;
         private final ByteArrayOutputStream output;
         private final CompletableFuture<byte[]> body = new CompletableFuture<>();
+        private byte[] copyBuffer;
         private Flow.Subscription subscription;
         private boolean finished;
 
@@ -264,9 +265,13 @@ public final class QcaApiClient {
                     finished = true;
                     tooLarge = new ResponseTooLargeException();
                 } else {
-                    byte[] copyBuffer = new byte[Math.min(8192,
-                            Math.max(1, (int) incoming))];
                     for (ByteBuffer item : items) {
+                        if (item.hasArray()) {
+                            output.write(item.array(), item.arrayOffset() + item.position(), item.remaining());
+                            item.position(item.limit());
+                            continue;
+                        }
+                        if (copyBuffer == null) copyBuffer = new byte[Math.min(8192, maxBytes)];
                         while (item.hasRemaining()) {
                             int length = Math.min(item.remaining(), copyBuffer.length);
                             item.get(copyBuffer, 0, length);

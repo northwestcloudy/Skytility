@@ -16,6 +16,7 @@ final class WardenCooldownSupportTest {
         assertEquals(2, WardenCooldownSupport.latencyTicks(100));
         assertTrue(WardenCooldownSupport.captureReady(138, 100, Pose.STANDING));
         assertEquals(0, WardenCooldownSupport.latencyTicks(-1));
+        assertTrue(WardenCooldownSupport.captureReady(Integer.MAX_VALUE, 100, Pose.STANDING));
     }
 
     @Test

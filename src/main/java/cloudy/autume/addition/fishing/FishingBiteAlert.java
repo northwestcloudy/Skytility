@@ -67,8 +67,8 @@ public final class FishingBiteAlert {
         FishingHook directHook = client.player.fishing;
         List<FishingHook> loadedHooks = directHook == null && HOOK_RESOLVER.needsCandidates()
                 ? loadedHooks(client) : List.of();
-        List<FishingHookResolver.Candidate> candidates = loadedHooks.stream()
-                .map(hook -> candidate(client, hook)).toList();
+        List<FishingHookResolver.Candidate> candidates = loadedHooks.isEmpty() ? List.of()
+                : loadedHooks.stream().map(hook -> candidate(client, hook)).toList();
         int directHookId = directHook == null ? FishingHookResolver.NO_HOOK : directHook.getId();
         int hookId = advanceAssociationWindow
                 ? HOOK_RESOLVER.resolve(directHookId, candidates)

@@ -80,4 +80,27 @@ final class ShardPlanningScreenLayoutTest {
         assertEquals(132, ShardPlanningScreen.recipeFieldWidth(304));
         assertEquals(1, ShardPlanningScreen.recipeFieldWidth(40));
     }
+
+    @Test
+    void nonFiniteRatesCannotBeWrittenBackToSettings() {
+        for (String raw : new String[]{"NaN", "Infinity", "-Infinity", "1e999", "", "not a number"}) {
+            assertEquals(42.5, ShardPlanningScreen.parseDouble(raw, 42.5, 0, 100), raw);
+        }
+        assertEquals(100, ShardPlanningScreen.parseDouble("1,000", 42.5, 0, 100));
+        assertEquals(0, ShardPlanningScreen.parseDouble("-1", 42.5, 0, 100));
+    }
+
+    @Test
+    void pricesAndCacheLabelsBelongToTheSameRequest() {
+        var mutable = new java.util.HashMap<String, Double>();
+        mutable.put("C1", 30.0);
+        var sell = new ShardPriceService.Quote(mutable, ShardPriceService.Availability.AVAILABLE, "sell · stale");
+        mutable.put("C1", 45.0);
+        var buy = new ShardPriceService.Quote(mutable, ShardPriceService.Availability.AVAILABLE, "buy");
+        assertEquals(30.0, sell.prices().get("C1"));
+        assertEquals("sell · stale", sell.source());
+        assertEquals(45.0, buy.prices().get("C1"));
+        assertEquals("buy", buy.source());
+        assertTrue(ShardPriceService.Quote.FAILED.prices().isEmpty());
+    }
 }
