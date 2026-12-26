@@ -2,7 +2,7 @@
 
 **Skytility** (formerly **QCloudy Addition**) is a client-only Fabric mod for Hypixel SkyBlock. It offers maps, compact HUDs, pet information, inventory tools and optional party and chat shortcuts.
 
-- **Development build** · Skytility `0.3.14-alpha24+26.3` for Minecraft 26.3.
+- **Development build** · Skytility `0.3.14-alpha25+26.3` for Minecraft 26.3.
 - **[Stable release](https://github.com/northwestcloudy/Skytility/releases/tag/v0.3.13)** · QCloudy Addition 0.3.13 for Minecraft 26.2 and 26.3. The download filenames still start with `QCloudy_Addition-`.
 
 **Upgrading from QCA?** Replace the old mod JAR in `mods` and keep `config/qcloudy_addition.json` in place. Skytility keeps the Fabric ID `qcloudy_addition` and uses your existing settings, HUD layouts and key bindings. Keep your `.qca` and `.qca.zip` packs as they are.
@@ -170,6 +170,10 @@ Inventory and menu tools include the Attribute Shard Fusion Guide, item timestam
 
 **AOTE/AOTV sound settings** never silence teleport tools by default. Instant Transmission and Etherwarp each default to their original sound and can independently use Chorus Teleport, Enderman Teleport, Amethyst Chime, Experience Orb, End Portal Fill, or Shulker Teleport. Custom volume and pitch are continuous 10–200% and 50–200% sliders. Other broad numeric settings—including HUD opacity/scale and cursor-memory duration—use Windows-style draggable sliders and save on release; short discrete choices remain buttons.
 
+## Order terminal tooltips
+
+Starting with **Alpha 25**, hovering over an item in the upper 36 slots of the SkyBlock F7/M7 **Order** terminal (`Click in order!`) no longer opens a vanilla tooltip over the numbers. The numbers and hover highlight stay visible. This works with **Terminal Middle Click** on or off and leaves clicks, inventory tooltips and other terminals unchanged.
+
 ## Terminal Middle Click
 
 **Dungeons → Terminals → Terminal Middle Click** defaults to off and works independently of Dungeon Quick View. In vanilla F7/M7 chest screens, click an occupied upper slot with an empty cursor. Order, Name, Panes and Melody convert each ordinary left click into one middle click. Starting with Alpha 21, **Name** (`What starts with: 'A'?`, five or six rows) also converts each ordinary right click into one middle click. You choose the slot and timing.
@@ -178,7 +182,7 @@ As of **0.3.14-alpha19+26.3**, Match (Same Color / Rubix) keeps both mouse butto
 
 ## Installation
 
-The table lists **QCloudy Addition 0.3.13 Release** downloads. For Skytility Alpha 24, use `Skytility-0.3.14-alpha24+26.3.jar` with the dependencies in the 26.3 row.
+The table lists **QCloudy Addition 0.3.13 Release** downloads. For Skytility Alpha 25, use `Skytility-0.3.14-alpha25+26.3.jar` with the dependencies in the 26.3 row.
 
 | Minecraft | Minimum Fabric Loader | Minimum Fabric API | Playable JAR |
 | --- | --- | --- | --- |

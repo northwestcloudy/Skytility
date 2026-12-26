@@ -4,7 +4,7 @@
 
 ## External resource packs
 
-With **0.3.14-alpha24+26.3**, place the mod JAR in `mods` and the compatible `.qca.zip` or `.qca` file directly in the same instance’s `resourcepacks` folder. Use **Options → Resource Packs** to enable, reorder or disable it. No separate Skytility switch is needed.
+With **0.3.14-alpha25+26.3**, place the mod JAR in `mods` and the compatible `.qca.zip` or `.qca` file directly in the same instance’s `resourcepacks` folder. Use **Options → Resource Packs** to enable, reorder or disable it. No separate Skytility switch is needed.
 
 Keep the full filename and leave the archive packed. A file manager that hides known extensions shows `Example.qca.zip` as `Example.qca` with the ZIP icon. Minecraft can list the ZIP without Skytility, but the resources inside its `qca/` folder require the mod. Renaming an old ZIP does not convert its contents.
 
@@ -68,6 +68,12 @@ Use `/qcawolf status` to check the quest stage and current P1 and P2 states. Aft
 ## Unified settings and HUD control
 
 > **Caution:** Unified Settings Editor and Unified HUD Editor are concept tests, remain disabled by default, and are not yet stable. Provider updates may invalidate recognised paths. Back up provider configuration, use these editors cautiously, and verify writes in the provider-native editor.
+
+### Order terminal tooltips
+
+In SkyBlock F7/M7, Skytility automatically hides vanilla item tooltips over the upper grid of the 36-slot **Order** terminal (`Click in order!`). The numbers and hovered slot highlight remain visible. Your inventory below the grid and all other terminals keep their usual tooltips.
+
+This display change needs no setting and leaves click behavior unchanged. You can keep **Terminal Middle Click** off.
 
 ### Terminal Middle Click
 

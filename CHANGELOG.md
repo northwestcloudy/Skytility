@@ -1,10 +1,14 @@
 # Changelog
 
+## [0.3.14-alpha25] - 2026-12-26
+
+- In SkyBlock F7/M7, the 36-slot **Order** terminal (`Click in order!`) now hides vanilla item tooltips in the upper grid automatically, even with **Terminal Middle Click** off. Numbers, hover highlights and clicks stay unchanged. Your inventory and other terminals keep their tooltips.
+
 ## [0.3.14-alpha24] - 2026-12-26
 
 - Dungeon Quick View can switch connection pools once after a confirmed connection failure. It reuses a working fallback for 60 seconds, then tries the primary on the next lookup. Slow responses and HTTP errors do not trigger a retry.
 - Added local timing diagnostics for slow requests, failures, retries and cooldowns. The network log omits player names, URLs and raw exceptions.
-- Added support for optional server timing and per-lookup timeouts. The matching backend patch requires a separate deployment and has not been deployed.
+- Added support for optional server timing and per-lookup timeouts. The matching backend patch requires a separate deployment.
 
 ## [0.3.14-alpha23] - 2026-12-26
 

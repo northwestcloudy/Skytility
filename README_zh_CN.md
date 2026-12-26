@@ -2,7 +2,7 @@
 
 **Skytility**（原 **QCloudy Addition**）是面向 Hypixel SkyBlock 的 Fabric 纯客户端模组，提供地图、简洁的 HUD、宠物信息、背包工具及可选的组队和聊天快捷指令。
 
-- **开发版** · Skytility `0.3.14-alpha24+26.3`，适用于 Minecraft 26.3。
+- **开发版** · Skytility `0.3.14-alpha25+26.3`，适用于 Minecraft 26.3。
 - **[当前稳定版](https://github.com/northwestcloudy/Skytility/releases/tag/v0.3.13)** · QCloudy Addition 0.3.13，适用于 Minecraft 26.2 和 26.3。安装包仍以 `QCloudy_Addition-` 开头。
 
 **从 QCA 升级时**，只需替换 `mods` 中的旧 JAR，保留原位置的 `config/qcloudy_addition.json`。Skytility 沿用 Fabric ID `qcloudy_addition`，继续使用原有设置、HUD 布局和快捷键。`.qca` 和 `.qca.zip` 资源包也无需改名。
@@ -164,6 +164,10 @@ Quick View 只连接固定的 `https://api.qcloudy.net`；模组不包含也不�
 
 **AOTE/AOTV 传送声音**不会默认静音。普通传送与 Etherwarp 分别默认保留原声，也可独立改成紫颂果传送、末影人传送、紫水晶清响、经验球、末地传送门填充或潜影贝传送；自定义音量使用 10–200% 滑条，音调使用 50–200% 滑条。HUD 透明度/缩放和光标记忆时间等跨度大的数值也统一使用 Windows 风格拖动条，松开即保存；少量离散档位仍保留按钮切换。
 
+## Order 终端的物品提示
+
+从 **Alpha 25** 起，在 SkyBlock F7/M7 的 **Order** 终端（`Click in order!`）中，鼠标移到上方 36 格中的物品时，原版悬停提示会自动隐藏，避免遮挡数字。格子数字和悬停高亮照常显示。无论「终端中键点击」是否开启，这项显示调整都生效，不改变点击行为，也不影响下方背包或其他终端的物品提示。
+
 ## 终端中键点击
 
 「地牢 → 终端 → 终端中键点击」默认关闭，独立于 Dungeon Quick View。开启后，在 F7/M7 原版箱子界面中，光标为空时点击上方有物品的格子，Order、Name、Panes 和 Melody 会将每次普通左键转换为一次中键。从 Alpha 21 起，只有 **Name**（如 `What starts with: 'A'?`，五行或六行）还会将每次普通右键转换为一次中键。玩家自行选择格子和时机。
@@ -172,7 +176,7 @@ Quick View 只连接固定的 `https://api.qcloudy.net`；模组不包含也不�
 
 ## 安装
 
-下表列出 **QCloudy Addition 0.3.13 正式版**的安装包。Skytility Alpha 24 的安装包为 `Skytility-0.3.14-alpha24+26.3.jar`，依赖版本与下表中的 26.3 一致。
+下表列出 **QCloudy Addition 0.3.13 正式版**的安装包。Skytility Alpha 25 的安装包为 `Skytility-0.3.14-alpha25+26.3.jar`，依赖版本与下表中的 26.3 一致。
 
 | Minecraft | Fabric Loader 最低版本 | Fabric API 最低版本 | 安装 JAR |
 | --- | --- | --- | --- |

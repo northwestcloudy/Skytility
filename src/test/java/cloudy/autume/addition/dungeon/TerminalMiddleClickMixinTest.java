@@ -19,6 +19,12 @@ final class TerminalMiddleClickMixinTest {
         assertTrue(hasInjectedMethod("qca$captureGroupBuilderFloor"));
     }
 
+    @Test
+    void separatesSlotTooltipsFromHoverHighlights() {
+        assertTrue(hasInjectedMethod("qca$skipSlotTooltip"));
+        assertTrue(hasInjectedMethod("qca$skipDecorationHover"));
+    }
+
     private static boolean hasInjectedMethod(String name) {
         return Arrays.stream(AbstractContainerScreen.class.getDeclaredMethods())
                 .anyMatch(method -> method.getName().contains(name));

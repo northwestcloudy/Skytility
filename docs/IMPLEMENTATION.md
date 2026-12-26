@@ -13,7 +13,7 @@ QCloudy Addition Release `0.3.13` targets Minecraft 26.2 and 26.3. See the [inst
 
 ## External resource packs
 
-**0.3.14-alpha24+26.3** supports two ZIP layouts for local files directly inside `resourcepacks`. Both use a root `pack.mcmeta` and an optional root `pack.png`. Minecraft validates the metadata and manages pack selection, order and reloads. Skytility reads resources directly from the archive without extracting files to disk or executing code.
+**0.3.14-alpha25+26.3** supports two ZIP layouts for local files directly inside `resourcepacks`. Both use a root `pack.mcmeta` and an optional root `pack.png`. Minecraft validates the metadata and manages pack selection, order and reloads. Skytility reads resources directly from the archive without extracting files to disk or executing code.
 
 - Original `.qca` packs keep `assets/` at the root. Skytility extends vanilla pack discovery to recognize the suffix.
 - For `.qca.zip`, move the resource tree under `qca/assets/`, preserving all paths below `assets/`. Minecraft can list the ZIP from its root metadata. Skytility reads the `qca/` overlay when the pack is selected. Without Skytility, the overlay is inactive.
@@ -554,7 +554,7 @@ A validated Profile with matching identity on a fallback retry makes that pool t
 
 `DungeonQuickViewAttempt` logs failed attempts, retries and attempts lasting at least 5 seconds locally. Java exposes no separate connection-complete callback. Only confirmed connection failures use `connect`. Other failures before headers use `await_headers` and failed reads after headers use `body`. Diagnostics distinguish the protocol preference from the negotiated protocol. Only after headers arrive can they report the actual protocol, time to headers and body duration. A separate entry records the service cooldown.
 
-The matching backend patch needs a separate deployment and has not been deployed. The client accepts a single `Server-Timing` metric such as `app;dur=123.4` with a duration from 0 to 60,000 ms. It treats HTTP 504 as an isolated lookup timeout only when the code is exactly `QUICK_VIEW_TIMEOUT` and no valid delay is specified. Other 504 responses and HTTP 503 still count as service failures.
+The matching backend patch requires a separate deployment. The client accepts a single `Server-Timing` metric such as `app;dur=123.4` with a duration from 0 to 60,000 ms. It treats HTTP 504 as an isolated lookup timeout only when the code is exactly `QUICK_VIEW_TIMEOUT` and no valid delay is specified. Other 504 responses and HTTP 503 still count as service failures.
 
 A response timeout, invalid snapshot, identity mismatch or confirmed missing player affects only that lookup. A service failure pauses new requests for 30 seconds by default. When the server specifies a delay, Skytility uses the longer positive integer from the `Retry-After` header and the `retryAfterSeconds` field, capped at one hour. HTTP 429 without a delay uses 30 seconds. Late successes cannot end a rate limit early.
 
@@ -574,6 +574,12 @@ The source FastAPI service exposes one bounded Dungeon response. It resolves the
 
 `MarketManager` remains for the Shard Planner and fixed market API. It refreshes Bazaar every 60 seconds, active AH every 120 seconds, ended auctions every 30 seconds, and static resources every six hours; Dungeon requests do not start or accelerate collectors.
 Release-check state and a confirmed remote result are process-memory only; no update response, notification history, username, UUID, or server address is persisted.
+
+## Order terminal tooltips
+
+Starting with Alpha 25, Skytility suppresses the vanilla item tooltip only when the current SkyBlock floor is F7 or M7, the upper container has exactly 36 slots, the title matches `Click in order!` and the hovered item is in that upper container. The inventory below the grid, other terminals and unconfirmed contexts retain vanilla tooltips.
+
+This local rendering change runs independently of `dungeons.terminalMiddleClick`. It leaves stack counts, slot highlighting and input handling intact. Hovering sends no container input.
 
 ## Terminal Middle Click
 
