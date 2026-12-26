@@ -4,7 +4,7 @@
 
 Skytility combines readable maps, content-aware HUDs, fishing and hunting alerts, pet information, Century Cake timers, deployable expiry warnings, and a complete offline Attribute Shard guide and planner in one function-first interface.
 
-> **QCloudy Addition is now Skytility.** The current stable release, **0.3.13**, still uses the original name. Choose the file for Minecraft 26.2 or 26.3 and check the [installation requirements](#installation). Keep `config/qcloudy_addition.json` in place when upgrading.
+> **QCloudy Addition is now Skytility.** Replace the old JAR with one build for Minecraft 26.2 or 26.3 and keep `config/qcloudy_addition.json`. Your settings, HUD layout, bindings and compatible resource packs carry over. See [installation](#installation).
 
 ## Experimental unified editors
 
@@ -14,7 +14,15 @@ When explicitly enabled and confirmed, Skytility can discover recognised capabil
 
 ## Highlights
 
-### What changed in Release 0.3.13
+### Release 0.3.14
+
+- **Player Appearance** adjusts head and body proportions, armor thickness, held items and each first-person hand. Try Chibi or Small, hide an empty hand, choose one- or two-handed maps or show your own name tag in either third-person view.
+- **Fairy Soul Waypoints** adds the Hub (81), Golemforge (15) and Deep Caverns (22). Your progress on the two original islands carries over.
+- **Nameplate filters** can hide regular mobs while keeping bosses, minibosses, M7 dragons, special encounters and recognized quest targets visible. A separate Wolf Slayer option hides summoned wolf nameplates and matching owner labels while preserving boss names and health.
+- **Shortcuts** take you to Restless Cave with `/cave` or `/warp cave`. Optionally use middle-click for `/ld` with chat and menus closed.
+- **External packs** can customize menus and item models. Minecraft 26.3 also supports custom Overworld skies. Put a compatible `.qca.zip` or `.qca` archive in `resourcepacks` and enable it in Minecraft.
+
+### Wolf Slayer and Dungeon pets
 
 - **SLAYER → Wolf Slayer → Wolf Slayer Helper** highlights your visible boss in cyan. In Sven T5 P1, an outline previews the target. The helper tints the confirmed host in P1 and P2 and checks ownership again after each cocoon from The Primordial. Use `/qcawolf status` for local diagnostics.
 - The helper defaults to off. Upgrading from an Alpha with either highlight active enables the full helper, including possession checks. A disabled legacy master switch or a HUD-only setup keeps it off.
@@ -41,7 +49,9 @@ When explicitly enabled and confirmed, Skytility can discover recognised capabil
 - Evidence version 2 computes average Secrets from only the selected Profile's Dungeon Secrets and explicit F1–F7/M1–M7 completions. Entrance, totals, account achievements, and blood-mob compensation are excluded; confirmed Mage newcomers skip this rule. Older version-1 responses remain readable but keep this rule UNKNOWN. The service's inventory-coverage fix prevents ordinary inventory metadata from falsely marking weapon coverage incomplete; a missing or damaged real container still leaves absence unknown.
 - The mod provides no generic `//pv` or `/qpv` Profile Viewer.
 
-- **F7/M7 Terminal Middle Click** is off by default. In 0.3.13, it converts one ordinary left click to one middle click in Order, Name, Panes, Same Color and Melody. In 0.3.14 Alpha 21, Name also accepts right clicks and Match (Same Color) keeps both directions. Select Color stays unchanged. You choose the slot and timing.
+- **Dungeon Quick View** continues with later arrivals after a timeout. A failed connection can be retried once. Slow responses and HTTP errors do not trigger retries.
+- **F7/M7 Terminal Middle Click** is off by default. With it on, five- and six-row Name puzzles convert both ordinary left and right clicks. Order, Panes and Melody convert only ordinary left clicks. Match keeps both directions and Select Color retains its usual controls. You choose each slot and time each click.
+- **Order** automatically hides item tooltips in its 36-slot puzzle grid, keeping the numbers, hover highlights and inventory tooltips visible. This also works with click conversion off.
 
 ### Chat and party controls
 
@@ -69,16 +79,16 @@ When explicitly enabled and confirmed, Skytility can discover recognised capabil
 
 | Minecraft | Minimum Fabric Loader | Minimum Fabric API | Playable JAR |
 | --- | --- | --- | --- |
-| 26.2 | 0.19.3 | 0.154.2+26.2 | `QCloudy_Addition-0.3.13+26.2-Release.jar` |
-| 26.3 | 0.20.1 | 0.166.2+26.3 | `QCloudy_Addition-0.3.13+26.3-Release.jar` |
+| 26.2 | 0.19.3 | 0.154.2+26.2 | `Skytility-0.3.14+26.2-Release.jar` |
+| 26.3 | 0.20.1 | 0.166.2+26.3 | `Skytility-0.3.14+26.3-Release.jar` |
 
-Both builds require Java 25. Mod Menu is optional. Keep only one playable JAR in `mods`. When upgrading from QCloudy Addition, replace the old JAR with the one for your Minecraft version. Keep the `-sources.jar` outside `mods`.
+Both builds require Java 25. Hypixel Mod API is bundled. Mod Menu is optional. Keep only one playable JAR in `mods`. When upgrading from QCloudy Addition, replace the old JAR with the one for your Minecraft version. Keep the `-sources.jar` outside `mods`.
 
-Open settings with `O`, Mod Menu, `/qca` or `/qc`. Skytility adds `/skytility` from `0.3.14-alpha20+26.3`. These commands and `/qshard`, `/cake` and `/centurycakeeffect` run locally.
+Open settings with `O`, Mod Menu, `/skytility`, `/qca` or `/qc`. These commands and `/qshard`, `/cake` and `/centurycakeeffect` run locally.
 
 ## Release update notice
 
-Beta 0.3.10 is the first published build containing this checker. The Release update notice is always enabled and is not a settings card. Alpha builds never contact the update endpoint. Beta and Release builds make at most one asynchronous HTTPS request per client process to the stable release manifest on `www.qcloudy.net` after the first world join. Only a newer stable Release with an exact JAR for the running Minecraft version can trigger one toast and one local chat message; Alpha and Beta builds are never offered as update targets. The message links to the download and changelog pages on `qcloudy.net`. Skytility does not download, install, replace, or launch a mod file.
+Beta 0.3.10 is the first published build containing this checker. The Release update notice is always enabled and is not a settings card. Alpha builds never contact the update endpoint. Beta and Release builds make at most one asynchronous HTTPS request per client process to the stable release manifest on `www.qcloudy.net` after the first world join. Only a newer stable Release with an exact JAR for the running Minecraft version can trigger one toast and one local chat message; Alpha and Beta builds are never offered as update targets. The message links to the download and changelog pages on `www.qcloudy.net`. Skytility does not download, install, replace, or launch a mod file.
 
 The request sends no Minecraft username, UUID, server address, profile, mod list, gameplay data, telemetry identifier, token, or cookie. Normal HTTPS still exposes the connecting IP address and the HTTP User-Agent (`Skytility/<version>` or `QCloudy_Addition/<version>` in older builds) to the website server. Network or validation failure is silent and is not retried during that client process.
 
@@ -96,8 +106,8 @@ Skytility runs without SkyHanni, Skyblocker, Firmament, BabyZombieAddons, Feesh,
 
 All Minecraft modifications are used at the player's own risk. Skytility is an independent community project and is not affiliated with or endorsed by Hypixel Studios, Mojang Studios, or Microsoft.
 
-- Website: [qcloudy.net](https://qcloudy.net/)
-- Downloads: [qcloudy.net/download](https://qcloudy.net/download/)
+- Website: [qcloudy.net](https://www.qcloudy.net/)
+- Downloads: [qcloudy.net/download](https://www.qcloudy.net/download/)
 - Source: [GitHub](https://github.com/northwestcloudy/Skytility)
 - Issues: [GitHub Issues](https://github.com/northwestcloudy/Skytility/issues)
 - Wiki: [GitHub Wiki](https://github.com/northwestcloudy/Skytility/wiki)

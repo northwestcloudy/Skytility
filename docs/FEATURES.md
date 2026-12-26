@@ -1,14 +1,14 @@
 # Skytility feature specification
 
-**QCloudy Addition 0.3.13** is the latest stable release and targets Minecraft 26.2 and 26.3. See the [installation table](../README.md#installation) for the Java, Fabric Loader and Fabric API requirements.
+**Skytility 0.3.14 Release** targets Minecraft 26.2 and 26.3. See the [installation table](../README.md#installation) for the Java, Fabric Loader and Fabric API requirements.
 
 ## External resource packs
 
-With **0.3.14-alpha25+26.3**, place the mod JAR in `mods` and the compatible `.qca.zip` or `.qca` file directly in the same instance’s `resourcepacks` folder. Use **Options → Resource Packs** to enable, reorder or disable it. No separate Skytility switch is needed.
+Place the mod JAR in `mods` and the compatible `.qca.zip` or `.qca` file directly in the same instance’s `resourcepacks` folder. Use **Options → Resource Packs** to enable, reorder or disable it. No separate Skytility switch is needed.
 
 Keep the full filename and leave the archive packed. A file manager that hides known extensions shows `Example.qca.zip` as `Example.qca` with the ZIP icon. Minecraft can list the ZIP without Skytility, but the resources inside its `qca/` folder require the mod. Renaming an old ZIP does not convert its contents.
 
-Selected resources apply in singleplayer and multiplayer, including SkyBlock. A pack may supply day, evening and night skies for the Overworld.
+Selected resources apply in singleplayer and multiplayer, including SkyBlock. Both targets support menu and item rules. Custom Overworld skies for day, evening and night require Minecraft 26.3.
 
 Compatible packs can detect decoration and unused slots in SkyBlock chest menus with one to six rows, including new titles, paginated views, shops and pages without a back button. Buttons appear in their original positions as contents change. The player inventory, storage and dungeon terminals keep their grids. Input screens such as reforging, anvils and crafting keep their empty slots. When evidence is insufficient, only explicit decorations with hidden tooltips are removed.
 
@@ -23,11 +23,11 @@ Rune icons and SkyBlock cosmetic effects keep their own models. This prevents th
 Open **General → Player Appearance** and right-click either card to adjust it. **Player Proportions** and **First-Person View** work independently. Both start off in a fresh configuration. These settings change only what you see. Reach, collision and camera position stay the same.
 
 - **Player Proportions** adjusts head and body size independently from 5% to 100%. Start with **Chibi** (100% head, 35% body) or **Small** (65% for both). Presets change only those two values. By default, scaling applies only to you. **Scale other players** excludes mannequins.
-- In **0.3.14-alpha7+26.3**, helmets always follow the head and the other armor pieces follow the body. **Scale armor thickness** keeps the previous setting. Turn it on to scale thickness proportionally. With it off, each piece keeps its usual side thickness down to 50% size. Below 50%, the sides get thinner to fit the smaller model. Player heads worn as hats follow the head in either mode.
+- Helmets always follow the head and the other armor pieces follow the body. **Scale armor thickness** keeps the previous setting. Turn it on to scale thickness proportionally. With it off, each piece keeps its usual side thickness down to 50% size. Below 50%, the sides get thinner to fit the smaller model. Player heads worn as hats follow the head in either mode.
 - Turn off **Scale held items** to keep items at full size while keeping them in the scaled hands. Visible name tags follow the model when standing and crouching. Your own tag still requires **General → HUD → Show Own Name Tag**.
 - **First-Person View** adjusts each hand’s size (1% to 100%), position and rotation. Hide the empty hand or shorten the visible arm to 50%–100%. Hiding it disables both shortening controls. A map in either hand keeps both hands in their vanilla positions. **Two-handed maps** applies only to a main-hand map with an empty offhand.
 
-In **0.3.14-alpha5+26.3**, bind **Open Player Appearance** under **Player Proportions** and **Toggle Empty Hand Visibility** under **First-Person View**. Both start unbound. Click the shortcut row and press a key or mouse button, optionally with modifiers. Press `Esc` while listening to clear it. Use shortcuts during gameplay with menus and chat closed. The empty-hand shortcut requires Skytility’s First-Person View to be active. **Restore defaults** resets only the current page’s options and keeps both main switches and all bindings.
+Bind **Open Player Appearance** under **Player Proportions** and **Toggle Empty Hand Visibility** under **First-Person View**. Both start unbound. Click the shortcut row and press a key or mouse button, optionally with modifiers. Press `Esc` while listening to clear it. Use shortcuts during gameplay with menus and chat closed. The empty-hand shortcut requires Skytility’s First-Person View to be active. **Restore defaults** resets only the current page’s options and keeps both main switches and all bindings.
 
 Skytility can import 26 appearance settings from the same game instance. It keeps the original file and your existing Skytility bindings. If the source settings stay the same, your later Skytility edits survive restarts. When a card says **Managed by another mod**, Skytility saves your edits but leaves rendering to that mod.
 
@@ -45,7 +45,7 @@ Open **SLAYER → Wolf Slayer** in the left sidebar. The two settings work indep
 
 ### Hide extra Wolf Slayer tags
 
-From **0.3.14-alpha8+26.3**, you can hide identified summoned wolves’ nameplates in SkyBlock, including those belonging to other players. Skytility also hides a `SLAYER BOSS` owner line when it appears in the same stack as a wolf boss or summoned wolf. You can leave **Wolf Slayer Helper** off.
+You can hide identified summoned wolves’ nameplates in SkyBlock, including those belonging to other players. Skytility also hides a `SLAYER BOSS` owner line when it appears in the same stack as a wolf boss or summoned wolf. You can leave **Wolf Slayer Helper** off.
 
 Boss names and health remain visible at every tier, including Packmaster Soul in T5. Unmatched owner lines, other Slayer types and player name tags stay visible. The helper can still read the original labels.
 
@@ -79,7 +79,7 @@ This display change needs no setting and leaves click behavior unchanged. You ca
 
 **Dungeons → Terminals → Terminal Middle Click** defaults to off and works independently of Dungeon Quick View. Skytility checks the current Hypixel SkyBlock session, the live F7/M7 sidebar and the vanilla chest title and size. It recognizes split floor names and both five- and six-row Name terminals.
 
-Click an occupied upper slot with an empty cursor. You choose the slot and timing. Alpha 21 adds right-click conversion only for Name.
+Click an occupied upper slot with an empty cursor. You choose the slot and timing. Only Name also converts right clicks.
 
 | Terminal | Ordinary left click | Ordinary right click |
 | --- | --- | --- |
@@ -128,7 +128,7 @@ All first-party configuration screens use bounded responsive layouts. Shard deta
 
 ### 1.3 Fairy Soul Waypoints
 
-Turn on **Maps → Waypoints → Fairy Soul Waypoints** to show pink beams on your current island. The single switch is off by default. Release 0.3.13 covers Torrhus Canyon (12) and Critter Safari (4). **0.3.14-alpha1+26.3** adds the Hub (81), Golemforge (15) and Deep Caverns (22).
+Turn on **Maps → Waypoints → Fairy Soul Waypoints** to show pink beams on your current island. The switch is off by default and covers 134 points across Torrhus Canyon (12), Critter Safari (4), the Hub (81), Golemforge (15) and Deep Caverns (22).
 
 The first time Skytility receives a found or already-found message for a nearby soul, it hides that beam for the current profile. If you collected one before using Skytility, click it again to receive the confirmation. Skytility never clicks a soul or requests your collection history.
 
@@ -292,13 +292,13 @@ Epic names use Minecraft's dark-purple `§5` instead of light-purple `§d`. Rari
 
 ### 9.2 Middle Click /ld
 
-Starting with **0.3.14-alpha2+26.3**, enable **General → Commands → Middle Click /ld** to run `/ld` once in place of Pick Block. This shortcut is off by default. In Hypixel SkyBlock, close all menus and chat, return to mouse look, then press the mouse wheel. Holding, releasing or scrolling the wheel does not repeat the command.
+Enable **General → Commands → Middle Click /ld** to run `/ld` once in place of Pick Block. This shortcut is off by default. In Hypixel SkyBlock, close all menus and chat, return to mouse look, then press the mouse wheel. Holding, releasing or scrolling the wheel does not repeat the command.
 
 If the same button combination opens Skytility settings, Shard Fusion or Player Appearance, activates Chat Peek or toggles empty-hand visibility, that shortcut takes priority. When First-Person View is inactive, the empty-hand binding does not block `/ld`. The F7/M7 terminal middle-click setting remains independent.
 
 ## 10. Configuration and HUD styling
 
-Press the rebindable `O` key or use `/skytility` (since Alpha 20), `/qca` or `/qc` to open the single **Features** configuration tab. Each alias is added only if its client-command name is unoccupied. These local commands open a screen and send no chat or command content to the server. Mod Menu can open the same screen when installed. **General** is the first category and contains UI animations plus the alert master mute. Left-click toggles a card, its left blue strip indicates the enabled state, and right-click opens meaningful secondary settings. Cards and secondary pages do not repeat an enable switch. The language switch controls Skytility UI text independently of the Minecraft client language.
+Press the rebindable `O` key or use `/skytility`, `/qca` or `/qc` to open the single **Features** configuration tab. Each alias is added only if its client-command name is unoccupied. These local commands open a screen and send no chat or command content to the server. Mod Menu can open the same screen when installed. **General** is the first category and contains UI animations plus the alert master mute. Left-click toggles a card, its left blue strip indicates the enabled state, and right-click opens meaningful secondary settings. Cards and secondary pages do not repeat an enable switch. The language switch controls Skytility UI text independently of the Minecraft client language.
 
 Every HUD has independent background alpha/color, border visibility/width/color, title color, bold, shadow, and 50–200% scale. Editable colors share an RGB/HSV picker with presets, and every background picker includes an explicit Transparent choice. The bottom-left **Edit HUD** button opens the layout screen, which shows only HUDs actually loaded in the current location/state. Dragging a border or corner uniformly resizes that HUD; each has a small settings gear. Mouse release immediately saves position and scale, and every style persists in `config/qcloudy_addition.json`. Opening animations default to on and are optional.
 
@@ -318,7 +318,7 @@ Broad numeric ranges use draggable sliders: HUD opacity and scale, cursor-memory
 
 ### 10.2 Show Own Name Tag
 
-Starting with **0.3.14-alpha3+26.3**, turn on **General → HUD → Show Own Name Tag** and switch to either third-person view with the default `F5` key. The option is off by default. Your name follows your character and keeps its server-provided colors, prefix and suffix. If the server displays health or a score below your name, that line updates as the value changes. Otherwise, only the name appears.
+Turn on **General → HUD → Show Own Name Tag** and switch to either third-person view with the default `F5` key. The option is off by default. Your name follows your character and keeps its server-provided colors, prefix and suffix. If the server displays health or a score below your name, that line updates as the value changes. Otherwise, only the name appears.
 
 Switching to first person or hiding the interface with `F1` hides your tag. This setting only affects your own view.
 

@@ -4,7 +4,7 @@
 
 Skytility 将地图、按内容显示的 HUD、钓鱼与狩猎提示、宠物信息、Century Cake 计时、Deployable 消失提醒，以及完整离线 Attribute Shard 指南与规划器整合进一个按功能分类的界面。
 
-> **QCloudy Addition 已更名为 Skytility。** 当前稳定版 **0.3.13** 仍使用旧名称。请按 Minecraft 26.2 或 26.3 选择对应安装包，并核对[依赖要求](#安装)。升级时保留原位置的 `config/qcloudy_addition.json` 即可。
+> **QCloudy Addition 已更名为 Skytility。** 请用适合 Minecraft 26.2 或 26.3 的一份安装包替换旧 JAR，保留 `config/qcloudy_addition.json`、HUD 布局、按键和兼容资源包。详见[安装说明](#安装)。
 
 ## 实验性统一编辑器
 
@@ -14,7 +14,15 @@ Skytility 将地图、按内容显示的 HUD、钓鱼与狩猎提示、宠物信
 
 ## 主要功能
 
-### 0.3.13 正式版更新
+### 0.3.14 正式版
+
+- **玩家外观**可调第三人称头身比例、盔甲厚度、手持物品和第一人称双手。提供大头与小型预设，支持空手显隐、单手或双手地图，以及两种第三人称视角显示自己的名牌。
+- **Fairy Soul 点位**新增 Hub（81 个）、Golemforge（15 个）和 Deep Caverns（22 个），保留原有两岛的收集进度。
+- **名牌过滤**可隐藏普通怪，保留 Boss、小 Boss、M7 龙、特殊生物和已识别任务目标。狼 Slayer 可单独隐藏召唤狼名牌及匹配的归属行，各阶 Boss 仍显示名称和血量。
+- **快捷指令**支持 `/cave` 或 `/warp cave` 直达 Restless Cave，也可在菜单和聊天关闭时按中键执行 `/ld`，后者默认关闭。
+- **外置资源包**支持用适配的 `.qca.zip` 或 `.qca` 包改变菜单和物品模型。Minecraft 26.3 还支持自定义主世界天空。将完整压缩包放入 `resourcepacks` 并在游戏内启用。
+
+### 狼 Slayer 与地牢宠物
 
 - **「Slayer → 狼 Slayer → Wolf Slayer辅助」** 会给本人可见的 Boss 加上青色高亮。Sven T5 P1 预判目标时只加轮廓，在 P1、P2 确认附身后才给目标着色。蜘蛛腰带（The Primordial）每次触发结茧后都会重新核验 Boss 归属。可用 `/qcawolf status` 查看本地诊断。
 - 新配置默认关闭狼 Slayer 辅助。若旧 Alpha 中任一高亮已生效，升级后会开启整项辅助，包括附身判断。旧总开关已关闭或只开过 HUD 的配置保持关闭。
@@ -41,7 +49,9 @@ Skytility 将地图、按内容显示的 HUD、钓鱼与狩猎提示、宠物信
 - 证据版本 2 只用 selected Profile 的 Dungeon Secrets 与明确 F1–F7/M1–M7 完成次数计算平均值；Entrance、聚合数、账号 Achievement 与 blood-mob 补偿都排除，确认 Mage 新人会跳过此规则。兼容旧版本 1 响应时，平均 Secrets 规则保持 UNKNOWN。后端库存覆盖修复会忽略普通库存元数据，避免误报武器扫描不完整；真正容器缺失或损坏时，仍不能确认武器不存在。
 - 模组不提供通用 `//pv`、`/qpv` 玩家档案浏览器。
 
-- **F7/M7 终端中键点击**默认关闭。0.3.13 正式版中，Order、Name、Panes、Same Color 和 Melody 的一次普通左键会转为一次中键。0.3.14 Alpha 21 中，Name 也支持右键转中键，Match（Same Color）保留原生左右键。Select Color 保持原样。槽位与时机由你选择。
+- **地牢查档**在单人超时后继续处理后续成员，明确建连失败时最多重试一次。普通响应超时和 HTTP 错误不会重试。
+- **F7/M7 终端中键点击**默认关闭。开启后，五行或六行 Name 转换普通左右键，Order、Panes、Melody 只转换普通左键。Match 保留双向切色，Select Color 保持原样。每次都由玩家决定格子与时机。
+- **Order** 自动隐藏上方 36 格中的物品提示，保留数字、悬停高亮和下方背包提示。关闭中键转换也生效。
 
 ### 聊天与组队控制
 
@@ -69,16 +79,16 @@ Skytility 将地图、按内容显示的 HUD、钓鱼与狩猎提示、宠物信
 
 | Minecraft | Fabric Loader 最低版本 | Fabric API 最低版本 | 安装 JAR |
 | --- | --- | --- | --- |
-| 26.2 | 0.19.3 | 0.154.2+26.2 | `QCloudy_Addition-0.3.13+26.2-Release.jar` |
-| 26.3 | 0.20.1 | 0.166.2+26.3 | `QCloudy_Addition-0.3.13+26.3-Release.jar` |
+| 26.2 | 0.19.3 | 0.154.2+26.2 | `Skytility-0.3.14+26.2-Release.jar` |
+| 26.3 | 0.20.1 | 0.166.2+26.3 | `Skytility-0.3.14+26.3-Release.jar` |
 
-两个版本均需要 Java 25，Mod Menu 可选。升级时请用对应 Minecraft 版本的安装包替换 `mods` 中的旧包。QCloudy Addition 与 Skytility 只保留一份。`-sources.jar` 仅供查看源码，请放在 `mods` 之外。
+两个版本均需要 Java 25，已内置 Hypixel Mod API，Mod Menu 可选。升级时请用对应 Minecraft 版本的安装包替换 `mods` 中的旧包。QCloudy Addition 与 Skytility 只保留一份。`-sources.jar` 仅供查看源码，请放在 `mods` 之外。
 
-使用 `O`、Mod Menu、`/qca` 或 `/qc` 打开设置。Skytility 从 `0.3.14-alpha20+26.3` 起还支持 `/skytility`。这些指令与 `/qshard`、`/cake`、`/centurycakeeffect` 都只在客户端本地执行。
+使用 `O`、Mod Menu、`/skytility`、`/qca` 或 `/qc` 打开设置。这些指令与 `/qshard`、`/cake`、`/centurycakeeffect` 都只在客户端本地执行。
 
 ## Release 更新提醒
 
-Beta 0.3.10 是首个公开包含此检查器的版本。Release 更新提醒永久开启，不属于任何设置卡片。Alpha 构建绝不会访问更新地址；Beta 与 Release 构建会在第一次进入世界后异步检查，每个客户端进程最多向 `www.qcloudy.net` 上的稳定版更新清单 发送一次 HTTPS 请求。只有比本地基线更新、且包含当前 Minecraft 版本精确 JAR 的稳定 Release，才能触发一次 Toast 和一条本地聊天消息；Alpha 与 Beta 绝不会作为更新目标。消息只链接到 `qcloudy.net` 的下载页与更新日志页。Skytility 不会下载、安装、替换或启动模组文件。
+Beta 0.3.10 是首个公开包含此检查器的版本。Release 更新提醒永久开启，不属于任何设置卡片。Alpha 构建绝不会访问更新地址；Beta 与 Release 构建会在第一次进入世界后异步检查，每个客户端进程最多向 `www.qcloudy.net` 上的稳定版更新清单发送一次 HTTPS 请求。只有比本地基线更新、且包含当前 Minecraft 版本精确 JAR 的稳定 Release，才能触发一次 Toast 和一条本地聊天消息；Alpha 与 Beta 绝不会作为更新目标。消息只链接到 `www.qcloudy.net` 的下载页与更新日志页。Skytility 不会下载、安装、替换或启动模组文件。
 
 请求不发送 Minecraft 用户名、UUID、服务器地址、Profile、模组列表、玩法数据、遥测标识、Token 或 Cookie。普通 HTTPS 仍会让网站服务器看到连接 IP 与 HTTP User-Agent（新版为 `Skytility/<版本>`，旧版为 `QCloudy_Addition/<版本>`）。网络或校验失败会静默停止，本次客户端进程内不会重试。
 
@@ -96,8 +106,8 @@ Skytility 不依赖 SkyHanni、Skyblocker、Firmament、BabyZombieAddons、Feesh
 
 使用任何 Minecraft 模组均由玩家自行承担风险。Skytility 是独立社区项目，与 Hypixel Studios、Mojang Studios 或 Microsoft 无隶属或背书关系。
 
-- 官网：[qcloudy.net](https://qcloudy.net/)
-- 下载：[qcloudy.net/download](https://qcloudy.net/download/)
+- 官网：[qcloudy.net](https://www.qcloudy.net/)
+- 下载：[qcloudy.net/download](https://www.qcloudy.net/download/)
 - 源代码：[GitHub](https://github.com/northwestcloudy/Skytility)
 - 问题反馈：[GitHub Issues](https://github.com/northwestcloudy/Skytility/issues)
 - Wiki：[GitHub Wiki](https://github.com/northwestcloudy/Skytility/wiki)

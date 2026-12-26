@@ -1,5 +1,7 @@
 # Skytility stable update checklist
 
+Release 0.3.14 uses sequence `4` for both Minecraft 26.2 and 26.3. Include six assets on `v0.3.14` and only the four playable URLs in the manifest. Check [downloads](https://www.qcloudy.net/download/) and the [changelog](https://www.qcloudy.net/changelog/) before and after publication. Verify that legacy links on the bare domain stay on HTTPS at every hop.
+
 1. Check the [live manifest](https://www.qcloudy.net/assets/data/release-manifest.json). Leave it unchanged for Alpha and Beta. Set `release_baseline_sequence` in `gradle.properties` to the next stable sequence for a new Release so it cannot notify users about itself.
 2. Build both Release targets with `bash tools/build_all_versions.sh`. The playable and source JARs are in `release/`. The script stages two compatibility copies and a draft `release-manifest.json` in `release/update-compat/v<version>/`. For separate builds, check that both were built from the same revision before running `python3 tools/prepare_release_updates.py`.
 3. On the same `northwestcloudy/Skytility` GitHub Release tagged `v<version>`, include the Skytility playable JAR, sources and byte-identical QCloudy_Addition alias for each target. Tell players to install one copy. List only the Skytility builds on Modrinth and the website. Never reuse the old repository name.

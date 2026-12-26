@@ -16,11 +16,17 @@ Profile 卡继续保留 `CLICK HERE TO KICK THE PLAYER OUT`；玩家真实点击
 
 `api.qcloudy.net` 服务使用服务器端应用 Key 解析新成员名称，读取对应 Hypixel player 与 SkyBlock Profiles，选择已选 Profile（否则选择最近可见 Profile），只投影聊天卡与规则证据所需字段，然后返回有界响应。名称/UUID 缓存 72 小时，无效名称负缓存 15 分钟；Dungeon player 与 Profiles 新鲜期为两分钟，仅在上游技术故障时可使用最多十分钟的旧值。私密、缺失、过旧、身份/楼层不符、Profile 不确定，以及背包/宠物覆盖不完整全部保持 UNKNOWN，不转换为 0；网络/传输失败也不能授权指令。
 
-规则证据会绑定解析后的 UUID、所选 Profile、请求/返回楼层、新鲜度与来源覆盖。版本 2 使用该 selected Profile 的 `member.dungeons.secrets`，除以同一 Profile 明确的 F1–F7/M1–M7 完成次数；Entrance、聚合总数、账号 Achievement 与 blood-mob 补偿均排除。数据缺失/异常或 0 次完成时保持 UNKNOWN，确认 Mage 新人则跳过该规则。Alpha 9 后端源码不会随 Mod 构建自动部署，完整流程也没有在已登录 Hypixel 的实服验证。版本 1 响应会让平均 Secrets 保持 UNKNOWN；没有受支持证据时只能展示/UNKNOWN。
+规则证据会绑定解析后的 UUID、所选 Profile、请求/返回楼层、新鲜度与来源覆盖。版本 2 使用该 selected Profile 的 `member.dungeons.secrets`，除以同一 Profile 明确的 F1–F7/M1–M7 完成次数；Entrance、聚合总数、账号 Achievement 与 blood-mob 补偿均排除。数据缺失/异常或 0 次完成时保持 UNKNOWN，确认 Mage 新人则跳过该规则。后端独立部署，完整流程也没有在已登录 Hypixel 的实服验证。版本 1 响应会让平均 Secrets 保持 UNKNOWN；没有受支持证据时只能展示/UNKNOWN。
 
 可运行模组合并相同的进行中请求，只在进程内保留成功结果 60 秒；会话变化时取消未完成工作，不把远程玩家快照写入 `config/qcloudy_addition.json`。
 
-Bazaar 快照约每 60 秒刷新，技术旧值上限十分钟；active AH 约每两分钟刷新，旧值上限十五分钟。去重后的 ended-auction 市场样本大约保留 30 天；它们是市场成交，不是 Skytility 玩家查询历史。SQLite 只保存这些市场样本，不保存 Dungeon Quick View。生产模板关闭 Nginx 与 Uvicorn access log，避免把路径中的玩家名保存成浏览历史。
+Bazaar 快照约每 60 秒刷新，技术旧值上限十分钟；active AH 约每两分钟刷新，旧值上限十五分钟。去重后的 ended-auction 市场样本大约保留 30 天；它们是市场成交，不是 Skytility 玩家查询历史。SQLite 只保存这些市场样本，不保存 Dungeon Quick View。
+
+## API 日志与查档诊断
+
+2026-12-26 服务更新后，`api.qcloudy.net` 的新 Nginx 访问日志仅记录时间、HTTP 状态、请求总耗时、连接上游所用时间、上游响应耗时、协议和响应正文大小。日志不含来源 IP、玩家名或请求路径。此变更不清除早先的日志，旧记录仍可能含有这些内容。服务器处理请求时仍会收到上文列出的信息。
+
+客户端查档诊断记录请求阶段、尝试次数、协议、状态、耗时和冷却时间。若服务端返回 `Server-Timing`，诊断只提取有界的应用处理耗时。诊断不写入玩家名、IP、URL、密钥、响应正文或原始异常。普通游戏聊天记录仍可能包含玩家名。
 
 ## 安全边界
 

@@ -40,7 +40,7 @@
 | 组队指令 | 本机输入的已识别 `//` 指令；本机玩家名、队伍成员名与需要时的本地坐标 | 可选别名解析与唯一前缀玩家名补全 | 总开关与子开关允许时发送下表对应指令；未知 `//` 输入原样放行 |
 | 快速私信 `!p` | 本机输入 `//invited <玩家>`、`//invited by <玩家>` 或 `//i <玩家>` | 本地玩家名校验 | 开启后发送 `msg <玩家> !p` |
 | AOTE/AOTV 声音自定义 | 手持物品 ID 与客户端收到的附近声音事件 | 保留原声，或按设置的音量/音调替换为本地原版声音 | 无 |
-| Attribute Shard Fusion Guide | 随模组打包的离线 320-Shard 效果/获取/Fusion JSON 与 320 张本地图标、已经在本地菜单/物品栏收到的可选原生 ItemStack、玩家真实搜索/点击/按键 | 本地详细信息/合成来源/可合成内容界面、Shard 专属离线图标、语义文字颜色与遵循材质包的已观察覆盖 | 无；`/qshard` 是纯客户端界面命令 |
+| Attribute Shard Fusion Guide | 随模组打包的离线 324-Shard 效果/获取/Fusion JSON 与 324 张本地图标、已经在本地菜单/物品栏收到的可选原生 ItemStack、玩家真实搜索/点击/按键 | 本地详细信息/合成来源/可合成内容界面、Shard 专属离线图标、语义文字颜色与遵循材质包的已观察覆盖 | 无；`/qshard` 是纯客户端界面命令 |
 | Shard Planner | 打包配方/速率、本地 Planner 设置、`api.qcloudy.net` 提供的有界 Bazaar 快照、玩家亲自打开 Hunting Box 页面中可见的 Shard 数量/lore | 本地路线 Tree、候选、材料汇总、直接配方筛选、详情、Fusion Lines 与按 Profile 仓库 | 玩家明确加载 Planner 价格时，向 `api.qcloudy.net` 异步发送一次有界 Shard 价格 HTTPS 请求；不发送 `/hb`、不点击、不 Fusion |
 | Dungeon 玩家快速查看与入队规则 | 精确收到的新成员玩家/职业/等级、本机自己的已证明 Party Finder 楼层/职业表、`api.qcloudy.net` 提供的有限数据及新鲜官方 PartyInfo UUID/角色快照；计分板楼层仅展示 | Profile 卡，或按 14 份独立 F1–F7/M1–M7 九项规则输出本地化 UNKNOWN/失败原因；Entrance 无规则 | 向固定 `api.qcloudy.net` 异步查档一次，首次收到响应头前明确建连失败时最多尝试两次。另行确认且默认关闭的入队总开关先请求一次 PartyInfo，确认 FAIL 后再请求一次最终快照（每名新成员最多两次）；只有自己的发布条目/本机队长/目标最终保护全部通过时才发送 `party kick <已校验新成员>`；下划线手动点击继续保留 |
 | 配置 | 可改绑本地按键、本地 `/skytility`/`/qca`/`/qc` 与鼠标输入 | JSON 配置文件 | 无 |
@@ -95,30 +95,30 @@
 
 ## 网络与自动化审计
 
-终端中键点击会改变发给服务器的标准容器输入。它默认关闭，独立于 Quick View。Skytility 核对 SkyBlock 会话、实时 F7/M7 楼层、原版 ChestMenu 标题和格数。光标为空且玩家亲自点击上方有物品的格子时，Order、Name、Panes 和 Melody 中的每次普通左键都会转为一次中键。Alpha 21 仅为五行或六行的 Name 终端（如 `What starts with: 'A'?`）增加相同的普通右键转换。玩家自行决定格子和时机，Skytility 不排队或连点。Match 和 Select Color 保留原生左右键。开关开启时，Match 中符合条件的连续左击仍会阻止松开时追加的收集操作。Shift 点击、玩家背包和拖拽保持原样。此功能仅适用于原版箱子界面，尚未验证实服或所有模组组合。
+终端中键点击会改变发给服务器的标准容器输入。它默认关闭，独立于 Quick View。Skytility 核对 SkyBlock 会话、实时 F7/M7 楼层、原版 ChestMenu 标题和格数。光标为空且玩家亲自点击上方有物品的格子时，Order、Name、Panes 和 Melody 中的每次普通左键都会转为一次中键。仅为五行或六行的 Name 终端（如 `What starts with: 'A'?`）增加相同的普通右键转换。玩家自行决定格子和时机，Skytility 不排队或连点。Match 和 Select Color 保留原生左右键。开关开启时，Match 中符合条件的连续左击仍会阻止松开时追加的收集操作。Shift 点击、玩家背包和拖拽保持原样。此功能仅适用于原版箱子界面，尚未验证实服或所有模组组合。
 
 
 Skytility 打包 Hypixel 官方 Mod API Fabric 实现，用于接收服务器的 Hello/Location plugin message、注册 Location 事件，并且只在活动中的已开启 Dungeon 入队判定时请求/接收 PartyInfo。Skytility 不自行实现协议，不用 Public API 判断当前连接，不持有客户端 Hypixel API Key，不自动发送 `/locraw`，也不会直接请求需要认证的 Hypixel Profile 端点。模组不包含 WebSocket、遥测、坐标共享服务、自动下载/安装更新器、宏、模拟输入、自动点击/移动或方块交互。只有数据客户端和下述 Release 更新检查器会发起网页请求。对外网络包/指令仅限于上方逐项列出的官方 PartyInfo 权威刷新、快捷命令、点击动作、一对一终端容器输入替换、组队/聊天工具、受保护的入队指令，以及玩家点击“重新连接”后的一次普通服务器连接。重连没有倒计时、重试循环、后台尝试或自动加入。
 
-地牢查档和 Shard 只访问标准 HTTPS 端口的 `https://api.qcloudy.net`，禁止跳转，响应上限均为 4 MiB。**0.3.14-alpha25+26.3** 地牢查档每次建连限时 8 秒，单次请求含完整正文限时 25 秒。Shard 维持建连 5 秒、请求 15 秒。查档只在收到响应头前明确建连失败、会话有效且服务允许请求时切换连接池重试一次。收到 HTTP 状态码或响应超时均不重试。不修改系统或代理设置，也不定时发送探测请求。
+地牢查档和 Shard 只访问标准 HTTPS 端口的 `https://api.qcloudy.net`，禁止跳转，响应上限均为 4 MiB。地牢查档每次建连限时 8 秒，单次请求含完整正文限时 25 秒。Shard 维持建连 5 秒、请求 15 秒。查档只在收到响应头前明确建连失败、会话有效且服务允许请求时切换连接池重试一次。收到 HTTP 状态码或响应超时均不重试。不修改系统或代理设置，也不定时发送探测请求。
 
 查档网络诊断仅写入本地日志，记录阶段、尝试次数、HTTP 状态码、已知协议、耗时和冷却时间。可选的 `Server-Timing` 响应头只读取限定范围内的应用处理耗时数值。这些诊断不会记录玩家名、IP 地址、网址、密钥、响应正文或原始异常。游戏聊天仍可能显示玩家名。
 
 Dungeon 请求会让 `api.qcloudy.net` 服务器看到连接 IP、`QCloudy_Addition/<版本>` User-Agent、新成员名称与可选发布/排队楼层；它不会发送 Minecraft 会话凭据、Cookie、Hypixel API Key、服务器地址、模组列表、聊天记录、坐标或遥测标识。后端持有应用 Key，只提供固定转换端点而不是通用代理，会合并/缓存上游请求、限制解码 NBT 大小并保留私密/缺失/过旧状态。规则证据绑定目标 UUID、Profile 选择、楼层、新鲜度与来源覆盖；证据缺失/版本不支持、私密/缺失资料、身份/楼层过旧或不符、背包/宠物/职业不完整、PartyInfo 不确定或网络失败，均不能成为自动失败。证据版本 2 只使用 selected Profile 的 Dungeon Secrets 与明确 F1–F7/M1–M7 完成次数计算平均值；版本 1 只作过渡兼容，其平均值保持 UNKNOWN；Mage 新人完整跳过该规则。模组只在进程内缓存成功 Quick View 60 秒；远程玩家数据和价格历史不会写入 Skytility 本地配置。
 
-Alpha 9 的证据版本 2 后端不会随 Mod 构建自动部署，也没有在已登录 Hypixel 的实服执行“自己的发布条目 → PartyInfo → 判定 → 指令”全流程。生产服务器仍需单独更新并重启；返回版本 2 前平均 Secrets 保持 UNKNOWN，没有受支持证据时后端规则只能 UNKNOWN/展示。静态、单元或构建检查不能被表述为服务器接受、玩家已被移除、Hypixel 批准或实服验证。
+查档服务独立部署。版本 1 响应中的平均 Secrets 和任何缺少受支持证据的规则都保持 UNKNOWN。2026-12-26 更新后，[API 访问日志](PRIVACY_zh_CN.md)只写入请求时间、状态、耗时、协议及响应大小，旧记录仍可能保留。尚未在已登录的 Hypixel 实服验证从本人发布条目、PartyInfo、规则判定到执行指令的全流程。
 
 Release 更新提醒永久开启，没有功能卡片或配置项。Alpha 构建会在安排任何工作或打开 HTTP 连接前直接返回。Beta 或 Release 构建在第一次进入世界后安排一次检查，延迟五秒后异步向 `https://www.qcloudy.net/assets/data/release-manifest.json` 发送 HTTPS `GET`；整个客户端进程最多一次。连接超时为五秒、请求超时为十秒、禁止重定向、只接受 HTTP 200，并把响应限制为 128 KiB。失败只记日志，不向玩家报错，也没有重试循环。若确认结果等待展示时玩家已断线，则保留到下一次进入世界再显示。
 
 更新提醒要求清单符合 schema 1，通道精确为 `Release`，整数 `releaseSequence` 高于内嵌基线，版本由三段数字组成且 Tag 精确为 `v<版本>`。当前 Minecraft 版本必须有可安装的 JAR，附带小写 `sha256:<64 位十六进制>` 摘要及仓库所有者、仓库名、Tag 和文件名均匹配的官方 GitHub Release 链接。Skytility 兼容[新旧文件名](IMPLEMENTATION_zh_CN.md#12-永久开启的-release-更新提醒)，两者同时出现时摘要必须一致。同名重复匹配、不可信链接、重定向和只有源码的版本均无法触发更新提醒。
 
-通过校验后只显示一次原版 Toast 和一条本地聊天消息，链接仅指向 `https://qcloudy.net/download/` 与 `https://qcloudy.net/changelog/`。检查器不会获取或安装 JAR、替换文件、启动代码或重启 Minecraft。
+通过校验后只显示一次原版 Toast 和一条本地聊天消息，链接仅指向 `https://www.qcloudy.net/download/` 与 `https://www.qcloudy.net/changelog/`。检查器不会获取或安装 JAR、替换文件、启动代码或重启 Minecraft。
 
 请求不包含 Minecraft 用户名、UUID、服务器地址、SkyBlock Profile、模组列表、玩法数据、遥测标识、访问 Token、Cookie 或认证头。它仍是一次普通对外 HTTPS 请求，因此目标服务器与网络基础设施可以看到连接 IP 与 `Skytility/<版本>` HTTP User-Agent。响应内容不会作为账号/Profile记录持久保存。
 
 钓鱼上钩提示音优先使用直接归属于本地玩家的已加载鱼钩。为了兼容 owner 关联可能缺失的 Hypixel 岩浆鱼钩，它只在玩家真实使用钓竿后开启有限 40 tick 窗口，排除抛竿前已经存在的全部鱼钩及明确属于其他玩家的鱼钩，然后才接受一根新加载、归属本地或 owner 为空的鱼钩。选中鱼钩仍存在时的第二次真实使用会被判定为收杆，不能重新打开播放门。客户端会在原版应用已收到 ArmorStand 元数据后立即检测，并保留 client tick 扫描作为兜底；两条路径都只接受选中鱼钩周围四格内的精确 `!!!` 标记，并共用每根鱼钩最多一次的播放门。回调会原样放行真实使用动作，不会自动抛竿、收杆、点击、移动玩家，也不发送命令或额外数据包；空闲时不会运行较大范围扫描。
 
-Shard Fusion Guide 与 Planner 都是只读本地资料。320 项目录、规范化 Wiki 效果/获取摘要、合成规则、速率基线、320 张 Shard 专属 PNG、物品模型与映射都在发布前生成并打包进 JAR；生成器使用 [Attributes 表格](https://hypixelskyblock.minecraft.wiki/w/Attributes)、[Attribute Fusion 规则](https://hypixelskyblock.minecraft.wiki/w/Attribute_Fusion)、[官方 Bazaar 产品列表](https://api.hypixel.net/v2/skyblock/bazaar) 与已审核 MIT 许可 SkyShards 数据。运行中的 Skytility 没有访问这些来源或图标服务的代码路径。搜索、规划、切换焦点、打开详细信息/合成来源/可合成内容、使用历史、解析内置图标、渲染已经收到的原生 ItemStack 或拖动 Fusion Lines 节点，都不会点击容器、执行 Fusion、选择输出、向服务器发送 `/qshard` 或改变服务器状态。已经收到的原生玩家头继续走 Minecraft 正常渲染管线；Skytility 不会额外发起纹理请求。
+Shard Fusion Guide 与 Planner 都是只读本地资料。324 项目录、规范化 Wiki 效果/获取摘要、合成规则、速率基线、324 张 Shard 专属 PNG、物品模型与映射都在发布前生成并打包进 JAR；生成器使用 [Attributes 表格](https://hypixelskyblock.minecraft.wiki/w/Attributes)、[Attribute Fusion 规则](https://hypixelskyblock.minecraft.wiki/w/Attribute_Fusion)、[官方 Bazaar 产品列表](https://api.hypixel.net/v2/skyblock/bazaar) 与已审核 MIT 许可 SkyShards 数据。运行中的 Skytility 没有访问这些来源或图标服务的代码路径。搜索、规划、切换焦点、打开详细信息/合成来源/可合成内容、使用历史、解析内置图标、渲染已经收到的原生 ItemStack 或拖动 Fusion Lines 节点，都不会点击容器、执行 Fusion、选择输出、向服务器发送 `/qshard` 或改变服务器状态。已经收到的原生玩家头继续走 Minecraft 正常渲染管线；Skytility 不会额外发起纹理请求。
 
 Skytility 不会抓取 SkyHanni、Skyblocker 或 Firmament 的私有字段。Planner 只读取 `api.qcloudy.net` 返回的有限 Shard 价格信息。Bazaar `buyPrice` 明确表示立即买入/获取成本，`sellPrice` 表示立即卖出/清算价值。完整市场来源表示所需已发布组成均可用；`partial` 表示至少一个组成已过时或不可用，但仍有部分可用值。没有可靠价格的物品保持 `unknown`；未知、畸形与非正数价格会被省略，不会改成 0。后端大约每分钟刷新 Bazaar；active AH 必须完成一次版本一致的原子周期；ended auctions 会去重并记录 coverage gap。Dungeon 查询不读取市场快照，也不启动采集器。仓库只在玩家亲自打开后读取精确可见 `Hunting Box` 菜单与 `Owned: N Shards` lore，不发送 `/hb`、不请求另一页、不点击槽位、不读取隐藏背包、不自动执行路线。
 

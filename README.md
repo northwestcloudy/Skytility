@@ -2,12 +2,21 @@
 
 **Skytility** (formerly **QCloudy Addition**) is a client-only Fabric mod for Hypixel SkyBlock. It offers maps, compact HUDs, pet information, inventory tools and optional party and chat shortcuts.
 
-- **Development build** · Skytility `0.3.14-alpha25+26.3` for Minecraft 26.3.
-- **[Stable release](https://github.com/northwestcloudy/Skytility/releases/tag/v0.3.13)** · QCloudy Addition 0.3.13 for Minecraft 26.2 and 26.3. The download filenames still start with `QCloudy_Addition-`.
+**Skytility 0.3.14 Release** · Minecraft 26.2 & 26.3 · Java 25 · Fabric · [Installation](#installation) · [Published builds](https://github.com/northwestcloudy/Skytility/releases)
 
 **Upgrading from QCA?** Replace the old mod JAR in `mods` and keep `config/qcloudy_addition.json` in place. Skytility keeps the Fabric ID `qcloudy_addition` and uses your existing settings, HUD layouts and key bindings. Keep your `.qca` and `.qca.zip` packs as they are.
 
-## What changed in Release 0.3.13
+## What changed in Release 0.3.14
+
+- **Player Appearance** adds Chibi and Small presets, separate head and body proportions, armor and held item scaling, adjustable first-person hands and map controls. Show your own name tag in either third-person view.
+- **Fairy Soul Waypoints** adds 118 points in the Hub (81), Golemforge (15) and Deep Caverns (22). Each profile can track more than 64 finds, with better matching for nearby souls.
+- **Nameplate filters** can hide regular mobs and extra Wolf Slayer tags independently. Bosses, minibosses, M7 dragons, special encounters and recognized quest targets keep their labels.
+- **F7/M7 terminals** recognize split floor names and five- or six-row Name puzzles. With Terminal Middle Click enabled, Name converts ordinary left and right clicks, while Order, Panes and Melody convert only left clicks. Match and Select Color retain their normal controls. Order hides item tooltips over the puzzle grid even when conversion is off.
+- **Dungeon Quick View** continues checking newcomers after a timeout and can retry a failed connection once. Party Finder handles thin spaces and clears conflicting floor information.
+- **Tracking and performance** improve weather detection, Shard searches and fusion planning. Fixed stale Safari and hunting progress, alerts triggered by someone else’s fishing hook and nameplates inheriting another mob’s visibility.
+- **Shortcuts and packs** add `/cave` and `/warp cave` for Restless Cave, optional middle-click `/ld` with menus and chat closed, and support for compatible `.qca.zip` and `.qca` resource packs. Rune effects such as Flowing Fall keep their original models.
+
+### Wolf Slayer and Dungeon pets
 
 - [Wolf Slayer Helper](docs/FEATURES.md#wolf-slayer) highlights your visible boss, previews Sven T5 P1 targets and marks the confirmed host in P1 and P2. After each cocoon from The Primordial, the helper checks ownership again. Find the switch under **SLAYER → Wolf Slayer → Wolf Slayer Helper**. It defaults to off. Upgrading from an Alpha with either highlight active enables the full helper, including possession checks.
 - The [Equipped Pet HUD](docs/FEATURES.md#71-equipped-pet-hud) keeps your pet visible during Dungeon transfers. Rejoining the same run on the same account can restore the last confirmed pet from a local record less than 10 minutes old. You can leave the Pets menu closed.
@@ -19,13 +28,13 @@
 - [Feature list](docs/FEATURES.md)
 - [Implementation notes](docs/IMPLEMENTATION.md)
 - [Modrinth description](docs/MODRINTH_DESCRIPTION.md)
-- [Changelog for Release 0.3.13 and earlier versions](CHANGELOG.md)
+- [Changelog for Release 0.3.14 and earlier versions](CHANGELOG.md)
 - [Version and artifact naming](docs/VERSIONING.md)
 - [Validation](docs/VALIDATION.md)
 - [Compliance](docs/COMPLIANCE.md)
 - [Dungeon quick-view and market privacy](docs/PRIVACY.md)
 
-Press `O` to open settings, or use `/skytility` starting with Alpha 20. The original `/qca` and `/qc` commands work on both builds. Each command opens the local screen and is registered only if its name is free. Rebind the key under **Controls → Key Binds → Skytility**. The default language is English, with Simplified Chinese available in settings.
+Press `O` or use `/skytility`, `/qca` or `/qc` to open settings. Each command opens the local screen and is registered only if its name is free. Rebind the key under **Controls → Key Binds → Skytility**. The default language is English, with Simplified Chinese available in settings.
 
 The language option translates Skytility interface labels only. Hypixel location names, task names, pets, skins, accessories, items, and player-renamed HOTM slots remain in their original client-received form.
 
@@ -33,9 +42,9 @@ The language option translates Skytility interface labels only. Hypixel location
 
 Alpha builds skip the update check. After the first world join, Beta and Release builds request [the stable release manifest](https://www.qcloudy.net/assets/data/release-manifest.json) at most once per client process. Only a newer stable Release with valid metadata for a playable JAR matching your exact Minecraft version can trigger a notice.
 
-Future releases can list the same JAR under both its Skytility filename and a QCloudy Addition compatibility name for older clients. Skytility treats these as one build only when their SHA-256 digests match. Install just one copy.
+Each 0.3.14 installation JAR has an identical `QCloudy_Addition-` copy for older update checkers. Skytility requires matching SHA-256 digests for both names in the manifest. Install just one copy for your Minecraft version.
 
-A new release triggers one toast and one local chat message with links to [downloads](https://qcloudy.net/download/) and the [changelog](https://qcloudy.net/changelog/). The checker never downloads, replaces or launches a JAR. It sends no Minecraft username, UUID, server address, profile, mod list, gameplay state, telemetry identifier or authentication token. The web server can see the connecting IP address and the HTTP User-Agent (`Skytility/<version>` or `QCloudy_Addition/<version>` on older builds).
+A new release triggers one toast and one local chat message with links to [downloads](https://www.qcloudy.net/download/) and the [changelog](https://www.qcloudy.net/changelog/). The checker never downloads, replaces or launches a JAR. It sends no Minecraft username, UUID, server address, profile, mod list, gameplay state, telemetry identifier or authentication token. The web server can see the connecting IP address and the HTTP User-Agent (`Skytility/<version>` or `QCloudy_Addition/<version>` on older builds).
 
 ## Unified SkyBlock mod controls — experimental concept test
 
@@ -55,37 +64,37 @@ The top-level order is **General, Maps, Items & Menus, Combat, Dungeons, Slayer,
 
 ### General
 
-- **Show Own Name Tag** (from **0.3.14-alpha3+26.3**) is off by default. Enable it under **General → HUD** to see your name in both third-person views, with the colors, prefix, suffix and below-name score supplied by the server.
-- [**Player Appearance**](docs/FEATURES.md#player-appearance) (from **0.3.14-alpha4+26.3**) lets you adjust third-person proportions and each first-person hand under **General**. **0.3.14-alpha5+26.3** adds Chibi and Small presets, per-page resets and shortcut controls. It also fixes armor scaling, item grip and name tag height while crouching.
-- **Middle Click /ld** (from **0.3.14-alpha2+26.3**) is off by default. Enable it under **General → Commands** to use the mouse wheel button for `/ld` in place of Pick Block while all menus and chat are closed in Hypixel SkyBlock.
+- **Show Own Name Tag** is off by default. Enable it under **General → HUD** to see your name in both third-person views, with the colors, prefix, suffix and below-name score supplied by the server.
+- [**Player Appearance**](docs/FEATURES.md#player-appearance) lets you adjust third-person proportions and each first-person hand under **General**. It includes Chibi and Small presets, per-page resets and shortcut controls. It also fixes armor scaling, item grip and name tag height while crouching.
+- **Middle Click /ld** is off by default. Enable it under **General → Commands** to use the mouse wheel button for `/ld` in place of Pick Block while all menus and chat are closed in Hypixel SkyBlock.
 - **Manual Reconnect** — adds one vanilla-sized `Reconnect` button to connection-failed and disconnected screens. The target is captured when the normal connection attempt begins, so the button also works after an initial failure. It reconnects only after the player clicks it; there is no timer, loop, retry counter, command, or automatic join.
 - **Dungeon Player Quick View and admission rules** — when the exact Dungeon Finder message reports that a new player joined the dungeon group, Skytility analyzes only that newcomer and prints a colored chat card. It shows Catacombs level, total Secrets and one-decimal average Secrets, all five class levels plus a one-decimal Class Average, the advertised floor's run count and fastest completion, four armor slots, Wither Blade/Terminator and Golden Dragon/Ender Dragon presence, and historical-highest Magical Power. The class row follows Odin's compact visual order—Archer/Berserk/Healer/Mage/Tank—as class-colored numeric levels separated by `/`; hovering a number identifies the class and shows exact XP. At the exact left-click on `Group Builder`'s emerald-block `Confirm Group`, Skytility reads that same menu's `Select Dungeon Type` and `Select Floor` selections. The result remains an inert 15-second candidate until Hypixel sends the exact queue-success line, then Skytility prints the detected `F/M/E` floor—or `Missing`—in chat immediately. A later own Party Finder listing, proven by its delist control, can confirm or replace the cached floor; search settings and unrelated menus are rejected. A scoreboard floor is display-only fallback and cannot authorize an automatic action. Players already present when the listing is created and ordinary/manual party joins are trusted: Skytility never profiles, rejects, kicks, or prints them, but tracks their classes for DUPE. Exact Party Finder newcomers remain pending until they pass. F1–F7 and M1–M7 have 14 separate policies with no inheritance and no Entrance policy. Each floor can independently enable minimum floor completions, no duplicate class, maximum fastest completion time, minimum average Secrets, minimum historical-highest Magical Power, and requirements for a Wither Blade, Terminator, Golden Dragon, or Ender Dragon. Numeric rules have their own toggle and value; every rule and the automatic-action master default off, and enabling that master requires confirmation. A confirmed Mage skips average Secrets. Turning off Dungeon Quick View stops both the Profile and admission paths; leaving admission off or all rules off still prints the ordinary Profile. Entrance likewise stays Profile-only. A pass prints only the Profile card. An UNKNOWN-only outcome prints the Profile plus concrete reasons without a kick. An unknown/private/stale/incomplete rule cannot authorize a failure, but can coexist with an independent confirmed failure. A confirmed failure first lists every failed rule and any simultaneous evidence errors, then—in the same client-thread decision turn—sends `party kick <validated player>` only if a fresh official PartyInfo snapshot still proves the local player is leader, the target UUID is present, and the same own listing, floor, rules, session, world, and one-shot action remain valid. When admissions overlap, the per-ticket response timeout starts at physical PartyInfo dispatch instead of enqueue, and cancelled unsent tickets are removed. The red underlined manual kick action remains available on Profile cards.
 
-**Alpha 24** gives Dungeon Quick View one more chance to connect. If the connection fails before any response headers arrive, Skytility can switch to a separate connection pool. After a valid result it prefers that pool for up to 60 seconds. A response timeout or an HTTP error never triggers another attempt. The client respects server limits and sends no background probes.
+Dungeon Quick View can retry a failed connection once. If the connection fails before any response headers arrive, Skytility can switch to a separate connection pool. After a valid result it prefers that pool for up to 60 seconds. A response timeout or an HTTP error never triggers another attempt. The client respects server limits and sends no background probes.
 
 The quick view contacts only `https://api.qcloudy.net`; the mod never contains or receives the private Hypixel API key and never connects directly to authenticated Hypixel profile endpoints. One bounded response supplies the whole card. The client coalesces identical requests and caches successful results for Profile display for 60 seconds; enabled automatic decisions bypass that completed cache and use a separate ten-second local evidence window. The service caches player/Profile sources for two minutes with a ten-minute stale-on-technical-failure ceiling so repeat joins appear quickly without silently turning absent data into zero. Evidence version 2 computes average Secrets from the selected Profile's own `dungeons.secrets` divided by exactly its F1–F7 and M1–M7 completions; Entrance and aggregate counters are excluded. A confirmed Mage skips that rule. During deployment transition, evidence version 1 remains readable but its average is forced to UNKNOWN. The backend is deployed separately from the mod. A production query on 2026-10-16 verified fresh version-2 evidence and the inventory-coverage fix; the complete authenticated in-game Party Finder, PartyInfo, and automatic-command flow remains a separate validation step. The MP rule uses the selected Profile's reported historical-highest MP because the source does not expose a trustworthy live-current total.
 
 ### Maps
 
-- **Fairy Soul Waypoints** under **Maps → Waypoints** shows pink beams in Torrhus Canyon and Critter Safari. Starting with **0.3.14-alpha1+26.3**, the same switch also covers the Hub, Golemforge and Deep Caverns. Skytility remembers confirmed finds per profile.
+- **Fairy Soul Waypoints** under **Maps → Waypoints** marks 134 locations in Torrhus Canyon, Critter Safari, the Hub, Golemforge and Deep Caverns with pink beams. Skytility tracks confirmed finds per profile.
 - **Dwarven Mines Map** — the supplied single-layer overview with 12 individually shaped region blocks and a live red player arrow. One continuous approximate transform maps the local player's real-time X/Z across the complete background; Y and scoreboard sub-location names are deliberately excluded, so bridges above The Mist cannot make the marker jump between regions. Point-of-interest labels remain English.
 - **Glacite Tunnels Layer Map** — low, middle, and high tunnel images share one coordinate system. The displayed layer changes at Y 126 and Y 143; the live arrow remains spatially consistent between layers. Generated English point-of-interest cards use collision avoidance so nearby locations never overlap.
 
 ### External resource packs
 
-**0.3.14-alpha11+26.3** supports `.qca.zip` packs and keeps support for the original `.qca` format introduced in **0.3.14-alpha9+26.3**. Put the pack directly in your instance’s `resourcepacks` folder and enable it under **Options → Resource Packs**. Keep the file intact. If your file manager hides known extensions, `Example.qca.zip` appears as `Example.qca` with the ZIP icon.
+Skytility supports `.qca.zip` and `.qca` packs. Both versions can apply menu and item rules. Custom skies require Minecraft 26.3. Put the pack directly in your instance’s `resourcepacks` folder and enable it under **Options → Resource Packs**. Keep the file intact. If your file manager hides known extensions, `Example.qca.zip` appears as `Example.qca` with the ZIP icon.
 
-Packs are distributed separately and apply globally while selected. In **0.3.14-alpha12+26.3**, compatible packs can recognize SkyBlock chest menus by their contents regardless of title and hide unused slots while keeping buttons, input slots and the player inventory. See [external resource packs](docs/FEATURES.md#external-resource-packs).
+Packs are distributed separately and apply globally while selected. Compatible packs can recognize SkyBlock chest menus by their contents regardless of title and hide unused slots while keeping buttons, input slots and the player inventory. See [external resource packs](docs/FEATURES.md#external-resource-packs).
 
-**0.3.14-alpha10+26.3** matches textures by Minecraft item ID. Paper, arrows and drills keep their original models, and Katana mappings still apply.
+Skytility matches textures by Minecraft item ID. Paper, arrows and drills keep their original models, and Katana mappings still apply.
 
-In **0.3.14-alpha13+26.3**, rune effects such as the flowers from Flowing Fall keep their original models. Equipment with a rune still uses the selected pack.
+Rune effects such as the flowers from Flowing Fall keep their original models. Equipment with a rune still uses the selected pack.
 
-In **0.3.14-alpha15+26.3**, menu icons, explorer maps and item particles keep their distinct models. Shortbows show cooldowns, daggers show their attunement and watering cans show when they are empty.
+Menu icons, explorer maps and item particles keep their distinct models. Shortbows show cooldowns, daggers show their attunement and watering cans show when they are empty.
 
 ### Slayer
 
-Under [**SLAYER → Wolf Slayer**](docs/FEATURES.md#wolf-slayer), **Wolf Slayer Helper** controls your boss and possession highlights. From **0.3.14-alpha8+26.3**, you can enable **Hide extra Wolf Slayer tags** independently. It hides summoned wolves’ nameplates and the `SLAYER BOSS` owner lines attached to wolf bosses or summons in SkyBlock. This applies to your encounters and other players’ encounters. You still see each boss’s name and health, including Packmaster Soul in T5. Both settings default to off.
+Under [**SLAYER → Wolf Slayer**](docs/FEATURES.md#wolf-slayer), **Wolf Slayer Helper** controls your boss and possession highlights. You can enable **Hide extra Wolf Slayer tags** independently. It hides summoned wolves’ nameplates and the `SLAYER BOSS` owner lines attached to wolf bosses or summons in SkyBlock. This applies to your encounters and other players’ encounters. You still see each boss’s name and health, including Packmaster Soul in T5. Both settings default to off.
 
 ### Mining
 
@@ -124,11 +133,11 @@ Foraging and Hunting are separate top-level settings categories, while Safari is
 
 ### Events
 
-- **Island Weather HUD** shows the current weather and optional bonuses on 11 islands. **0.3.14-alpha18+26.3** recognizes split sidebar clocks and location names and checks for short-lived icons every five ticks. A brief blink keeps the panel visible for up to 15 seconds. Switching islands or worlds clears it. Only an explicit time value supplies a countdown. Glacite Mineshafts are excluded.
+- **Island Weather HUD** shows the current weather and optional bonuses on 11 islands. It recognizes split sidebar clocks and location names and checks for short-lived icons every five ticks. A brief blink keeps the panel visible for up to 15 seconds. Switching islands or worlds clears it. Only an explicit time value supplies a countdown. Glacite Mineshafts are excluded.
 
 ### Combat
 
-- **0.3.14-alpha16+26.3** Turn on **Hide regular mob nameplates** under **Combat → Combat Visibility**. Skytility recognizes regular mobs by their name and health format even when it has never seen the name before. Bosses, minibosses, special encounters, starred enemies and recognized quest targets remain visible. The option defaults to off.
+- Turn on **Hide regular mob nameplates** under **Combat → Combat Visibility**. Skytility recognizes regular mobs by their name and health format even when it has never seen the name before. Bosses, minibosses, special encounters, starred enemies and recognized quest targets remain visible. The option defaults to off.
 
 - **Ender Dragon Highlight** — puts Hypixel Ender Dragons in the vanilla outline pipeline while the scoreboard location is The End or Dragon's Nest. The outline color is selectable from red, yellow, cyan, green, purple, and white.
 - **Power Orb & SOS Despawn Alert** — the four Power Orbs use exact player-owned despawn chat lines. Warning/Alert/SOS Flares use exact item IDs plus the successful placement sound to start a three-minute local lifecycle. Replacing a Flare resets the complete three-minute timer and invalidates the old expiry. Failed uses, entity unload, distance, and buff range do not trigger an alert. Power Orb, Flare, center text, sound, and volume are independently configurable; sound defaults to 64%.
@@ -172,24 +181,24 @@ Inventory and menu tools include the Attribute Shard Fusion Guide, item timestam
 
 ## Order terminal tooltips
 
-Starting with **Alpha 25**, hovering over an item in the upper 36 slots of the SkyBlock F7/M7 **Order** terminal (`Click in order!`) no longer opens a vanilla tooltip over the numbers. The numbers and hover highlight stay visible. This works with **Terminal Middle Click** on or off and leaves clicks, inventory tooltips and other terminals unchanged.
+Hovering over an item in the upper 36 slots of the SkyBlock F7/M7 **Order** terminal (`Click in order!`) no longer opens a vanilla tooltip over the numbers. The numbers and hover highlight stay visible. This works with **Terminal Middle Click** on or off and leaves clicks, inventory tooltips and other terminals unchanged.
 
 ## Terminal Middle Click
 
-**Dungeons → Terminals → Terminal Middle Click** defaults to off and works independently of Dungeon Quick View. In vanilla F7/M7 chest screens, click an occupied upper slot with an empty cursor. Order, Name, Panes and Melody convert each ordinary left click into one middle click. Starting with Alpha 21, **Name** (`What starts with: 'A'?`, five or six rows) also converts each ordinary right click into one middle click. You choose the slot and timing.
+**Dungeons → Terminals → Terminal Middle Click** defaults to off and works independently of Dungeon Quick View. In vanilla F7/M7 chest screens, click an occupied upper slot with an empty cursor. Order, Name, Panes and Melody convert each ordinary left click into one middle click. **Name** (`What starts with: 'A'?`, five or six rows) also converts each ordinary right click into one middle click. You choose the slot and timing.
 
-As of **0.3.14-alpha19+26.3**, Match (Same Color / Rubix) keeps both mouse buttons. Left-click to cycle forward and right-click to cycle backward. Select Color keeps both buttons too. Right clicks outside Name, Shift clicks, dragging and inventory slots stay unchanged.
+Match (Same Color / Rubix) keeps both mouse buttons. Left-click to cycle forward and right-click to cycle backward. Select Color keeps both buttons too. Right clicks outside Name, Shift clicks, dragging and inventory slots stay unchanged.
 
 ## Installation
 
-The table lists **QCloudy Addition 0.3.13 Release** downloads. For Skytility Alpha 25, use `Skytility-0.3.14-alpha25+26.3.jar` with the dependencies in the 26.3 row.
+Choose one **Skytility 0.3.14 Release** JAR for your version of Minecraft.
 
 | Minecraft | Minimum Fabric Loader | Minimum Fabric API | Playable JAR |
 | --- | --- | --- | --- |
-| 26.2 | 0.19.3 | 0.154.2+26.2 | `QCloudy_Addition-0.3.13+26.2-Release.jar` |
-| 26.3 | 0.20.1 | 0.166.2+26.3 | `QCloudy_Addition-0.3.13+26.3-Release.jar` |
+| 26.2 | 0.19.3 | 0.154.2+26.2 | `Skytility-0.3.14+26.2-Release.jar` |
+| 26.3 | 0.20.1 | 0.166.2+26.3 | `Skytility-0.3.14+26.3-Release.jar` |
 
-Both builds require Java 25. Mod Menu is optional. Keep only one playable JAR in `mods`. When upgrading from QCloudy Addition, replace the old JAR with the one for your Minecraft version. Keep the `-sources.jar` outside `mods`. Open settings with `O`, `/qca` or `/qc`.
+Both builds require Java 25 and include the Hypixel Mod API. Mod Menu is optional. Keep only one playable JAR in `mods`. When upgrading from QCloudy Addition, replace the old JAR with the one for your Minecraft version. Keep the `-sources.jar` outside `mods`. Open settings with `O`, `/skytility`, `/qca` or `/qc`.
 
 ## Building from source
 
@@ -211,9 +220,9 @@ Implementation and data flow: [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md)
 
 Modrinth-ready description: [docs/MODRINTH_DESCRIPTION.md](docs/MODRINTH_DESCRIPTION.md)
 
-[Changes in Release 0.3.13](CHANGELOG.md)
+[Changes in Release 0.3.14](CHANGELOG.md)
 
-[Historical publishing checklist for Release 0.3.9](docs/PUBLISHING_CHECKLIST.md)
+[Release publishing checklist](docs/PUBLISHING_CHECKLIST.md)
 
 Changelog: [CHANGELOG.md](CHANGELOG.md)
 

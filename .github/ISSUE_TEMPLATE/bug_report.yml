@@ -91,7 +91,7 @@ body:
     id: qca_version
     attributes:
       label: Skytility version (formerly QCloudy Addition)
-      placeholder: 0.3.14-alpha20+26.3
+      placeholder: 0.3.14+26.3
     validations:
       required: true
 

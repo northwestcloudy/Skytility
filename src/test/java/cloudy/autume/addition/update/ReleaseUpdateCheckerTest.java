@@ -29,6 +29,12 @@ final class ReleaseUpdateCheckerTest {
     }
 
     @Test
+    void opensDownloadAndChangelogDirectlyOnTheSecureWebsite() {
+        assertEquals("https://www.qcloudy.net/download/", ReleaseUpdateChecker.DOWNLOAD_URI.toString());
+        assertEquals("https://www.qcloudy.net/changelog/", ReleaseUpdateChecker.CHANGELOG_URI.toString());
+    }
+
+    @Test
     void ignoresNon200AndOversizedResponses() {
         assertTrue(ReleaseUpdateChecker.parseResponse(503,
                 new ByteArrayInputStream("{}".getBytes(StandardCharsets.UTF_8)), BETA).isEmpty());

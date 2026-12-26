@@ -1,5 +1,7 @@
 # Skytility 正式版更新提醒
 
+0.3.14 正式版在 26.2 和 26.3 上共用序号 `4`。同一 `v0.3.14` 发布条目包含 6 个附件，更新清单只收录 4 个可安装文件的链接。发布前后均应核对[下载页](https://www.qcloudy.net/download/)和[更新日志](https://www.qcloudy.net/changelog/)，确认旧版访问的裸域名也全程走 HTTPS。
+
 1. 核对[线上清单](https://www.qcloudy.net/assets/data/release-manifest.json)的 `releaseSequence`。Alpha 与 Beta 不更改线上清单。正式版使用下一个序号，写入 `gradle.properties` 中的 `release_baseline_sequence`，确保新包不会提示更新到自身。
 2. 使用 `bash tools/build_all_versions.sh` 构建 26.2 与 26.3 两个正式版。安装包和源码包位于 `release/`。脚本还会在 `release/update-compat/v<version>/` 生成两个旧名安装包和 `release-manifest.json` 草稿。手动分开构建两个版本时，请确认来自同一次源码，再执行 `python3 tools/prepare_release_updates.py`。
 3. 发布到 `northwestcloudy/Skytility` 同一个 `v<version>` Release。每个目标上传 Skytility 安装包、源码包和字节相同的 QCloudy_Addition 兼容安装包。注明只安装一份。Modrinth 和官网只展示新名安装包。不要复用旧仓库名。

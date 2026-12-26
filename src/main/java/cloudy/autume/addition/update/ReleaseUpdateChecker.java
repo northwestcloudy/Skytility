@@ -25,8 +25,8 @@ import java.util.concurrent.TimeUnit;
 public final class ReleaseUpdateChecker {
     static final URI MANIFEST_URI = URI.create(
             "https://www.qcloudy.net/assets/data/release-manifest.json");
-    static final URI DOWNLOAD_URI = URI.create("https://qcloudy.net/download/");
-    static final URI CHANGELOG_URI = URI.create("https://qcloudy.net/changelog/");
+    static final URI DOWNLOAD_URI = URI.create("https://www.qcloudy.net/download/");
+    static final URI CHANGELOG_URI = URI.create("https://www.qcloudy.net/changelog/");
     static final int MAX_RESPONSE_BYTES = 128 * 1024;
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
     private static final long START_DELAY_SECONDS = 5;

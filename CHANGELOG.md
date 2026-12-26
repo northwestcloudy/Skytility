@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.14] - 2026-12-27
+
+**Skytility 0.3.14 Release** · Minecraft 26.2 & 26.3 · Java 25 · Fabric
+
+QCloudy Addition is now **Skytility**. Replace the old JAR and keep `config/qcloudy_addition.json`. Your settings, HUD layout, key bindings and resource packs carry over. Open settings with `/skytility`, `/qca` or `/qc`.
+
+- **Player Appearance** adds Chibi and Small presets, separate head and body proportions, armor and held item scaling, adjustable first-person hands and map controls. Show your own name tag in either third-person view.
+- **Fairy Soul Waypoints** adds 118 points in the Hub (81), Golemforge (15) and Deep Caverns (22). Each profile can track more than 64 finds, with better matching for nearby souls.
+- **Nameplate filters** can hide regular mobs and extra Wolf Slayer tags independently. Bosses, minibosses, M7 dragons, special encounters and recognized quest targets keep their labels.
+- **F7/M7 terminals** recognize split floor names and five- or six-row Name puzzles. With Terminal Middle Click enabled, Name converts ordinary left and right clicks, while Order, Panes and Melody convert only left clicks. Match and Select Color retain their normal controls. Order hides item tooltips over the puzzle grid even when conversion is off.
+- **Dungeon Quick View** continues checking newcomers after a timeout and can retry a failed connection once. Party Finder handles thin spaces and clears conflicting floor information.
+- **Tracking and performance** improve weather detection, Shard searches and fusion planning. Fixed stale Safari and hunting progress, alerts triggered by someone else’s fishing hook and nameplates inheriting another mob’s visibility.
+- **Shortcuts and packs** add `/cave` and `/warp cave` for Restless Cave, optional middle-click `/ld` with menus and chat closed, and support for compatible `.qca.zip` and `.qca` resource packs. Rune effects such as Flowing Fall keep their original models.
+- **Update notices** support both installation filenames and link directly to the HTTPS download and changelog pages.
+
 ## [0.3.14-alpha25] - 2026-12-26
 
 - In SkyBlock F7/M7, the 36-slot **Order** terminal (`Click in order!`) now hides vanilla item tooltips in the upper grid automatically, even with **Terminal Middle Click** off. Numbers, hover highlights and clicks stay unchanged. Your inventory and other terminals keep their tooltips.

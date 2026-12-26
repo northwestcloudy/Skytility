@@ -1,8 +1,8 @@
 # Skytility 功能实现与数据流细致说明
 
-QCloudy Addition 正式版 `0.3.13` 面向 Minecraft 26.2 和 26.3。两个版本的依赖要求见[安装说明](../README_zh_CN.md#安装)。
+Skytility 正式版 `0.3.14` 面向 Minecraft 26.2 和 26.3。两个版本的依赖要求见[安装说明](../README_zh_CN.md#安装)。
 
-## Alpha 22–24 兼容性与异常处理
+## 0.3.14 兼容性与异常处理
 
 - 配置继续使用 `config/qcloudy_addition.json`。保存时先在同目录写入临时文件，再替换原文件。启动时无法解析该文件，下一次保存前会先保留一份 `qcloudy_addition.json.unreadable-*.bak`。备份失败时保留原件并记录错误。
 - 名牌文本解析结果只在计分板、Tab、区域与地牢状态相同期间复用。实体判定按对象与游戏刻度区分，避免新实体沿用相同编号的旧结果。
@@ -13,7 +13,7 @@ QCloudy Addition 正式版 `0.3.13` 面向 Minecraft 26.2 和 26.3。两个版�
 
 ## 外置资源包
 
-**0.3.14-alpha25+26.3** 支持直接放在本地 `resourcepacks` 文件夹中的两种 ZIP 布局。两种格式都在根目录放置 `pack.mcmeta`，可选图标为根目录的 `pack.png`。原版负责校验元数据、选择、排序和重载。Skytility 直接读取压缩包内的资源，不落盘解压，也不执行包内代码。
+Skytility 支持直接放在本地 `resourcepacks` 文件夹中的两种 ZIP 布局。两种格式都在根目录放置 `pack.mcmeta`，可选图标为根目录的 `pack.png`。原版负责校验元数据、选择、排序和重载。Skytility 直接读取压缩包内的资源，不落盘解压，也不执行包内代码。
 
 - 原有 `.qca` 包继续在根目录放置 `assets/`。Skytility 扩展原版的资源包后缀检查以识别该格式。
 - 新的 `.qca.zip` 包将资源放在 `qca/assets/`，保留 `assets/` 下的相对路径。原版通过根目录的元数据列出压缩包。选中后由 Skytility 读取 `qca/` 覆盖层。未安装 Skytility 时，这一层的资源不生效。
@@ -23,7 +23,7 @@ QCloudy Addition 正式版 `0.3.13` 面向 Minecraft 26.2 和 26.3。两个版�
 - 可选的 `assets/qcloudy_addition/menus/skyblock.json` 指定背景采样列，以及是否隐藏装饰玻璃板和纯菜单中的闲置空位。在 `.qca.zip` 中，完整路径为 `qca/assets/qcloudy_addition/menus/skyblock.json`。这些规则只影响 SkyBlock 按钮菜单的上半部分，保留按钮图标、实际输入格、玩家背包、原有点击逻辑和地牢终端。
   - 同一个资源包还需提供 `minecraft:textures/gui/container/generic_54.png`。将 `backgroundColumn` 设为左边距中没有图案的一列，取值为 1 到 6。
   - 可从[通用菜单规则](examples/skyblock.json)开始适配。最简的 `<自选名称>.qca.zip` 只需根目录的兼容版 `pack.mcmeta`、上述规则文件和自己的 `qca/assets/minecraft/textures/gui/container/generic_54.png`。Skytility 从同一个已启用的包读取规则和底图，不限定包名。若其他包覆盖了底图，隐藏空格的效果会停用。底图左侧没有干净边距时可省略规则。普通 ZIP 只改后缀无法完成转换。
-  - 旧包继续使用 `navigation` 和 `displayOnly`。从 Alpha 12 起，包可用 `automatic` 按内容识别 1 至 6 行菜单。可通过导航按钮、`buttonHints` 操作提示或命名按钮与占位板组合识别。命中 `keepGrid` 的标题保留完整布局。命中 `keepEmpty` 或 `inputHints` 的输入界面仅隐藏装饰板。标题规则只识别首尾的 `*` 通配符。
+  - 旧包继续使用 `navigation` 和 `displayOnly`。包可用 `automatic` 按内容识别 1 至 6 行菜单。可通过导航按钮、`buttonHints` 操作提示或命名按钮与占位板组合识别。命中 `keepGrid` 的标题保留完整布局。命中 `keepEmpty` 或 `inputHints` 的输入界面仅隐藏装饰板。标题规则只识别首尾的 `*` 通配符。
   - `fillerPanes` 指定空名装饰板。`automatic.hiddenPanes` 按标题匹配隐藏整个提示框的装饰板，通用规则用 `*`。即使没有菜单按钮也可单独处理这些格子。保留命名按钮、有效说明、多件物品、附魔光效及真实 SkyBlock 物品。每个界面缓存上栏内容，容器内容、标题或包规则发生变化时重新识别。
 
 - 在 `assets/qcloudy_addition/items/overrides/minecraft/<物品名>.json` 中定义基础模型，在 `assets/qcloudy_addition/items/overrides/skyblock/<小写物品ID>.json` 中定义专用模型。贴图和模型使用独立命名空间。
@@ -46,7 +46,7 @@ QCloudy Addition 正式版 `0.3.13` 面向 Minecraft 26.2 和 26.3。两个版�
 
 **「Slayer → 狼 Slayer」** 下有两个独立开关。「Wolf Slayer辅助」使用 `wolfSlayer.enabled`。旧配置中的 `bossHighlight` 或 `svenP2Solver` 任一启用就会开启全部辅助，旧总开关已关闭时除外。原先只开 Boss 高亮也会启用附身判断。新配置和原先只开 HUD 的配置默认关闭。
 
-**「隐藏狼 Slayer 多余名牌」** 从 `0.3.14-alpha8+26.3` 起使用 `wolfSlayer.hideExtraTags`。旧配置缺少此字段时默认关闭，即使原有高亮已开启也不会自动隐藏。仅在 SkyBlock 渲染时跳过已识别的召唤狼名牌，适用于本人和其他玩家。只有与狼 Boss 或召唤狼名牌同组叠放的 `SLAYER BOSS` 归属行才会隐藏。各阶本体名称和血量（包括 T5 的 Packmaster Soul）、未能配对的归属行、其他 Slayer 和玩家名牌都保留。两个开关同时开启时，归属和附身判断仍能读取原始名牌。
+**「隐藏狼 Slayer 多余名牌」** 使用 `wolfSlayer.hideExtraTags`。旧配置缺少此字段时默认关闭，即使原有高亮已开启也不会自动隐藏。仅在 SkyBlock 渲染时跳过已识别的召唤狼名牌，适用于本人和其他玩家。只有与狼 Boss 或召唤狼名牌同组叠放的 `SLAYER BOSS` 归属行才会隐藏。各阶本体名称和血量（包括 T5 的 Packmaster Soul）、未能配对的归属行、其他 Slayer 和玩家名牌都保留。两个开关同时开启时，归属和附身判断仍能读取原始名牌。
 
 狼 Slayer 每 5 tick 读取任务并匹配本人标签和 Boss 名牌。每 tick 单独检查已绑定的可见目标。已确认的 P2 遇到名牌暂时消失时保留本场实体及最近公开血量。无名牌判断只接受曾经由本人署名确认的狼。结束、丢失任务、归属冲突、关闭或切换世界时清理。见[离线验证记录](WOLF_SLAYER_OVERHAUL_zh_CN.md)。
 
@@ -115,7 +115,7 @@ Feesh 使用 Kotlin 委托设置，而不是可直接修改的公开字段。适
 
 ### 1.2 永久开启的 Release 更新提醒
 
-这是客户端生命周期基础设施，不是可配置玩法功能，因此没有 `ModConfig` 数值，也不显示功能卡片。`ReleaseBuildInfo` 会读取构建资源中内嵌的 Skytility 通道、版本、Minecraft 目标与大于零的 Release 基线序号；Release 0.3.13 的两个构建均内嵌稳定更新基线 `3`。客户端入口会为所有通道注册进入世界监听器，但 Alpha 会在本地门控处直接返回，不会安排任务或构造 HTTP 请求。对 Beta 与 Release，`ReleaseUpdateChecker` 的原子进程门控保证整个客户端进程最多安排一次检查。第一次进入世界后延迟五秒执行，网络工作不占用渲染/客户端线程。
+这是客户端生命周期基础设施，不是可配置玩法功能，因此没有 `ModConfig` 数值，也不显示功能卡片。`ReleaseBuildInfo` 会读取构建资源中内嵌的 Skytility 通道、版本、Minecraft 目标与大于零的 Release 基线序号；Release 0.3.14 的两个构建均内嵌稳定更新基线 `4`。客户端入口会为所有通道注册进入世界监听器，但 Alpha 会在本地门控处直接返回，不会安排任务或构造 HTTP 请求。对 Beta 与 Release，`ReleaseUpdateChecker` 的原子进程门控保证整个客户端进程最多安排一次检查。第一次进入世界后延迟五秒执行，网络工作不占用渲染/客户端线程。
 
 `ReleaseUpdateChecker` 使用 `Skytility/<版本>` 作为 User-Agent，向 `https://www.qcloudy.net/assets/data/release-manifest.json` 发送一次 HTTPS `GET`。连接超时五秒，请求超时十秒，禁止重定向，只接受 HTTP 200，响应上限为 128 KiB。
 
@@ -128,7 +128,7 @@ Feesh 使用 Kotlin 委托设置，而不是可直接修改的公开字段。适
 
 每项都需要小写的 `sha256:<64 位十六进制>` 摘要和与仓库、Tag、文件名严格匹配的 GitHub Release HTTPS 链接。Skytility 支持单独的新条目或旧条目。若两项同时出现，摘要必须一致。同名重复匹配或摘要冲突会使本次检查失效。Skytility 也支持新仓库路径下的旧文件名。旧客户端必须同时匹配旧文件名和旧仓库路径。要让这部分用户继续收到提醒，发布正式版时需在同一份清单中保留旧条目。
 
-网络失败、超时、格式错误、schema 不支持、通道为 Beta/Alpha、缺少安装包、同名重复或摘要冲突、序号未增加、只有 Sources、重定向或链接不可信时，检查器只记日志并停止，不向玩家报错，本次进程内也不重试；下一次启动仍可重新检查。成功后会把不可变结果交回 Minecraft 客户端线程；若此时不存在玩家，则结果只保存在内存，等下次进入世界展示。整个进程最多通过各版本 `MinecraftClientCompat.toastManager` 展示一次原版 `SystemToast`，并发送一条本地可点击聊天消息；两个操作分别打开 `https://qcloudy.net/download/` 与 `https://qcloudy.net/changelog/`，都不是 JAR 直链。Skytility 不会下载、安装、替换、启动任何文件，也不会重启游戏。
+网络失败、超时、格式错误、schema 不支持、通道为 Beta/Alpha、缺少安装包、同名重复或摘要冲突、序号未增加、只有 Sources、重定向或链接不可信时，检查器只记日志并停止，不向玩家报错，本次进程内也不重试；下一次启动仍可重新检查。成功后会把不可变结果交回 Minecraft 客户端线程；若此时不存在玩家，则结果只保存在内存，等下次进入世界展示。整个进程最多通过各版本 `MinecraftClientCompat.toastManager` 展示一次原版 `SystemToast`，并发送一条本地可点击聊天消息；两个操作分别打开 `https://www.qcloudy.net/download/` 与 `https://www.qcloudy.net/changelog/`，都不是 JAR 直链。Skytility 不会下载、安装、替换、启动任何文件，也不会重启游戏。
 
 请求不会添加用户名、UUID、服务器地址、SkyBlock Profile、模组列表、玩法数值、遥测标识、Cookie、Token 或认证头。普通 HTTPS 传输仍会让目标服务器看到连接 IP 和 `Skytility/<版本>` User-Agent。manifest 结果不会写入账号/Profile持久化文件。`ReleaseBuildInfoTest`、`ReleaseManifestTest`、`ReleaseUpdateCheckerTest` 与 `ReleaseUpdateStateTest` 覆盖构建门控、内嵌元数据、直连端点与传输边界、严格稳定通道/序号校验、精确资产选择、不可信 URL、畸形输入、重复匹配、进程级请求门控、等待结果保留与提醒只消费一次。
 
@@ -180,7 +180,7 @@ Feesh 使用 Kotlin 委托设置，而不是可直接修改的公开字段。适
 
 ### 玩家外观
 
-在 **0.3.14-alpha5+26.3** 中，`PlayerVisualSettings` 分别保存第三人称模型和第一人称手持视角的开关。大头预设（头部 100%、身体 35%）和小型预设（两者均为 65%）只改这两项比例。每页只重置本页的二级设置，保留两个总开关与快捷键。
+`PlayerVisualSettings` 分别保存第三人称模型和第一人称手持视角的开关。大头预设（头部 100%、身体 35%）和小型预设（两者均为 65%）只改这两项比例。每页只重置本页的二级设置，保留两个总开关与快捷键。
 
 - `PlayerVisuals.scalesPlayer` 先检查实体类型，再按实体 ID 区分自己和其他玩家，排除共用玩家模型的人偶。
 - 在 **0.3.14-alpha7+26.3** 之前，关闭盔甲缩放会让盔甲骨架停留在原版高度，导致头盔悬空、其他盔甲错位。现在 `PlayerArmorVisualsMixin` 会为 `getArmorModel` 返回的模型记录装备槽。`PlayerVisuals.applyModel` 在 `setupAnim` 中以脚底为基准调整皮肤和盔甲。两种模式下，盔甲的旋转中心和纵向比例都与对应的头部、躯干和四肢一致。佩戴的 `PLAYER_HEAD` 通过原版头饰层跟随头部缩放一次。
@@ -318,7 +318,7 @@ Feesh 使用 Kotlin 委托设置，而不是可直接修改的公开字段。适
 
 ### 7.4 Fairy Soul
 
-从 0.3.14-alpha1 开始，渲染和收集确认共用 `FairySoulWaypoint` 中的各岛坐标表。Mod API 的 `hub`、`mining_1`、`mining_2` 分别对应 Hub、Golemforge、Deep Caverns。等待岛屿信息期间，仅用带地点标记的明确区域名识别这三个岛。Rock Petting Zoo 等跨岛重名区域不能独立判岛。
+渲染和收集确认共用 `FairySoulWaypoint` 中的各岛坐标表。Mod API 的 `hub`、`mining_1`、`mining_2` 分别对应 Hub、Golemforge、Deep Caverns。等待岛屿信息期间，仅用带地点标记的明确区域名识别这三个岛。Rock Petting Zoo 等跨岛重名区域不能独立判岛。
 
 地图中的单一开关控制粉色信标显示，视野外的光柱跳过渲染。收到找到或已找到的确认后，只匹配十格以内的点位。优先使用同岛、同 Profile 最近 40 tick 内点击的点位。没有点击记录时匹配最近点，若六格内同时存在多个候选则保留光柱。沿用原 Profile 和岛屿坐标键，每个 Profile 可保存 512 条记录。
 
@@ -525,7 +525,7 @@ Skytility 通用玩家档案浏览已完整删除：不再有 `ProfileCommands`�
 
 `DungeonQuickViewService` 在客户端校验玩家名和楼层，合并相同进行中请求，并将成功结果仅用于 Profile 展示、在进程内缓存 60 秒。存在已启用规则的自动入队判定会绕过这份已完成缓存，改用新读取或同一份正在进行的网络读取；响应只有十秒本地单调时钟判定窗口，并按后端最长新鲜来源契约检查来源 epoch。`QcaApiClient` 固定请求 `/v1/dungeons/quick-view/{target}`，可附带 floor 参数。查档和 Shard 共用固定的 HTTPS 来源，不跟随重定向，非阻塞读取的正文限制为 4 MiB。查档每次连接限时 8 秒，单次请求从连接到读取完整正文限时 25 秒。Shard 保持 5 秒和 15 秒。
 
-Alpha 24 为地牢查档保留两个独立的 `HttpClient` 连接池。主池优先协商 HTTP/2，备用池使用 HTTP/1.1。只有尚未收到响应头，并且明确出现 `HttpConnectTimeoutException`、`ConnectException` 或 `NoRouteToHostException` 时，才会在核对会话、取消状态及限流后换池重试一次。每次查档在应用层最多发起两次请求，共用同一个进行中的查询。收到状态码、等待响应超时、正文读取失败或档案无效均不重试。
+Skytility 为地牢查档保留两个独立的 `HttpClient` 连接池。主池优先协商 HTTP/2，备用池使用 HTTP/1.1。只有尚未收到响应头，并且明确出现 `HttpConnectTimeoutException`、`ConnectException` 或 `NoRouteToHostException` 时，才会在核对会话、取消状态及限流后换池重试一次。每次查档在应用层最多发起两次请求，共用同一个进行中的查询。收到状态码、等待响应超时、正文读取失败或档案无效均不重试。
 
 备用池重试返回有效档案且身份校验通过后，服务优先使用备用池 60 秒。普通成功不会延长窗口，到期后的下一次网络查询重新尝试主池。若优先使用备用池时建连失败，也可按相同条件改用主池，成功后恢复主池优先。会话重置会取消未完成请求并清除偏好。无需定时探测或修改系统代理。
 
@@ -554,7 +554,7 @@ Release 检查状态和已经确认的远端结果只保存在本次进程内；
 
 ## Order 终端的物品提示
 
-从 Alpha 25 起，仅当确认当前处于 SkyBlock F7 或 M7、菜单标题匹配 `Click in order!`、上方容器恰好有 36 格且鼠标指向其中的物品时，Skytility 才隐藏原版物品悬停提示。下方背包、其他终端或无法确认场景时均保留原版提示。
+仅当确认当前处于 SkyBlock F7 或 M7、菜单标题匹配 `Click in order!`、上方容器恰好有 36 格且鼠标指向其中的物品时，Skytility 才隐藏原版物品悬停提示。下方背包、其他终端或无法确认场景时均保留原版提示。
 
 这项本地显示调整独立于 `dungeons.terminalMiddleClick`，保留物品堆叠数量、格子悬停高亮和原有输入处理。悬停不会发送容器操作。
 
@@ -562,7 +562,7 @@ Release 检查状态和已经确认的远端结果只保存在本次进程内；
 
 `LocationTracker.liveTerminalRows` 在每次点击时读取当前侧栏的前 15 条可见记录，排除标题和隐藏项。没有显式显示名时，同时核对原版整行和队伍前后缀拼成的文字，避免内部记分项标识截断楼层名。只接受完整的 The Catacombs (F7) 或 (M7) 地点行。楼层冲突或缺失时保留原始输入，不使用组队队列或上一次的楼层。Name 支持 45 格和 54 格，外置资源包也会跳过这两种终端布局。
 
-`dungeons.terminalMiddleClick` 是「地牢 → 终端」下独立、默认关闭的开关，不依赖 Quick View。每次转换前，Skytility 都会重新核对官方 Mod API 确认的 SkyBlock 会话、实时 F7/M7 计分板、当前界面与玩家实际打开的 `ChestMenu`、完整标题和容器格数，并要求光标为空且点击上方有物品的格子。Order、Name、Panes 和 Melody 转换普通左键。从 Alpha 21 起，仅 Name 也转换普通右键。Name 按完整题目匹配（如 `What starts with: 'A'?`），允许横向空白差异并忽略不可见格式字符。Select Color、Shift 点击、玩家背包和拖拽输入保持原样。证据不足时保留原始输入。玩家自行选择格子及 Melody 点击时机。
+`dungeons.terminalMiddleClick` 是「地牢 → 终端」下独立、默认关闭的开关，不依赖 Quick View。每次转换前，Skytility 都会重新核对官方 Mod API 确认的 SkyBlock 会话、实时 F7/M7 计分板、当前界面与玩家实际打开的 `ChestMenu`、完整标题和容器格数，并要求光标为空且点击上方有物品的格子。Order、Name、Panes 和 Melody 转换普通左键。仅 Name 也转换普通右键。Name 按完整题目匹配（如 `What starts with: 'A'?`），允许横向空白差异并忽略不可见格式字符。Select Color、Shift 点击、玩家背包和拖拽输入保持原样。证据不足时保留原始输入。玩家自行选择格子及 Melody 点击时机。
 
 Minecraft 26.3 中，终端 Mixin 在 `mouseClicked` 调用 `slotClicked` 时，通过 `ModifyArgs` 将 SDL 物理左键 1 和右键 3 分别归一化为容器按钮 0 和 1，再判断终端规则。符合条件时，将鼠标事件替换为 SDL 中键 2，并把 `PICKUP` 改为 `CLONE`。旧版直接使用整数容器按钮。两条路径每次转换都只产生一次按钮 2 的 `CLONE`。
 

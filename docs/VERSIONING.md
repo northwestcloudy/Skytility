@@ -10,7 +10,7 @@ Skytility separates the core mod version, Minecraft target, release channel, and
 - Every new Alpha artifact handoff increments `alpha_iteration` exactly once before building. Never reuse the previous handoff's Alpha number, even when the new output is only a corrected rebuild.
 - Beta is a public test channel but is not a stable-update candidate. Release is the stable channel tracked by the in-game updater.
 
-The current development build is **0.3.14-alpha25+26.3**. The latest stable release remains 0.3.13 with update sequence 3.
+Release **0.3.14** targets Minecraft 26.2 and 26.3 with update sequence **4**. Release 0.3.13 used sequence 3. The two targets share one release sequence.
 
 ## Alpha iteration reset
 
@@ -23,7 +23,7 @@ Project numbering examples supplied by the project owner:
 
 ## Artifact format
 
-- Alpha: `Skytility-0.3.14-alpha25+26.3.jar`.
+- Alpha: `Skytility-<version>-alpha<iteration>+26.3.jar`.
 - Beta: `Skytility-<version>+26.3-Beta.jar` or `Skytility-<version>+26.2-Beta.jar`.
 - Release: `Skytility-<version>+26.2-Release.jar` and `Skytility-<version>+26.3-Release.jar`.
 - Sources use the same version with `-sources` immediately before `.jar`.
@@ -34,18 +34,18 @@ Project numbering examples supplied by the project owner:
 
 ```properties
 minecraft_version=26.3
-release_channel=Alpha
+release_channel=Release
 archives_base_name=Skytility
 mod_version=0.3.14
 alpha_iteration=25
-release_baseline_sequence=3
+release_baseline_sequence=4
 ```
 
 `release_channel` accepts only `Alpha`, `Beta`, or `Release`. `alpha_iteration` is required only by Alpha builds and is ignored in Beta and Release artifact names.
 
 Fabric metadata uses version-comparison-friendly forms:
 
-- Alpha: `0.3.14-alpha25+26.3`
+- Alpha: `<version>-alpha<iteration>+26.3`
 - Beta: `<version>-beta+26.3` or `<version>-beta+26.2`
 - Release: `<version>+26.2` and `<version>+26.3`
 

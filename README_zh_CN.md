@@ -2,12 +2,21 @@
 
 **Skytility**（原 **QCloudy Addition**）是面向 Hypixel SkyBlock 的 Fabric 纯客户端模组，提供地图、简洁的 HUD、宠物信息、背包工具及可选的组队和聊天快捷指令。
 
-- **开发版** · Skytility `0.3.14-alpha25+26.3`，适用于 Minecraft 26.3。
-- **[当前稳定版](https://github.com/northwestcloudy/Skytility/releases/tag/v0.3.13)** · QCloudy Addition 0.3.13，适用于 Minecraft 26.2 和 26.3。安装包仍以 `QCloudy_Addition-` 开头。
+**Skytility 0.3.14 Release** · Minecraft 26.2 & 26.3 · Java 25 · Fabric · [安装说明](#安装) · [已发布版本](https://github.com/northwestcloudy/Skytility/releases)
 
 **从 QCA 升级时**，只需替换 `mods` 中的旧 JAR，保留原位置的 `config/qcloudy_addition.json`。Skytility 沿用 Fabric ID `qcloudy_addition`，继续使用原有设置、HUD 布局和快捷键。`.qca` 和 `.qca.zip` 资源包也无需改名。
 
-## 0.3.13 正式版更新
+## 0.3.14 正式版更新
+
+- **玩家外观**新增大头和小型预设，可分别调整头身比例、盔甲厚度、手持物品和第一人称双手，也能选择地图持握方式。两种第三人称视角均可显示自己的名牌。
+- **Fairy Soul 点位**新增 Hub 81 个、Golemforge 15 个、Deep Caverns 22 个，共 118 个。每个档案能记录超过 64 个已收集点位，相邻点位的判定也更准确。
+- **名牌过滤**可独立隐藏普通生物名牌和狼 Slayer 多余名牌，保留 Boss、小 Boss、M7 龙、特殊生物和已识别任务目标的名牌。
+- **F7/M7 终端**支持分段楼层名以及五行、六行 Name。开启中键转换后，Name 转换普通左右键，Order、Panes、Melody 只转换普通左键。Match 与 Select Color 保持原操作。Order 上方格子自动隐藏物品提示，关闭中键转换仍生效。
+- **地牢查档**遇到单人超时后继续处理后续成员，明确建连失败时最多重试一次。Party Finder 识别带细空格的楼层名，遇到冲突会清除楼层判断。
+- **追踪与性能**改进天气识别、Shard 搜索与合成规划。修复 Safari 与狩猎进度残留、他人鱼钩触发提醒和生物之间错误沿用名牌显示状态的问题。
+- **快捷指令和资源包**新增 `/cave`、`/warp cave` 直达 Restless Cave，可选在菜单和聊天关闭时按中键执行 `/ld`。支持兼容的 `.qca.zip` 和 `.qca` 资源包，保留 Flowing Fall 花朵等符文特效的原始模型。
+
+### 狼 Slayer 与地牢宠物
 
 - [Wolf Slayer辅助](docs/FEATURES_zh_CN.md#狼-slayer) 高亮本人可见的 Boss，预判 Sven T5 P1 的目标，并标记 P1、P2 已确认的附身狼。蜘蛛腰带（The Primordial）每次触发结茧后，该功能都会重新确认 Boss 归属。开关位于**「Slayer → 狼 Slayer → Wolf Slayer辅助」**，新配置默认关闭。若旧 Alpha 中任一高亮已生效，升级后会开启整项辅助，包括附身判断。
 - [当前宠物 HUD](docs/FEATURES_zh_CN.md#71-当前宠物-hud) 在地牢转场时保留出战宠物。同一账号重回同一局地牢时，可自动恢复最近 10 分钟内的本地记录，无需打开 Pets 菜单。
@@ -19,13 +28,13 @@
 - [功能总览](docs/FEATURES_zh_CN.md)
 - [实现与数据流](docs/IMPLEMENTATION_zh_CN.md)
 - [Modrinth 中文简介](docs/MODRINTH_DESCRIPTION_zh_CN.md)
-- [Release 0.3.13 及历史版本更新日志](CHANGELOG_zh_CN.md)
+- [Release 0.3.14 及历史版本更新日志](CHANGELOG_zh_CN.md)
 - [版本与产物命名规则](docs/VERSIONING_zh_CN.md)
 - [验收与验证](docs/VALIDATION_zh_CN.md)
 - [合规说明](docs/COMPLIANCE_zh_CN.md)
 - [档案与市场隐私说明](docs/PRIVACY_zh_CN.md)
 
-按 `O` 打开设置，也可以从 Alpha 20 起使用 `/skytility`。新旧版本都支持 `/qca` 和 `/qc`。每个命令只在名称未被占用时注册，只打开本地界面。可在「控制 → 按键绑定 → Skytility」中改键。默认界面语言为英文，设置中可切换为简体中文。
+按 `O` 或输入 `/skytility`、`/qca`、`/qc` 打开设置。每个命令只在名称未被占用时注册，只打开本地界面。可在「控制 → 按键绑定 → Skytility」中改键。默认界面语言为英文，设置中可切换为简体中文。
 
 语言选项只翻译 Skytility 自己的界面标签。Hypixel 地点、任务、宠物、皮肤、配件、物品以及玩家重命名的 HOTM 配置均保留客户端收到的原始名称；例如 `Terminator` 不会被改写成中文名称。
 
@@ -33,9 +42,9 @@
 
 Alpha 不检查更新。Beta 和 Release 在首次进入世界后异步读取[稳定版更新清单](https://www.qcloudy.net/assets/data/release-manifest.json)，每次启动游戏最多请求一次。只有序号比本地基线更新、且当前 Minecraft 版本的安装包信息通过校验的正式版才会触发提醒。
 
-为让旧版客户端也能识别更新，后续正式版可以在清单中同时列出同一安装包的 Skytility 新文件名和 QCloudy Addition 兼容文件名。只有两项的 SHA-256 摘要相同，Skytility 才会将其视为同一份安装包。安装时只选一份。
+为兼容旧版更新检查，0.3.14 的两份安装包各有一份 `QCloudy_Addition-` 开头的同内容副本。清单中新旧名称的 SHA-256 必须一致。只安装一份匹配当前 Minecraft 版本的 Skytility。
 
-有新版本时，客户端只显示一次原版 Toast 和一条本地聊天消息，提供[下载页](https://qcloudy.net/download/)与[更新日志](https://qcloudy.net/changelog/)链接。检查器不会下载、替换或启动 JAR，也不会发送 Minecraft 用户名、UUID、服务器地址、Profile、模组列表、玩法状态、遥测标识或认证 Token。网站服务器能看到连接 IP 和 HTTP User-Agent（新版为 `Skytility/<版本>`，旧版为 `QCloudy_Addition/<版本>`）。
+有新版本时，客户端只显示一次原版 Toast 和一条本地聊天消息，提供[下载页](https://www.qcloudy.net/download/)与[更新日志](https://www.qcloudy.net/changelog/)链接。检查器不会下载、替换或启动 JAR，也不会发送 Minecraft 用户名、UUID、服务器地址、Profile、模组列表、玩法状态、遥测标识或认证 Token。网站服务器能看到连接 IP 和 HTTP User-Agent（新版为 `Skytility/<版本>`，旧版为 `QCloudy_Addition/<版本>`）。
 
 ## 统一 SkyBlock 模组控制——概念测试
 
@@ -55,37 +64,37 @@ Skytility 可以作为统一的功能与 HUD 编辑入口，直接控制自己�
 
 ### 通用
 
-- **第三人称显示自己的名牌**（**0.3.14-alpha3+26.3** 起）默认关闭。在「通用 → HUD」中开启后，两个第三人称视角都会显示自己的名牌，保留服务器提供的前后缀、颜色和下方的血量或分数。
-- [**玩家外观**](docs/FEATURES_zh_CN.md#玩家外观)（**0.3.14-alpha4+26.3** 起）位于「通用」，可以分别调整第三人称头身比例和第一人称主副手。**0.3.14-alpha5+26.3** 新增大头和小型预设、分页面重置和快捷键设置，并修正了盔甲缩放、物品握点和下蹲时的名牌高度。
-- **中键执行 /ld**（**0.3.14-alpha2+26.3** 起）默认关闭。打开「通用 → 指令」里的开关后，在 Hypixel SkyBlock 中关闭菜单和聊天框，按下鼠标滚轮即可执行一次 `/ld`，取代原版选取方块。
+- **第三人称显示自己的名牌**默认关闭。在「通用 → HUD」中开启后，两个第三人称视角都会显示自己的名牌，保留服务器提供的前后缀、颜色和下方的血量或分数。
+- [**玩家外观**](docs/FEATURES_zh_CN.md#玩家外观)位于「通用」，可以分别调整第三人称头身比例和第一人称主副手。支持大头和小型预设、分页面重置和快捷键设置，并修正了盔甲缩放、物品握点和下蹲时的名牌高度。
+- **中键执行 /ld**默认关闭。打开「通用 → 指令」里的开关后，在 Hypixel SkyBlock 中关闭菜单和聊天框，按下鼠标滚轮即可执行一次 `/ld`，取代原版选取方块。
 - **手动重连**：在连接失败和断线界面加入一个原版尺寸的“重新连接”按钮。正常连接尝试开始时就记录目标，所以首次加入失败后也能使用。只有玩家点击按钮才会重新连接；没有倒计时、循环、重试计数、命令或自动加入。
 - **Dungeon Player Quick View 与入队规则**：当 Dungeon Finder 的精确消息报告新玩家加入 dungeon group 时，只分析这名新成员并输出彩色 Profile 卡。卡片显示 Catacombs 等级、所选 Profile 的 Secrets/一位小数平均 Secrets、五职业等级与 Class Average、当前发布楼层的完成次数/最快时间、四件护甲、Wither Blade/Terminator、Golden Dragon/Ender Dragon 与历史最高 Magical Power。精确左键点击 `Group Builder` 的绿宝石块 `Confirm Group` 时，Skytility 捕获同一菜单里的 Catacombs 类型与楼层，最多保留为 15 秒候选；只有收到 Hypixel 精确排队成功消息才生效，并立即在聊天显示识别到的 `F/M/E` 或 `Missing`。之后由取消发布控件证明属于本机的 Party Finder 条目可确认或更新楼层；计分板楼层只作展示回退，不能授权自动操作。创建发布时已在队伍里的玩家与普通/手动加入者不会被检查或踢出，只将职业用于 DUPE；精确 Party Finder 新成员在通过前保持待判定。F1–F7 与 M1–M7 共 14 层分别保存、互不继承，Entrance 没有规则。每层可独立开启最低本层完成次数、禁止重复职业、最快完成时间上限、平均 Secrets 下限、历史最高 Magical Power 下限，以及必须拥有 Wither Blade、Terminator、Golden Dragon、Ender Dragon；数值规则各有开关和值。规则与自动操作总开关均默认关闭，开启总开关必须再次确认。关闭 Dungeon Quick View 会同时停止 Profile 与入队流程；自动操作关闭或本层全部规则关闭时仍照常输出 Profile，Entrance 也始终只显示 Profile。全部通过时只输出 Profile，不显示 PASS；只有 UNKNOWN 而无确认失败时，输出 Profile 与具体原因且不踢人。UNKNOWN 规则本身不能授权失败，但可与其他规则的确认失败并存。确认有失败时先完整列出所有失败项与同时存在的证据错误，然后仅在官方 PartyInfo 新鲜快照仍证明本机是队长、目标 UUID 仍在队内，并且同一自己的发布条目、楼层、规则、会话、世界与单次动作仍有效时，才发送一次 `party kick <已校验玩家>`。多人同时加入时，PartyInfo 回包窗口从各请求实际发送时开始；取消且未发出的请求会移除。总开关旁有“右键打开编辑”提示，Profile 卡保留红色下划线手动踢人操作。
 
-**Alpha 24** 为地牢查档增加备用连接池。只有在收到响应头之前明确建连失败，才可能切换连接池重试一次。备用池返回有效档案后，接下来 60 秒优先使用它。响应超时或收到 HTTP 错误时不会重试。查档遵守服务端限流，不额外发送后台探测请求。
+地牢查档支持备用连接池。只有在收到响应头之前明确建连失败，才可能切换连接池重试一次。备用池返回有效档案后，接下来 60 秒优先使用它。响应超时或收到 HTTP 错误时不会重试。查档遵守服务端限流，不额外发送后台探测请求。
 
 Quick View 只连接固定的 `https://api.qcloudy.net`；模组不包含也不会收到私有 Hypixel API Key，并且不直接访问需要认证的 Hypixel 档案端点。服务端用一次有限响应提供整张卡片。客户端会合并相同的并发请求，并把成功结果用于 Profile 展示、缓存 60 秒；已开启的自动判定会绕过这份完成缓存，另用十秒本地证据窗口。服务端对 player/Profile 来源保鲜 2 分钟，技术故障时最多使用 10 分钟旧缓存，使重复加入能够快速显示，同时不会把缺失数据静默当成零。版本 2 证据只用所选 Profile 的 `dungeons.secrets` 除以同一 Profile 明确的 F1–F7/M1–M7 完成次数，排除 Entrance 与聚合数；确认 Mage 新人会跳过该规则。兼容版本 1 响应时，平均 Secrets 规则强制 UNKNOWN。后端独立部署，不会由 Mod 安装自动更新；2026-10-16 的线上业务查询已确认新鲜版本 2 证据及库存覆盖修复，完整的已登录 Hypixel 游戏内 Party Finder、PartyInfo 与自动指令流程仍需单独验收。MP 规则使用所选 Profile 报告的历史最高 MP，因为当前来源没有可信的实时当前总值。
 
 ### 地图
 
-- **Fairy Soul 点位**位于「地图 → 点位」，在 Torrhus Canyon 和 Critter Safari 显示粉色信标。从 **0.3.14-alpha1+26.3** 起，同一开关也覆盖 Hub、Golemforge 和 Deep Caverns。Skytility 会按 Profile 记住已确认收集的点位。
+- **Fairy Soul 点位**位于「地图 → 点位」，以粉色光柱标记 Torrhus Canyon、Critter Safari、Hub、Golemforge 和 Deep Caverns 的 134 个点位，按档案记录收集进度。
 - **矮人矿洞地图**：使用本次提供的单层 12 区域总览图和实时红色玩家箭头。整张背景采用同一套连续的大致 X/Z 映射；Y 和计分板子地点名称都被排除，因此位于 The Mist 上方的桥梁不会再让箭头跨区域跳动。地图点位保持英文。
 - **冰川隧道分层地图**：低层、中层和高层图片使用完全相同的坐标边界；在 Y=126 与 Y=143 切层，切换后玩家箭头位置保持一致。地图点位固定使用英文原名，并在生成阶段自动检测、避让相邻标签，防止文字重叠。
 
 ### 外置资源包
 
-**0.3.14-alpha11+26.3** 新增 `.qca.zip` 支持，继续兼容 **0.3.14-alpha9+26.3** 引入的 `.qca` 格式。将文件原样放入游戏实例的 `resourcepacks` 文件夹，在「选项 → 资源包」中启用。系统隐藏已知扩展名时，`Example.qca.zip` 显示为 `Example.qca`，保留 ZIP 压缩包图标。
+Skytility 支持 `.qca.zip` 和 `.qca` 格式。两个版本均可应用菜单与物品规则，自定义天空仅支持 Minecraft 26.3。将文件原样放入游戏实例的 `resourcepacks` 文件夹，在「选项 → 资源包」中启用。系统隐藏已知扩展名时，`Example.qca.zip` 显示为 `Example.qca`，保留 ZIP 压缩包图标。
 
-资源包单独安装，选中后全局生效。从 **0.3.14-alpha12+26.3** 起，适配包可以按内容识别任意标题的 SkyBlock 箱式菜单，隐藏装饰格和多余空格，保留按钮、输入格和背包。详见[外置资源包](docs/FEATURES_zh_CN.md#外置资源包)。
+资源包单独安装，选中后全局生效。适配包可以按内容识别任意标题的 SkyBlock 箱式菜单，隐藏装饰格和多余空格，保留按钮、输入格和背包。详见[外置资源包](docs/FEATURES_zh_CN.md#外置资源包)。
 
-**0.3.14-alpha10+26.3** 按实际 Minecraft 物品 ID 匹配材质。纸张、箭和钻头保留原外观，Katana 仍支持单独指定材质。
+Skytility 按实际 Minecraft 物品 ID 匹配材质。纸张、箭和钻头保留原外观，Katana 仍支持单独指定材质。
 
-从 **0.3.14-alpha13+26.3** 起，Flowing Fall 的花朵等符文特效保留原模型，镶有符文的装备仍使用所选资源包的材质。
+Flowing Fall 的花朵等符文特效保留原模型，镶有符文的装备仍使用所选资源包的材质。
 
-**0.3.14-alpha15+26.3** 保留菜单图标、探险地图和物品粒子的独立模型。短弓冷却、匕首元素和浇水壶空满状态也能正常切换。
+Skytility 保留菜单图标、探险地图和物品粒子的独立模型。短弓冷却、匕首元素和浇水壶空满状态也能正常切换。
 
 ### Slayer
 
-[**「Slayer → 狼 Slayer」**](docs/FEATURES_zh_CN.md#狼-slayer) 中的「Wolf Slayer辅助」控制本人 Boss 和附身狼的高亮。从 **0.3.14-alpha8+26.3** 起，可单独开启「隐藏狼 Slayer 多余名牌」。在 SkyBlock 中，它会隐藏自己和其他玩家的召唤狼名牌，以及匹配到狼 Boss 或召唤狼的 `SLAYER BOSS` 归属行。各阶 Boss 的名称和血量都会保留，包括 T5 的 Packmaster Soul。两项默认关闭。
+[**「Slayer → 狼 Slayer」**](docs/FEATURES_zh_CN.md#狼-slayer) 中的「Wolf Slayer辅助」控制本人 Boss 和附身狼的高亮。可单独开启「隐藏狼 Slayer 多余名牌」。在 SkyBlock 中，它会隐藏自己和其他玩家的召唤狼名牌，以及匹配到狼 Boss 或召唤狼的 `SLAYER BOSS` 归属行。各阶 Boss 的名称和血量都会保留，包括 T5 的 Packmaster Soul。两项默认关闭。
 
 ### 挖矿
 
@@ -122,11 +131,11 @@ Quick View 只连接固定的 `https://api.qcloudy.net`；模组不包含也不�
 
 ### 活动
 
-- **岛屿天气 HUD** 在 11 个岛屿显示当前天气，可选显示加成。**0.3.14-alpha18+26.3** 支持计分板分段显示的时钟和地点，每 5 刻检查一次天气图标。图标短暂闪烁时最多保留 15 秒，换岛或换世界即清空。只有明确收到剩余时间才显示计时。Glacite Mineshaft 不显示天气。
+- **岛屿天气 HUD** 在 11 个岛屿显示当前天气，可选显示加成。Skytility 支持计分板分段显示的时钟和地点，每 5 刻检查一次天气图标。图标短暂闪烁时最多保留 15 秒，换岛或换世界即清空。只有明确收到剩余时间才显示计时。Glacite Mineshaft 不显示天气。
 
 ### 战斗
 
-- **0.3.14-alpha16+26.3** 在「战斗 → 战斗可视化」开启「隐藏普通生物名牌」。按名称和血量格式识别普通怪，无需预先收录怪名。保留 Boss、小 Boss、特殊生物、星标怪和已识别的任务目标。默认关闭。
+- 在「战斗 → 战斗可视化」开启「隐藏普通生物名牌」。按名称和血量格式识别普通怪，无需预先收录怪名。保留 Boss、小 Boss、特殊生物、星标怪和已识别的任务目标。默认关闭。
 
 - **末影龙高亮**：当计分板地点为 The End 或 Dragon's Nest 时，将末影龙加入原版轮廓渲染管线；轮廓色可选红、黄、青、绿、紫或白。
 - **Power Orb 与 SOS 消失提醒**：四种 Power Orb 使用本人精确消失聊天行；Warning/Alert/SOS Flare 使用精确物品 ID，并由成功放置音效确认后开始本地三分钟生命周期。重新放置 Flare 会重置完整三分钟计时，并使旧到期时间失效。放置失败、实体卸载、距离和增益范围不会触发提醒。Power Orb、Flare、中央大字、音效和音量可分别设置；音效默认 64%。
@@ -166,24 +175,24 @@ Quick View 只连接固定的 `https://api.qcloudy.net`；模组不包含也不�
 
 ## Order 终端的物品提示
 
-从 **Alpha 25** 起，在 SkyBlock F7/M7 的 **Order** 终端（`Click in order!`）中，鼠标移到上方 36 格中的物品时，原版悬停提示会自动隐藏，避免遮挡数字。格子数字和悬停高亮照常显示。无论「终端中键点击」是否开启，这项显示调整都生效，不改变点击行为，也不影响下方背包或其他终端的物品提示。
+在 SkyBlock F7/M7 的 **Order** 终端（`Click in order!`）中，鼠标移到上方 36 格中的物品时，原版悬停提示会自动隐藏，避免遮挡数字。格子数字和悬停高亮照常显示。无论「终端中键点击」是否开启，这项显示调整都生效，不改变点击行为，也不影响下方背包或其他终端的物品提示。
 
 ## 终端中键点击
 
-「地牢 → 终端 → 终端中键点击」默认关闭，独立于 Dungeon Quick View。开启后，在 F7/M7 原版箱子界面中，光标为空时点击上方有物品的格子，Order、Name、Panes 和 Melody 会将每次普通左键转换为一次中键。从 Alpha 21 起，只有 **Name**（如 `What starts with: 'A'?`，五行或六行）还会将每次普通右键转换为一次中键。玩家自行选择格子和时机。
+「地牢 → 终端 → 终端中键点击」默认关闭，独立于 Dungeon Quick View。开启后，在 F7/M7 原版箱子界面中，光标为空时点击上方有物品的格子，Order、Name、Panes 和 Melody 会将每次普通左键转换为一次中键。只有 **Name**（如 `What starts with: 'A'?`，五行或六行）还会将每次普通右键转换为一次中键。玩家自行选择格子和时机。
 
-从 **0.3.14-alpha19+26.3** 起，Match（Same Color / Rubix）保留原生左右键，左键正向切色，右键反向切色。Select Color 也保留原生左右键。除 Name 外的所有右键、Shift 点击、拖拽和玩家背包格子保持原样。
+Match（Same Color / Rubix）保留原生左右键，左键正向切色，右键反向切色。Select Color 也保留原生左右键。除 Name 外的所有右键、Shift 点击、拖拽和玩家背包格子保持原样。
 
 ## 安装
 
-下表列出 **QCloudy Addition 0.3.13 正式版**的安装包。Skytility Alpha 25 的安装包为 `Skytility-0.3.14-alpha25+26.3.jar`，依赖版本与下表中的 26.3 一致。
+按游戏版本选择一份 **Skytility 0.3.14 正式版**安装包。
 
 | Minecraft | Fabric Loader 最低版本 | Fabric API 最低版本 | 安装 JAR |
 | --- | --- | --- | --- |
-| 26.2 | 0.19.3 | 0.154.2+26.2 | `QCloudy_Addition-0.3.13+26.2-Release.jar` |
-| 26.3 | 0.20.1 | 0.166.2+26.3 | `QCloudy_Addition-0.3.13+26.3-Release.jar` |
+| 26.2 | 0.19.3 | 0.154.2+26.2 | `Skytility-0.3.14+26.2-Release.jar` |
+| 26.3 | 0.20.1 | 0.166.2+26.3 | `Skytility-0.3.14+26.3-Release.jar` |
 
-两个版本均需要 Java 25，Mod Menu 可选。升级时请用对应 Minecraft 版本的安装包替换 `mods` 中的旧包。QCloudy Addition 与 Skytility 只保留一份。`-sources.jar` 仅供查看源码，请放在 `mods` 之外。进入游戏后按 `O`，或输入 `/qca`、`/qc` 打开设置。
+两个版本均需要 Java 25，已内置 Hypixel Mod API，Mod Menu 可选。升级时请用对应 Minecraft 版本的安装包替换 `mods` 中的旧包。QCloudy Addition 与 Skytility 只保留一份。`-sources.jar` 仅供查看源码，请放在 `mods` 之外。进入游戏后按 `O`，或输入 `/qca`、`/qc` 打开设置。
 
 ## 从源码构建
 
@@ -203,9 +212,9 @@ Hypixel 明确说明所有模组均由玩家自行承担使用风险，未明确
 
 Modrinth 中文发布描述：[docs/MODRINTH_DESCRIPTION_zh_CN.md](docs/MODRINTH_DESCRIPTION_zh_CN.md)
 
-[Release 0.3.13 更新内容](CHANGELOG_zh_CN.md)
+[Release 0.3.14 更新内容](CHANGELOG_zh_CN.md)
 
-[历史发布检查清单（Release 0.3.9）](docs/PUBLISHING_CHECKLIST_zh_CN.md)
+[正式版发布检查清单](docs/PUBLISHING_CHECKLIST_zh_CN.md)
 
 更新日志：[CHANGELOG_zh_CN.md](CHANGELOG_zh_CN.md)
 

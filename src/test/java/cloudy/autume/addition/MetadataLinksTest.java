@@ -30,7 +30,7 @@ final class MetadataLinksTest {
         assertNotNull(getClass().getResource("/" + metadata.get("icon").getAsString()));
 
         var contact = metadata.getAsJsonObject("contact");
-        assertEquals("https://qcloudy.net/", contact.get("homepage").getAsString());
+        assertEquals("https://www.qcloudy.net/", contact.get("homepage").getAsString());
         assertEquals("https://github.com/northwestcloudy/Skytility",
                 contact.get("sources").getAsString());
         assertEquals("https://github.com/northwestcloudy/Skytility/issues",
@@ -39,9 +39,9 @@ final class MetadataLinksTest {
         var links = metadata.getAsJsonObject("custom")
                 .getAsJsonObject("modmenu")
                 .getAsJsonObject("links");
-        assertEquals("https://qcloudy.net/",
+        assertEquals("https://www.qcloudy.net/",
                 links.get("qcloudy_addition.modmenu.official_website").getAsString());
-        assertEquals("https://qcloudy.net/download/",
+        assertEquals("https://www.qcloudy.net/download/",
                 links.get("qcloudy_addition.modmenu.downloads").getAsString());
         assertEquals("https://github.com/northwestcloudy/Skytility",
                 links.get("qcloudy_addition.modmenu.source_code").getAsString());
