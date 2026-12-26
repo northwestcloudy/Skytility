@@ -2,7 +2,7 @@
 
 QCloudy Addition Release `0.3.13` targets Minecraft 26.2 and 26.3. See the [installation table](../README.md#installation) for both sets of dependencies.
 
-## Alpha 22–23 compatibility and error handling
+## Alpha 22–24 compatibility and error handling
 
 - Settings stay in `config/qcloudy_addition.json`. Writes use a temporary file in the same directory before replacing the original. If the file cannot be parsed at startup, the next save first makes a copy named `qcloudy_addition.json.unreadable-*.bak`. If that copy fails, the original stays in place and the error is logged.
 - Nameplate text results are reused only while the scoreboard, Tab list, area and dungeon state match. Decisions use object identity and game time so a replacement entity cannot inherit a decision from a reused ID.
@@ -13,7 +13,7 @@ QCloudy Addition Release `0.3.13` targets Minecraft 26.2 and 26.3. See the [inst
 
 ## External resource packs
 
-**0.3.14-alpha23+26.3** supports two ZIP layouts for local files directly inside `resourcepacks`. Both use a root `pack.mcmeta` and an optional root `pack.png`. Minecraft validates the metadata and manages pack selection, order and reloads. Skytility reads resources directly from the archive without extracting files to disk or executing code.
+**0.3.14-alpha24+26.3** supports two ZIP layouts for local files directly inside `resourcepacks`. Both use a root `pack.mcmeta` and an optional root `pack.png`. Minecraft validates the metadata and manages pack selection, order and reloads. Skytility reads resources directly from the archive without extracting files to disk or executing code.
 
 - Original `.qca` packs keep `assets/` at the root. Skytility extends vanilla pack discovery to recognize the suffix.
 - For `.qca.zip`, move the resource tree under `qca/assets/`, preserving all paths below `assets/`. Minecraft can list the ZIP from its root metadata. Skytility reads the `qca/` overlay when the pack is selected. Without Skytility, the overlay is inactive.
@@ -548,7 +548,15 @@ The generic Skytility Profile Viewer has been removed: no `ProfileCommands`, `/q
 
 `DungeonQuickViewService` validates player names and floor IDs, coalesces an identical in-flight request, and keeps a successful process-only result for Profile display for 60 seconds. An enabled automatic admission decision bypasses that completed cache and uses a new acquisition (or the identical request already in flight); its response has a ten-second local monotonic decision window and a source-epoch sanity check matching the backend's longest fresh-source contract. `QcaApiClient` requests `/v1/dungeons/quick-view/{target}` with an optional floor query. Both Quick View and Shard use a fixed HTTPS origin, reject redirects and read at most 4 MiB asynchronously. Each Quick View attempt allows eight seconds to connect and 25 seconds in total, including the full response body. Shard retains its five-second connection and 15-second total limits.
 
-Quick View retries a connection timeout once if the session is still active and the service allows requests. A response timeout, invalid snapshot, identity mismatch or confirmed missing player affects only that lookup. A service failure pauses new requests for 30 seconds by default. When the server specifies a delay, Skytility uses the longer positive integer from the `Retry-After` header and the `retryAfterSeconds` field, capped at one hour. HTTP 429 without a delay uses 30 seconds. Late successes cannot end a rate limit early.
+Alpha 24 keeps two independent `HttpClient` pools for Quick View. The primary prefers HTTP/2 and the fallback uses HTTP/1.1. Only an `HttpConnectTimeoutException`, `ConnectException` or `NoRouteToHostException` before headers can trigger one attempt on the opposite pool. The service rechecks the session, cancellation and cooldown first. Both attempts share one in-flight lookup. A received status, response timeout, failed body read or invalid Profile never triggers a retry.
+
+A validated Profile with matching identity on a fallback retry makes that pool the first choice for 60 seconds. Ordinary successes do not extend the window. The next network lookup after expiry tries the primary. If the preferred fallback cannot connect, a validated retry on the primary restores it immediately. A session reset cancels pending requests and clears the preference. There are no scheduled probes or system proxy changes.
+
+`DungeonQuickViewAttempt` logs failed attempts, retries and attempts lasting at least 5 seconds locally. Java exposes no separate connection-complete callback. Only confirmed connection failures use `connect`. Other failures before headers use `await_headers` and failed reads after headers use `body`. Diagnostics distinguish the protocol preference from the negotiated protocol. Only after headers arrive can they report the actual protocol, time to headers and body duration. A separate entry records the service cooldown.
+
+The matching backend patch needs a separate deployment and has not been deployed. The client accepts a single `Server-Timing` metric such as `app;dur=123.4` with a duration from 0 to 60,000 ms. It treats HTTP 504 as an isolated lookup timeout only when the code is exactly `QUICK_VIEW_TIMEOUT` and no valid delay is specified. Other 504 responses and HTTP 503 still count as service failures.
+
+A response timeout, invalid snapshot, identity mismatch or confirmed missing player affects only that lookup. A service failure pauses new requests for 30 seconds by default. When the server specifies a delay, Skytility uses the longer positive integer from the `Retry-After` header and the `retryAfterSeconds` field, capped at one hour. HTTP 429 without a delay uses 30 seconds. Late successes cannot end a rate limit early.
 
 `DungeonQuickViewSnapshot` accepts only bounded quick-view schema 1. Optional requirements evidence versions 1 and 2 are bound to the query name, resolved UUID, selected Profile ID/certainty, requested and returned F1–F7/M1–M7 floor, freshness, and source coverage. Version 1 remains transition-compatible but its average-Secrets value is forced to UNKNOWN; version 2 proves the matching selected-Profile scope. A missing, malformed, unsupported, stale, identity-mismatched, floor-mismatched, or uncertain evidence block becomes UNKNOWN; it is never coerced to a failing zero. Equipment and pets likewise retain present/confirmed-absent/unknown states.
 
@@ -587,7 +595,7 @@ The replacement is a standard container input sent to the server and must not be
 | `/skytility`, `/qca`, `/qc` | Opens the local Skytility settings screen | No server payload |
 | `/qshard [English query]` | Opens the local offline Shard Fusion Guide and pre-fills its search | No server payload |
 | `/cake`, `/centurycakeeffect` | Opens the local Century Cake effects/timer screen | No server payload |
-| Exact Dungeon Finder line announces a new group member while Dungeon Quick View is enabled | Performs one bounded, coalesced HTTPS quick-view request for that newcomer and prints/evaluates the local result | Automatic HTTPS read from `api.qcloudy.net`. Normally no Minecraft command |
+| Exact Dungeon Finder line announces a new group member while Dungeon Quick View is enabled | Coalesces identical HTTPS lookups, allows one retry only for a confirmed connection failure before headers and displays or evaluates the result | Automatic HTTPS read from `api.qcloudy.net`. Normally no Minecraft command |
 | The own F1–F7/M1–M7 listing has an enabled admission policy | Sends one official `ServerboundPartyInfoPacket`; after a confirmed FAIL it sends one second final packet, for at most two fresh PartyInfo UUID/role snapshots per admission | Automatic authority refresh; not chat or a gameplay command |
 | At least one rule is confirmed FAIL and every final guard still passes | Prints all confirmed failure reasons, then `sendCommand("party kick <validated newcomer>")` in the same client-thread decision turn | Yes; only after the separately confirmed, default-off master, an enabled exact-floor rule, fresh local-leader/target membership, and unchanged own-listing/session/policy guards |
 | Player hovers a Dungeon Quick View statistic or item | Shows already-loaded local XP text or a native ItemStack tooltip | No network or server payload |

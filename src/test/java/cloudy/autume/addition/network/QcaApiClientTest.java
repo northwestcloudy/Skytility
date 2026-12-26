@@ -47,6 +47,27 @@ final class QcaApiClientTest {
     }
 
     @Test
+    void alternateDungeonPoolReusesItsTransportAndLeavesShardOnPrimary() {
+        var primary = new CapturingClient();
+        var fallback = new StreamingClient("{}".getBytes(StandardCharsets.UTF_8), true, null);
+        var client = new QcaApiClient(primary, fallback, "Test/1", 1024, Duration.ofSeconds(25));
+        var observed = new java.util.ArrayList<HttpResponse.ResponseInfo>();
+        client.fetchDungeonQuickView("Test", "M7", HttpClient.Version.HTTP_2, observed::add).join();
+        var original = primary.request;
+        for (int i = 0; i < 2; i++) {
+            client.fetchDungeonQuickView("Test", "M7", HttpClient.Version.HTTP_1_1, observed::add).join();
+            assertEquals(original.uri(), fallback.request.uri());
+            assertEquals(original.timeout(), fallback.request.timeout());
+            assertEquals(original.headers(), fallback.request.headers());
+        }
+        assertEquals(2, observed.size());
+        assertEquals(StreamingClient.RESPONSE_INFO, observed.getFirst());
+        client.fetchShardBazaarPrices(ShardBazaarSide.INSTANT_SELL).join();
+        assertEquals("/v1/market/bazaar/shards", primary.request.uri().getPath());
+        assertEquals(original.uri(), fallback.request.uri());
+    }
+
+    @Test
     void buildsOnlyTheFrozenHttpsOriginAndDungeonFloorQuery() {
         HttpClient transport = HttpClient.newBuilder()
                 .followRedirects(HttpClient.Redirect.NEVER).build();
@@ -85,6 +106,8 @@ final class QcaApiClientTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> new QcaApiClient(redirects, "QCA-Test/1", 1024));
+        assertThrows(IllegalArgumentException.class,
+                () -> new QcaApiClient(safe, redirects, "QCA-Test/1", 1024, Duration.ofSeconds(25)));
         assertThrows(IllegalArgumentException.class,
                 () -> new QcaApiClient(safe, "bad\nheader", 1024));
     }

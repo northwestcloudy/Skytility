@@ -1,6 +1,7 @@
 package cloudy.autume.addition.dungeon;
 
 import java.time.Duration;
+import java.util.concurrent.TimeUnit;
 
 /** Suppresses repeated requests and chat warnings during a quick-view service outage. */
 final class DungeonQuickViewFailureGate {
@@ -22,6 +23,11 @@ final class DungeonQuickViewFailureGate {
         if (nowNanos - blockedAtNanos < delayNanos) return false;
         blocked = false;
         return true;
+    }
+
+    synchronized long remainingMillis(long nowNanos) {
+        return blocked ? TimeUnit.NANOSECONDS.toMillis(
+                Math.max(0L, delayNanos - (nowNanos - blockedAtNanos))) : 0L;
     }
 
     // Only explicit service failures pause unrelated players. A late success from another

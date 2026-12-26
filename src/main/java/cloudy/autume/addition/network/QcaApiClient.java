@@ -25,6 +25,7 @@ import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 /**
  * Bounded asynchronous client for transformed QCA data. It never accepts an
@@ -38,26 +39,30 @@ public final class QcaApiClient {
     private static final ScheduledThreadPoolExecutor DEADLINES = deadlineExecutor();
 
     private final HttpClient httpClient;
+    private final HttpClient dungeonFallback;
     private final String userAgent;
     private final int maxResponseBytes;
     private final Duration requestTimeout;
 
     public static QcaApiClient createDefault(String userAgent) {
-        return create(userAgent, CONNECT_TIMEOUT, REQUEST_TIMEOUT);
+        return new QcaApiClient(transport(CONNECT_TIMEOUT).build(), userAgent, MAX_RESPONSE_BYTES);
     }
 
     // A cold profile can require a name lookup followed by a separate upstream profile request.
     // Keep the market client's existing deadlines independent.
     public static QcaApiClient createDungeonQuickView(String userAgent) {
-        return create(userAgent, Duration.ofSeconds(8), Duration.ofSeconds(25));
+        // Two independent connection pools for the lifetime of the shared service.
+        // The primary still negotiates HTTP/1.1 if the peer does not support HTTP/2.
+        HttpClient.Builder builder = transport(Duration.ofSeconds(8));
+        return new QcaApiClient(builder.version(HttpClient.Version.HTTP_2).build(),
+                builder.version(HttpClient.Version.HTTP_1_1).build(),
+                userAgent, MAX_RESPONSE_BYTES, Duration.ofSeconds(25));
     }
 
-    private static QcaApiClient create(String userAgent, Duration connectTimeout, Duration requestTimeout) {
-        HttpClient client = HttpClient.newBuilder()
+    private static HttpClient.Builder transport(Duration connectTimeout) {
+        return HttpClient.newBuilder()
                 .connectTimeout(connectTimeout)
-                .followRedirects(HttpClient.Redirect.NEVER)
-                .build();
-        return new QcaApiClient(client, userAgent, MAX_RESPONSE_BYTES, requestTimeout);
+                .followRedirects(HttpClient.Redirect.NEVER);
     }
 
     public QcaApiClient(HttpClient httpClient, String userAgent, int maxResponseBytes) {
@@ -66,8 +71,15 @@ public final class QcaApiClient {
 
     QcaApiClient(HttpClient httpClient, String userAgent, int maxResponseBytes,
                  Duration requestTimeout) {
+        this(httpClient, httpClient, userAgent, maxResponseBytes, requestTimeout);
+    }
+
+    QcaApiClient(HttpClient httpClient, HttpClient dungeonFallback, String userAgent,
+                 int maxResponseBytes, Duration requestTimeout) {
         this.httpClient = Objects.requireNonNull(httpClient, "httpClient");
-        if (httpClient.followRedirects() != HttpClient.Redirect.NEVER) {
+        this.dungeonFallback = Objects.requireNonNull(dungeonFallback, "dungeonFallback");
+        if (httpClient.followRedirects() != HttpClient.Redirect.NEVER
+                || dungeonFallback.followRedirects() != HttpClient.Redirect.NEVER) {
             throw new IllegalArgumentException("QCA API client must not follow redirects");
         }
         this.userAgent = safeUserAgent(userAgent);
@@ -83,14 +95,19 @@ public final class QcaApiClient {
     }
 
     public CompletableFuture<Response> fetchDungeonQuickView(String target, String floor) {
-        String path = "v1/dungeons/quick-view/" + encodeSegment(target, "target");
-        if (floor != null && !floor.isBlank()) path += "?floor=" + encodeQuery(floor);
-        return send(buildGet(path));
+        return fetchDungeonQuickView(target, floor, HttpClient.Version.HTTP_2, ignored -> { });
+    }
+
+    public CompletableFuture<Response> fetchDungeonQuickView(
+            String target, String floor, HttpClient.Version preferred,
+            Consumer<HttpResponse.ResponseInfo> onHeaders) {
+        HttpClient pool = preferred == HttpClient.Version.HTTP_1_1 ? dungeonFallback : httpClient;
+        return send(pool, buildDungeonQuickViewRequest(target, floor), onHeaders);
     }
 
     public CompletableFuture<Response> fetchShardBazaarPrices(ShardBazaarSide side) {
         Objects.requireNonNull(side, "side");
-        return send(buildGet("v1/market/bazaar/shards?side=" + side.wireName()));
+        return send(httpClient, buildGet("v1/market/bazaar/shards?side=" + side.wireName()), ignored -> { });
     }
 
     public HttpRequest buildDungeonQuickViewRequest(String target, String floor) {
@@ -110,14 +127,16 @@ public final class QcaApiClient {
     }
 
 
-    private CompletableFuture<Response> send(HttpRequest request) {
+    private CompletableFuture<Response> send(HttpClient pool, HttpRequest request,
+                                             Consumer<HttpResponse.ResponseInfo> onHeaders) {
         checkedUri(request.uri());
         CompletableFuture<Response> result = new CompletableFuture<>();
         AtomicBoolean settled = new AtomicBoolean();
         AtomicReference<BoundedBodySubscriber> activeBody = new AtomicReference<>();
         CompletableFuture<HttpResponse<byte[]>> transport;
         try {
-            transport = httpClient.sendAsync(request, responseInfo -> {
+            transport = pool.sendAsync(request, responseInfo -> {
+                onHeaders.accept(responseInfo);
                 BoundedBodySubscriber subscriber = new BoundedBodySubscriber(maxResponseBytes);
                 activeBody.set(subscriber);
                 if (result.isDone()) {

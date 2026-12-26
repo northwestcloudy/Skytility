@@ -3,18 +3,25 @@ package cloudy.autume.addition.dungeon;
 import cloudy.autume.addition.network.QcaApiClient;
 import org.junit.jupiter.api.Test;
 
+import java.net.ConnectException;
+import java.net.http.HttpClient.Version;
 import java.net.http.HttpConnectTimeoutException;
+import java.net.http.HttpHeaders;
+import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.List;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -196,6 +203,107 @@ final class DungeonQuickViewServiceTest {
         second.complete(new QcaApiClient.Response(200, DungeonQuickViewSnapshotTest.JSON_WITH_REQUIREMENTS, Map.of()));
         assertEquals("GhostsTM", view.join().playerName());
         assertSame(view.join(), service.cached("GhostsTM", "M7"));
+        assertEquals(List.of(Version.HTTP_2, Version.HTTP_1_1), gateway.pools);
+    }
+
+    @Test
+    void successfulFallbackIsReusedUntilExpiryWithoutBackgroundProbesOrSlidingRenewal() {
+        var clock = new TestClock();
+        var gateway = new SequencedGateway(
+                CompletableFuture.failedFuture(new ConnectException("refused")),
+                success(), success(), success());
+        var service = new DungeonQuickViewService(gateway, clock);
+        service.load("GhostsTM", "M7").join();
+        clock.now = clock.now.plus(DungeonQuickViewService.FALLBACK_TTL).minusMillis(1);
+        service.loadForAdmission("GhostsTM", "M7").join();
+        clock.now = clock.now.plusMillis(1);
+        assertEquals(3, gateway.calls);
+        service.loadForAdmission("GhostsTM", "M7").join();
+        assertEquals(List.of(Version.HTTP_2, Version.HTTP_1_1,
+                Version.HTTP_1_1, Version.HTTP_2), gateway.pools);
+    }
+
+    @Test
+    void failingPreferredFallbackCanSpecificallyRecoverOnThePrimary() {
+        var gateway = new SequencedGateway(
+                CompletableFuture.failedFuture(new HttpConnectTimeoutException("connect")), success(),
+                CompletableFuture.failedFuture(new ConnectException("connect")), success(), success());
+        var service = new DungeonQuickViewService(gateway, new TestClock());
+        for (int i = 0; i < 3; ++i) service.loadForAdmission("GhostsTM", "M7").join();
+        assertEquals(List.of(Version.HTTP_2, Version.HTTP_1_1,
+                Version.HTTP_1_1, Version.HTTP_2, Version.HTTP_2), gateway.pools);
+    }
+
+    @Test
+    void incorrectOrInvalidRetryResponsesDoNotPromoteTheFallbackOrPopulateTheCache() {
+        for (String body : List.of("{", DungeonQuickViewSnapshotTest.JSON.replace("GhostsTM", "OtherUser"))) {
+            var gateway = new SequencedGateway(
+                    CompletableFuture.failedFuture(new ConnectException("connect")),
+                    CompletableFuture.completedFuture(new QcaApiClient.Response(200, body, Map.of())),
+                    success());
+            var service = new DungeonQuickViewService(gateway, new TestClock());
+            assertThrows(CompletionException.class, () -> service.load("GhostsTM", "M7").join());
+            assertNull(service.cached("GhostsTM", "M7"));
+            service.load("GhostsTM", "M7").join();
+            assertEquals(List.of(Version.HTTP_2, Version.HTTP_1_1, Version.HTTP_2), gateway.pools);
+        }
+    }
+
+    @Test
+    void evenAConnectExceptionAfterHeadersIsNeverReplayedAndDiagnosticsStayAnonymous() {
+        var lines = new ArrayList<String>();
+        var service = new DungeonQuickViewService((name, floor, preferred, headers) -> {
+            headers.accept(new Received(503, HttpHeaders.of(Map.of(
+                    "Server-Timing", List.of("app;dur=42.1"), "Private", List.of("GhostsTM")),
+                    (key, value) -> true), Version.HTTP_1_1));
+            return CompletableFuture.failedFuture(new ConnectException("GhostsTM https://127.0.0.1/api-key"));
+        }, Clock.systemUTC(), () -> true, lines::add);
+        assertThrows(CompletionException.class, () -> service.load("GhostsTM", "M7").join());
+        assertEquals(1, lines.size());
+        var line = lines.getFirst();
+        assertTrue(line.contains("phase=body"));
+        assertTrue(line.contains("preferred=HTTP_2 protocol=HTTP_1_1"));
+        assertTrue(line.contains("status=503"));
+        assertTrue(line.contains("appMs=42.1"));
+        assertFalse(line.contains("GhostsTM"));
+        assertFalse(line.contains("127.0.0.1"));
+        assertFalse(line.contains("api-key"));
+    }
+
+    @Test
+    void diagnosticsFailuresNeverStrandARecoveryOrAnHttpError() {
+        var gateway = new SequencedGateway(
+                CompletableFuture.failedFuture(new ConnectException("connect")), success(),
+                CompletableFuture.completedFuture(new QcaApiClient.Response(429, "{}", Map.of())));
+        var service = new DungeonQuickViewService(gateway, new TestClock(), () -> true,
+                ignored -> { throw new IllegalStateException("test log sink"); });
+        var recovered = service.load("GhostsTM", "M7");
+        assertTrue(recovered.isDone());
+        assertEquals("GhostsTM", recovered.join().playerName());
+        var failed = service.loadForAdmission("GhostsTM", "M7");
+        assertTrue(failed.isCompletedExceptionally());
+        assertEquals(3, gateway.calls);
+    }
+
+    @Test
+    void logsRecoveryAndFailuresWithoutTheServerBodyOrNormalRequestNoise() {
+        var lines = new ArrayList<String>();
+        var gateway = new SequencedGateway(
+                success(), CompletableFuture.failedFuture(new ConnectException("GhostsTM")), success(),
+                CompletableFuture.completedFuture(new QcaApiClient.Response(429,
+                        "{\"error\":{\"message\":\"SecretMessage\"}}", Map.of())));
+        var service = new DungeonQuickViewService(gateway, new TestClock(), () -> true, lines::add);
+        service.loadForAdmission("GhostsTM", "M7").join();
+        assertTrue(lines.isEmpty());
+        service.loadForAdmission("GhostsTM", "M7").join();
+        assertThrows(CompletionException.class, () -> service.loadForAdmission("GhostsTM", "M7").join());
+        assertEquals(3, lines.size());
+        assertTrue(lines.get(0).contains("phase=connect"));
+        assertTrue(lines.get(1).contains("attempt=2 preferred=HTTP_1_1"));
+        assertTrue(lines.get(2).contains("phase=status"));
+        assertTrue(lines.get(2).contains("status=429"));
+        assertFalse(lines.toString().contains("GhostsTM"));
+        assertFalse(lines.toString().contains("SecretMessage"));
     }
 
     @Test
@@ -203,7 +311,7 @@ final class DungeonQuickViewServiceTest {
         for (boolean connect : List.of(false, true)) {
             var gate = new DungeonQuickViewFailureGate(Duration.ofSeconds(30));
             var names = new java.util.ArrayList<String>();
-            var service = new DungeonQuickViewService((name, floor) -> {
+            var service = new DungeonQuickViewService((name, floor, preferred, headers) -> {
                 names.add(name);
                 if (name.equals("Player0")) return CompletableFuture.failedFuture(connect
                         ? new HttpConnectTimeoutException("connect") : new HttpTimeoutException("response"));
@@ -273,6 +381,7 @@ final class DungeonQuickViewServiceTest {
             var failure = assertThrows(CompletionException.class, result::join);
             var problem = (DungeonQuickViewException) failure.getCause();
             assertTrue(gate.recordFailure(problem, 0));
+            assertEquals(delay * 1000L, gate.remainingMillis(0));
             assertEquals(1, gateway.calls);
             gate.recordSuccess();
             long end = Duration.ofSeconds(delay).toNanos();
@@ -281,18 +390,56 @@ final class DungeonQuickViewServiceTest {
         }
     }
 
+    @Test
+    void onlyTheExactSingleLookupDeadlineWithoutAnExplicitDelayIsRequestScoped() {
+        for (int status : List.of(503, 504)) {
+            for (String code : List.of("QUICK_VIEW_TIMEOUT", "UPSTREAM_TEMPORARY_FAILURE", "quick_view_timeout")) {
+                for (String delay : List.of("none", "header", "json")) {
+                    var gateway = new FakeGateway();
+                    gateway.future.complete(new QcaApiClient.Response(status,
+                            "{\"error\":{\"code\":\"" + code + "\""
+                                    + (delay.equals("json") ? ",\"retryAfterSeconds\":17" : "") + "}}",
+                            delay.equals("header") ? Map.of("Retry-After", List.of("17")) : Map.of()));
+                    var service = new DungeonQuickViewService(gateway, Clock.systemUTC());
+                    var failure = assertThrows(CompletionException.class, () -> service.load("GhostsTM", "M7").join());
+                    var problem = (DungeonQuickViewException) failure.getCause();
+                    boolean isolated = status == 504 && code.equals("QUICK_VIEW_TIMEOUT") && delay.equals("none");
+                    assertEquals(!isolated, problem.isServiceFailure());
+                    assertEquals(delay.equals("none") ? 0 : 17, problem.retryAfterSeconds());
+                    assertEquals(1, gateway.calls);
+                }
+            }
+        }
+    }
+
     private static DungeonQuickViewService serviceReturning(int status, String body) {
         return new DungeonQuickViewService(
-                (target, floor) -> CompletableFuture.completedFuture(
+                (target, floor, preferred, headers) -> CompletableFuture.completedFuture(
                         new QcaApiClient.Response(status, body, Map.of())),
                 Clock.fixed(Instant.parse("2026-09-07T00:00:00Z"), ZoneOffset.UTC));
+    }
+
+    private static CompletableFuture<QcaApiClient.Response> success() {
+        return CompletableFuture.completedFuture(new QcaApiClient.Response(
+                200, DungeonQuickViewSnapshotTest.JSON, Map.of()));
+    }
+
+    private record Received(int statusCode, HttpHeaders headers, Version version)
+            implements HttpResponse.ResponseInfo { }
+
+    private static final class TestClock extends Clock {
+        private Instant now = Instant.parse("2026-09-07T00:00:00Z");
+        @Override public Instant instant() { return now; }
+        @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+        @Override public Clock withZone(ZoneId zone) { return Clock.fixed(now, zone); }
     }
 
     private static final class FakeGateway implements DungeonQuickViewService.Gateway {
         private final CompletableFuture<QcaApiClient.Response> future = new CompletableFuture<>();
         private int calls;
         @Override
-        public CompletableFuture<QcaApiClient.Response> fetch(String target, String floor) {
+        public CompletableFuture<QcaApiClient.Response> fetch(
+                String target, String floor, Version preferred, Consumer<HttpResponse.ResponseInfo> onHeaders) {
             calls++;
             return future;
         }
@@ -300,6 +447,7 @@ final class DungeonQuickViewServiceTest {
 
     private static final class SequencedGateway implements DungeonQuickViewService.Gateway {
         private final Queue<CompletableFuture<QcaApiClient.Response>> responses;
+        private final List<Version> pools = new ArrayList<>();
         private int calls;
 
         @SafeVarargs
@@ -308,8 +456,10 @@ final class DungeonQuickViewServiceTest {
         }
 
         @Override
-        public CompletableFuture<QcaApiClient.Response> fetch(String target, String floor) {
+        public CompletableFuture<QcaApiClient.Response> fetch(
+                String target, String floor, Version preferred, Consumer<HttpResponse.ResponseInfo> onHeaders) {
             calls++;
+            pools.add(preferred);
             return responses.remove();
         }
     }

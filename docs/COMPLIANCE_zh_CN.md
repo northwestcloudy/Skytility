@@ -41,7 +41,7 @@
 | AOTE/AOTV 声音自定义 | 手持物品 ID 与客户端收到的附近声音事件 | 保留原声，或按设置的音量/音调替换为本地原版声音 | 无 |
 | Attribute Shard Fusion Guide | 随模组打包的离线 320-Shard 效果/获取/Fusion JSON 与 320 张本地图标、已经在本地菜单/物品栏收到的可选原生 ItemStack、玩家真实搜索/点击/按键 | 本地详细信息/合成来源/可合成内容界面、Shard 专属离线图标、语义文字颜色与遵循材质包的已观察覆盖 | 无；`/qshard` 是纯客户端界面命令 |
 | Shard Planner | 打包配方/速率、本地 Planner 设置、`api.qcloudy.net` 提供的有界 Bazaar 快照、玩家亲自打开 Hunting Box 页面中可见的 Shard 数量/lore | 本地路线 Tree、候选、材料汇总、直接配方筛选、详情、Fusion Lines 与按 Profile 仓库 | 玩家明确加载 Planner 价格时，向 `api.qcloudy.net` 异步发送一次有界 Shard 价格 HTTPS 请求；不发送 `/hb`、不点击、不 Fusion |
-| Dungeon 玩家快速查看与入队规则 | 精确收到的新成员玩家/职业/等级、本机自己的已证明 Party Finder 楼层/职业表、`api.qcloudy.net` 提供的有限数据及新鲜官方 PartyInfo UUID/角色快照；计分板楼层仅展示 | Profile 卡，或按 14 份独立 F1–F7/M1–M7 九项规则输出本地化 UNKNOWN/失败原因；Entrance 无规则 | 向固定 `api.qcloudy.net` 发出一个有界异步 HTTPS 请求。另行确认且默认关闭的入队总开关先请求一次 PartyInfo，确认 FAIL 后再请求一次最终快照（每名新成员最多两次）；只有自己的发布条目/本机队长/目标最终保护全部通过时才发送 `party kick <已校验新成员>`；下划线手动点击继续保留 |
+| Dungeon 玩家快速查看与入队规则 | 精确收到的新成员玩家/职业/等级、本机自己的已证明 Party Finder 楼层/职业表、`api.qcloudy.net` 提供的有限数据及新鲜官方 PartyInfo UUID/角色快照；计分板楼层仅展示 | Profile 卡，或按 14 份独立 F1–F7/M1–M7 九项规则输出本地化 UNKNOWN/失败原因；Entrance 无规则 | 向固定 `api.qcloudy.net` 异步查档一次，首次收到响应头前明确建连失败时最多尝试两次。另行确认且默认关闭的入队总开关先请求一次 PartyInfo，确认 FAIL 后再请求一次最终快照（每名新成员最多两次）；只有自己的发布条目/本机队长/目标最终保护全部通过时才发送 `party kick <已校验新成员>`；下划线手动点击继续保留 |
 | 配置 | 可改绑本地按键、本地 `/skytility`/`/qca`/`/qc` 与鼠标输入 | JSON 配置文件 | 无 |
 | Release 更新提醒 | 构建内嵌的通道/版本/Minecraft/Release 基线元数据，以及公开稳定版 manifest | 确认存在更新且匹配当前版本时显示一次 Toast 与一条本地可点击聊天消息 | Alpha：无；Beta/Release：每个客户端进程最多向 `https://www.qcloudy.net/assets/data/release-manifest.json` 发送一次 HTTPS `GET`；绝不下载更新 |
 | 统一模组控制 | 对已安装 SkyHanni、Skyblocker、Firmament、BabyZombieAddons、Feesh 运行时对象的按需只读能力扫描；固定本地元数据分类；扫描后玩家在 Skytility 中的真实点击/拖动 | 扫描进度、独立设置/HUD 数量、提供方选择、原生设置、原生 HUD 位置/缩放/对齐变化 | 无；扫描/分类只读，后续编辑也只通过对应提供方自己的保存/update 路径写入本地客户端配置 |
@@ -99,7 +99,11 @@
 
 Skytility 打包 Hypixel 官方 Mod API Fabric 实现，用于接收服务器的 Hello/Location plugin message、注册 Location 事件，并且只在活动中的已开启 Dungeon 入队判定时请求/接收 PartyInfo。Skytility 不自行实现协议，不用 Public API 判断当前连接，不持有客户端 Hypixel API Key，不自动发送 `/locraw`，也不会直接请求需要认证的 Hypixel Profile 端点。模组不包含 WebSocket、遥测、坐标共享服务、自动下载/安装更新器、宏、模拟输入、自动点击/移动或方块交互。只有数据客户端和下述 Release 更新检查器会发起网页请求。对外网络包/指令仅限于上方逐项列出的官方 PartyInfo 权威刷新、快捷命令、点击动作、一对一终端容器输入替换、组队/聊天工具、受保护的入队指令，以及玩家点击“重新连接”后的一次普通服务器连接。重连没有倒计时、重试循环、后台尝试或自动加入。
 
-Dungeon/市场客户端只接受普通 HTTPS 端口的 `https://api.qcloudy.net`，禁止跳转，连接超时五秒、请求超时十五秒、响应上限 4 MiB。Dungeon 请求会让 `api.qcloudy.net` 服务器看到连接 IP、`QCloudy_Addition/<版本>` User-Agent、新成员名称与可选发布/排队楼层；它不会发送 Minecraft 会话凭据、Cookie、Hypixel API Key、服务器地址、模组列表、聊天记录、坐标或遥测标识。后端持有应用 Key，只提供固定转换端点而不是通用代理，会合并/缓存上游请求、限制解码 NBT 大小并保留私密/缺失/过旧状态。规则证据绑定目标 UUID、Profile 选择、楼层、新鲜度与来源覆盖；证据缺失/版本不支持、私密/缺失资料、身份/楼层过旧或不符、背包/宠物/职业不完整、PartyInfo 不确定或网络失败，均不能成为自动失败。证据版本 2 只使用 selected Profile 的 Dungeon Secrets 与明确 F1–F7/M1–M7 完成次数计算平均值；版本 1 只作过渡兼容，其平均值保持 UNKNOWN；Mage 新人完整跳过该规则。模组只在进程内缓存成功 Quick View 60 秒；远程玩家数据和价格历史不会写入 Skytility 本地配置。
+地牢查档和 Shard 只访问标准 HTTPS 端口的 `https://api.qcloudy.net`，禁止跳转，响应上限均为 4 MiB。**0.3.14-alpha24+26.3** 地牢查档每次建连限时 8 秒，单次请求含完整正文限时 25 秒。Shard 维持建连 5 秒、请求 15 秒。查档只在收到响应头前明确建连失败、会话有效且服务允许请求时切换连接池重试一次。收到 HTTP 状态码或响应超时均不重试。不修改系统或代理设置，也不定时发送探测请求。
+
+查档网络诊断仅写入本地日志，记录阶段、尝试次数、HTTP 状态码、已知协议、耗时和冷却时间。可选的 `Server-Timing` 响应头只读取限定范围内的应用处理耗时数值。这些诊断不会记录玩家名、IP 地址、网址、密钥、响应正文或原始异常。游戏聊天仍可能显示玩家名。
+
+Dungeon 请求会让 `api.qcloudy.net` 服务器看到连接 IP、`QCloudy_Addition/<版本>` User-Agent、新成员名称与可选发布/排队楼层；它不会发送 Minecraft 会话凭据、Cookie、Hypixel API Key、服务器地址、模组列表、聊天记录、坐标或遥测标识。后端持有应用 Key，只提供固定转换端点而不是通用代理，会合并/缓存上游请求、限制解码 NBT 大小并保留私密/缺失/过旧状态。规则证据绑定目标 UUID、Profile 选择、楼层、新鲜度与来源覆盖；证据缺失/版本不支持、私密/缺失资料、身份/楼层过旧或不符、背包/宠物/职业不完整、PartyInfo 不确定或网络失败，均不能成为自动失败。证据版本 2 只使用 selected Profile 的 Dungeon Secrets 与明确 F1–F7/M1–M7 完成次数计算平均值；版本 1 只作过渡兼容，其平均值保持 UNKNOWN；Mage 新人完整跳过该规则。模组只在进程内缓存成功 Quick View 60 秒；远程玩家数据和价格历史不会写入 Skytility 本地配置。
 
 Alpha 9 的证据版本 2 后端不会随 Mod 构建自动部署，也没有在已登录 Hypixel 的实服执行“自己的发布条目 → PartyInfo → 判定 → 指令”全流程。生产服务器仍需单独更新并重启；返回版本 2 前平均 Secrets 保持 UNKNOWN，没有受支持证据时后端规则只能 UNKNOWN/展示。静态、单元或构建检查不能被表述为服务器接受、玩家已被移除、Hypixel 批准或实服验证。
 

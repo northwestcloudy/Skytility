@@ -4,7 +4,7 @@
 
 ## External resource packs
 
-With **0.3.14-alpha23+26.3**, place the mod JAR in `mods` and the compatible `.qca.zip` or `.qca` file directly in the same instance’s `resourcepacks` folder. Use **Options → Resource Packs** to enable, reorder or disable it. No separate Skytility switch is needed.
+With **0.3.14-alpha24+26.3**, place the mod JAR in `mods` and the compatible `.qca.zip` or `.qca` file directly in the same instance’s `resourcepacks` folder. Use **Options → Resource Packs** to enable, reorder or disable it. No separate Skytility switch is needed.
 
 Keep the full filename and leave the archive packed. A file manager that hides known extensions shows `Example.qca.zip` as `Example.qca` with the ZIP icon. Minecraft can list the ZIP without Skytility, but the resources inside its `qca/` folder require the mod. Renaming an old ZIP does not convert its contents.
 
@@ -354,7 +354,11 @@ The result is deliberately simple:
 
 ### 11.3 Request, evidence, and action guards
 
-The mod makes one bounded asynchronous HTTPS request to fixed `https://api.qcloudy.net` for the whole card. Redirects are disabled; the connection timeout is five seconds, the fifteen-second deadline covers headers and the complete body, and a non-blocking subscriber caps the response at four MiB. A body that never finishes is cancelled. The client contains no Hypixel API key, coalesces identical in-flight requests, and caches successful results for Profile display for 60 seconds. An enabled automatic decision bypasses that completed cache and has a separate ten-second local evidence window. Session changes cancel pending work. The source backend loads player and Profile data in parallel, caches each for two minutes, and permits a stale value for at most ten minutes only after a technical upstream failure. Missing/private results remain explicit and are not resurrected as successful old data.
+Quick View retrieves the whole card asynchronously from `https://api.qcloudy.net`. Each attempt allows 8 seconds to connect and 25 seconds in total, including the complete response body. The client rejects redirects, caps the body at 4 MiB and cancels stalled reads at the deadline. Shard keeps its separate 5-second connection and 15-second request limits.
+
+If a connection fails before headers arrive, Skytility can try the other pool once while the session is active and the service allows requests. The primary prefers HTTP/2. The fallback uses HTTP/1.1. After a valid fallback response, Skytility prefers that pool for 60 seconds. An ordinary lookup after expiry tries the primary again. No periodic network checks run. A response timeout, HTTP error or invalid Profile never triggers a retry. A failed lookup cannot authorize a kick.
+
+The client contains no Hypixel API key, coalesces identical in-flight requests, and caches successful results for Profile display for 60 seconds. An enabled automatic decision bypasses that completed cache and has a separate ten-second local evidence window. Session changes cancel pending work. The source backend loads player and Profile data in parallel, caches each for two minutes, and permits a stale value for at most ten minutes only after a technical upstream failure. Missing/private results remain explicit and are not resurrected as successful old data.
 
 Requirements evidence is tied to the resolved UUID, exactly selected Profile, requested and returned floor, freshness, and source coverage. Evidence version 2 calculates average Secrets as that selected Profile's `member.dungeons.secrets` divided by the sum of its explicit F1–F7 and M1–M7 completions. Entrance, `total`, account achievements, and Odin's blood-mob adjustment are excluded. Missing/malformed values or a zero denominator are UNKNOWN. A confirmed Mage newcomer skips this rule completely; an unavailable newcomer class makes it UNKNOWN. During deployment transition the client accepts evidence versions 1 and 2, but forces version-1 average evidence to UNKNOWN. The MP criterion uses the selected Profile's historical `highest_magical_power`, not a live-current total.
 

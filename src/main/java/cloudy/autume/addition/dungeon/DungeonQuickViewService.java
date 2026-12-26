@@ -7,7 +7,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import java.io.IOException;
+import java.net.http.HttpClient.Version;
 import java.net.http.HttpConnectTimeoutException;
+import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.time.Clock;
 import java.time.Duration;
@@ -21,10 +23,12 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 /** Coalesced Dungeon snapshot loads with one bounded connection retry. */
 public final class DungeonQuickViewService {
     static final Duration SESSION_CACHE_TTL = Duration.ofSeconds(60);
+    static final Duration FALLBACK_TTL = Duration.ofSeconds(60);
     private static final Set<String> PLAYER_UNAVAILABLE_CODES = Set.of(
             "PLAYER_NOT_FOUND",
             "HYPIXEL_PLAYER_NOT_FOUND",
@@ -34,10 +38,12 @@ public final class DungeonQuickViewService {
 
     private final Gateway gateway;
     private final BooleanSupplier retryAllowed;
+    private final Consumer<String> diagnostics;
     private final Clock clock;
     private final Map<String, Entry> cache = new HashMap<>();
     private final Map<String, CompletableFuture<DungeonQuickViewSnapshot>> inFlight = new HashMap<>();
     private long session;
+    private Instant preferFallbackUntil = Instant.MIN;
 
     public DungeonQuickViewService(QcaApiClient apiClient, Clock clock) {
         this(Objects.requireNonNull(apiClient, "apiClient")::fetchDungeonQuickView, clock);
@@ -48,7 +54,13 @@ public final class DungeonQuickViewService {
     }
 
     DungeonQuickViewService(Gateway gateway, Clock clock, BooleanSupplier retryAllowed) {
+        this(gateway, clock, retryAllowed, ignored -> { });
+    }
+
+    DungeonQuickViewService(Gateway gateway, Clock clock, BooleanSupplier retryAllowed,
+                            Consumer<String> diagnostics) {
         this.retryAllowed = Objects.requireNonNull(retryAllowed, "retryAllowed");
+        this.diagnostics = Objects.requireNonNull(diagnostics, "diagnostics");
         this.gateway = Objects.requireNonNull(gateway, "gateway");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
@@ -84,17 +96,18 @@ public final class DungeonQuickViewService {
         if (existing != null && !existing.isDone()) return existing;
 
         long requestSession = session;
-        CompletableFuture<QcaApiClient.Response> network;
+        CompletableFuture<Reply> network;
         try {
-            network = fetch(target, normalizedFloor, requestSession);
+            Version preferred = now.isBefore(preferFallbackUntil) ? Version.HTTP_1_1 : Version.HTTP_2;
+            network = fetch(target, normalizedFloor, requestSession, preferred);
         } catch (RuntimeException exception) {
             return CompletableFuture.failedFuture(mapFailure(exception));
         }
-        CompletableFuture<DungeonQuickViewSnapshot> result = network.handle((response, failure) -> {
+        CompletableFuture<DungeonQuickViewSnapshot> result = network.handle((reply, failure) -> {
             if (failure != null) throw new CompletionException(mapFailure(failure));
+            var response = reply.response;
             if (response.statusCode() != 200) throw responseFailure(response);
-            return DungeonQuickViewSnapshot.parse(response.body());
-        }).thenApply(snapshot -> {
+            var snapshot = DungeonQuickViewSnapshot.parse(response.body());
             if (!snapshot.playerName().equalsIgnoreCase(target)) {
                 throw new DungeonQuickViewException(
                         "The Dungeon quick-view response named a different player.");
@@ -108,6 +121,12 @@ public final class DungeonQuickViewService {
                 // A reset can race a response that already finished parsing.
                 if (session == requestSession) {
                     Instant received = clock.instant();
+                    // Only a validated retry changes preference. Ordinary successes do not
+                    // prolong it; a later real lookup probes the primary after expiry.
+                    if (reply.retryVia != null) {
+                        preferFallbackUntil = reply.retryVia == Version.HTTP_1_1
+                                ? received.plus(FALLBACK_TTL) : Instant.MIN;
+                    }
                     cache.values().removeIf(entry -> !received.isBefore(entry.validUntil));
                     cache.put(key, new Entry(snapshot, received.plus(SESSION_CACHE_TTL)));
                 }
@@ -124,23 +143,28 @@ public final class DungeonQuickViewService {
         return result;
     }
 
-    // A connection timeout occurs before the HTTP request is sent. Never replay a received
-    // status, a slow response body, or an invalid profile. Both attempts share one in-flight load.
-    private CompletableFuture<QcaApiClient.Response> fetch(String target, String floor, long requestSession) {
-        var first = gateway.fetch(target, floor);
-        var result = new CompletableFuture<QcaApiClient.Response>();
+    // Both attempts share one in-flight load. The second pool is always the opposite
+    // of the first, even if a concurrent lookup has changed the current preference.
+    private CompletableFuture<Reply> fetch(String target, String floor, long requestSession, Version preferred) {
+        var firstAttempt = new DungeonQuickViewAttempt(System::nanoTime);
+        var first = gateway.fetch(target, floor, preferred, firstAttempt::receivedHeaders);
+        var result = new CompletableFuture<Reply>();
         result.whenComplete((ignored, failure) -> {
             if (result.isCancelled()) first.cancel(true);
         });
         first.whenComplete((response, failure) -> {
+            if (result.isDone()) return;
+            report(firstAttempt, preferred, false, response, failure);
             if (failure == null) {
-                result.complete(response);
+                result.complete(new Reply(response, null));
                 return;
             }
-            if (!(rootCause(failure) instanceof HttpConnectTimeoutException)) {
+            if (!firstAttempt.connectionFailed(rootCause(failure))) {
                 result.completeExceptionally(failure);
                 return;
             }
+            Version alternate = preferred == Version.HTTP_2 ? Version.HTTP_1_1 : Version.HTTP_2;
+            var secondAttempt = new DungeonQuickViewAttempt(System::nanoTime);
             CompletableFuture<QcaApiClient.Response> retry;
             try {
                 synchronized (this) {
@@ -148,7 +172,7 @@ public final class DungeonQuickViewService {
                         result.completeExceptionally(failure);
                         return;
                     }
-                    retry = gateway.fetch(target, floor);
+                    retry = gateway.fetch(target, floor, alternate, secondAttempt::receivedHeaders);
                 }
             } catch (RuntimeException exception) {
                 result.completeExceptionally(exception);
@@ -158,11 +182,24 @@ public final class DungeonQuickViewService {
                 if (result.isCancelled()) retry.cancel(true);
             });
             retry.whenComplete((next, error) -> {
+                if (result.isDone()) return;
+                report(secondAttempt, alternate, true, next, error);
                 if (error != null) result.completeExceptionally(error);
-                else result.complete(next);
+                else result.complete(new Reply(next, alternate));
             });
         });
         return result;
+    }
+
+    private void report(DungeonQuickViewAttempt attempt, Version preferred, boolean retry,
+                        QcaApiClient.Response response, Throwable failure) {
+        try {
+            String line = attempt.diagnostic(preferred, retry,
+                    response == null ? 0 : response.statusCode(), rootCause(failure));
+            if (!line.isEmpty()) diagnostics.accept(line);
+        } catch (RuntimeException ignored) {
+            // A broken log sink must never strand the shared future or prevent recovery.
+        }
     }
 
     /** Returns fresh session data without starting network work. */
@@ -179,6 +216,7 @@ public final class DungeonQuickViewService {
         List<CompletableFuture<DungeonQuickViewSnapshot>> pending;
         synchronized (this) {
             session++;
+            preferFallbackUntil = Instant.MIN;
             cache.clear();
             if (inFlight.isEmpty()) return;
             pending = List.copyOf(inFlight.values());
@@ -210,6 +248,9 @@ public final class DungeonQuickViewService {
                 && PLAYER_UNAVAILABLE_CODES.contains(code)
                 ? DungeonQuickViewException.Scope.PLAYER
                 : DungeonQuickViewException.Scope.SERVICE;
+        if (response.statusCode() == 504 && code.equals("QUICK_VIEW_TIMEOUT") && retryAfter == 0) {
+            scope = DungeonQuickViewException.Scope.REQUEST;
+        }
         if (response.statusCode() == 429 && retryAfter == 0) retryAfter = 30;
         return new DungeonQuickViewException(message, null, scope, retryAfter);
     }
@@ -269,9 +310,11 @@ public final class DungeonQuickViewService {
     }
 
     private record Entry(DungeonQuickViewSnapshot snapshot, Instant validUntil) { }
+    private record Reply(QcaApiClient.Response response, Version retryVia) { }
 
     @FunctionalInterface
     interface Gateway {
-        CompletableFuture<QcaApiClient.Response> fetch(String target, String floor);
+        CompletableFuture<QcaApiClient.Response> fetch(String target, String floor, Version preferred,
+                                                      Consumer<HttpResponse.ResponseInfo> onHeaders);
     }
 }

@@ -2,7 +2,7 @@
 
 QCloudy Addition 正式版 `0.3.13` 面向 Minecraft 26.2 和 26.3。两个版本的依赖要求见[安装说明](../README_zh_CN.md#安装)。
 
-## Alpha 22–23 兼容性与异常处理
+## Alpha 22–24 兼容性与异常处理
 
 - 配置继续使用 `config/qcloudy_addition.json`。保存时先在同目录写入临时文件，再替换原文件。启动时无法解析该文件，下一次保存前会先保留一份 `qcloudy_addition.json.unreadable-*.bak`。备份失败时保留原件并记录错误。
 - 名牌文本解析结果只在计分板、Tab、区域与地牢状态相同期间复用。实体判定按对象与游戏刻度区分，避免新实体沿用相同编号的旧结果。
@@ -13,7 +13,7 @@ QCloudy Addition 正式版 `0.3.13` 面向 Minecraft 26.2 和 26.3。两个版�
 
 ## 外置资源包
 
-**0.3.14-alpha23+26.3** 支持直接放在本地 `resourcepacks` 文件夹中的两种 ZIP 布局。两种格式都在根目录放置 `pack.mcmeta`，可选图标为根目录的 `pack.png`。原版负责校验元数据、选择、排序和重载。Skytility 直接读取压缩包内的资源，不落盘解压，也不执行包内代码。
+**0.3.14-alpha24+26.3** 支持直接放在本地 `resourcepacks` 文件夹中的两种 ZIP 布局。两种格式都在根目录放置 `pack.mcmeta`，可选图标为根目录的 `pack.png`。原版负责校验元数据、选择、排序和重载。Skytility 直接读取压缩包内的资源，不落盘解压，也不执行包内代码。
 
 - 原有 `.qca` 包继续在根目录放置 `assets/`。Skytility 扩展原版的资源包后缀检查以识别该格式。
 - 新的 `.qca.zip` 包将资源放在 `qca/assets/`，保留 `assets/` 下的相对路径。原版通过根目录的元数据列出压缩包。选中后由 Skytility 读取 `qca/` 覆盖层。未安装 Skytility 时，这一层的资源不生效。
@@ -525,7 +525,15 @@ Skytility 通用玩家档案浏览已完整删除：不再有 `ProfileCommands`�
 
 `DungeonQuickViewService` 在客户端校验玩家名和楼层，合并相同进行中请求，并将成功结果仅用于 Profile 展示、在进程内缓存 60 秒。存在已启用规则的自动入队判定会绕过这份已完成缓存，改用新读取或同一份正在进行的网络读取；响应只有十秒本地单调时钟判定窗口，并按后端最长新鲜来源契约检查来源 epoch。`QcaApiClient` 固定请求 `/v1/dungeons/quick-view/{target}`，可附带 floor 参数。查档和 Shard 共用固定的 HTTPS 来源，不跟随重定向，非阻塞读取的正文限制为 4 MiB。查档每次连接限时 8 秒，单次请求从连接到读取完整正文限时 25 秒。Shard 保持 5 秒和 15 秒。
 
-仅在建立连接超时、会话仍有效且服务允许请求时，查档会重试一次。响应超时、数据损坏、身份不符或明确查无此玩家只影响本次读取。服务故障默认暂停新请求 30 秒。服务器指定等待时间时，取响应头 `Retry-After` 和正文 `retryAfterSeconds` 中较长的正整数秒数，最多一小时。HTTP 429 未指定时等待 30 秒。其他请求迟到的成功结果不会提前解除限流。
+Alpha 24 为地牢查档保留两个独立的 `HttpClient` 连接池。主池优先协商 HTTP/2，备用池使用 HTTP/1.1。只有尚未收到响应头，并且明确出现 `HttpConnectTimeoutException`、`ConnectException` 或 `NoRouteToHostException` 时，才会在核对会话、取消状态及限流后换池重试一次。每次查档在应用层最多发起两次请求，共用同一个进行中的查询。收到状态码、等待响应超时、正文读取失败或档案无效均不重试。
+
+备用池重试返回有效档案且身份校验通过后，服务优先使用备用池 60 秒。普通成功不会延长窗口，到期后的下一次网络查询重新尝试主池。若优先使用备用池时建连失败，也可按相同条件改用主池，成功后恢复主池优先。会话重置会取消未完成请求并清除偏好。无需定时探测或修改系统代理。
+
+`DungeonQuickViewAttempt` 在请求失败、重试或单次耗时达到 5 秒时记录本地诊断。Java 客户端没有独立的建连完成回调，因此只在明确的建连异常时标记 `connect`。其余未收到响应头的失败标记为 `await_headers`，收到头后读取失败标记为 `body`。日志区分首选协议与实际协商协议，收到响应头后才报告实际协议、等待响应头与读取正文的耗时。进入服务冷却时另记等待时长。
+
+配套后端补丁需要独立部署，目前尚未部署。客户端可从 `Server-Timing` 的单个 `app;dur=123.4` 指标读取 0 至 60,000 毫秒的处理耗时。仅当 HTTP 504 的错误码精确为 `QUICK_VIEW_TIMEOUT` 且未指定有效等待时间时，才将该超时限定在本次查询。其他 504 和 503 仍按服务故障处理。
+
+响应超时、数据损坏、身份不符或明确查无此玩家只影响本次读取。服务故障默认暂停新请求 30 秒。服务器指定等待时间时，取响应头 `Retry-After` 和正文 `retryAfterSeconds` 中较长的正整数秒数，最多一小时。HTTP 429 未指定时等待 30 秒。其他请求迟到的成功结果不会提前解除限流。
 
 `DungeonQuickViewSnapshot` 只接受有界 quick-view schema 1。可选规则证据版本 1 和 2 都绑定查询名称、解析 UUID、所选 Profile ID/确定性、请求/返回的 F1–F7/M1–M7 楼层、新鲜度和来源覆盖。版本 1 仅供部署过渡兼容，其平均 Secrets 会被强制改为 UNKNOWN；版本 2 才证明分子/分母同属 selected Profile。证据缺失、畸形、版本不支持、过旧、身份/楼层不符或 Profile 不确定时，结果只能是 UNKNOWN，绝不会被转成失败的 0；装备与宠物也保留“存在/确认不存在/未知”三态。
 
@@ -564,7 +572,7 @@ Match（Same Color / Rubix）需要区分切色方向。保留原始鼠标事件
 | `/skytility`、`/qca`、`/qc` | 打开本地 Skytility 设置 | 无服务器载荷 |
 | `/qshard [英文查询]` | 打开本地离线 Shard Fusion Guide 并预填搜索 | 无服务器载荷 |
 | `/cake`、`/centurycakeeffect` | 打开本地 Century Cake 效果/计时界面 | 无服务器载荷 |
-| 开启 Dungeon Quick View 时收到 Dungeon Finder 精确新成员行 | 为该新成员发出一次有界、可合并的 HTTPS 快速查看请求，并输出/判定本地结果 | 通过 HTTPS 从 `api.qcloudy.net` 自动读取。通常无 Minecraft 指令 |
+| 开启 Dungeon Quick View 时收到 Dungeon Finder 精确新成员行 | 合并相同的 HTTPS 查档请求，仅在收到响应头前明确建连失败时允许重试一次，并展示或判定本地结果 | 通过 HTTPS 从 `api.qcloudy.net` 自动读取。通常无 Minecraft 指令 |
 | 自己的 F1–F7/M1–M7 发布条目存在已开启的入队规则 | 先发送一个官方 `ServerboundPartyInfoPacket`；确认 FAIL 后再发送一次最终包，因此每名新成员最多取得两份新鲜 PartyInfo UUID/角色快照 | 自动刷新权威；不是聊天或玩法指令 |
 | 至少一条规则确认 FAIL 且全部最终保护仍通过 | 先输出全部确认失败原因，再在同一客户端判定回合调用 `sendCommand("party kick <已校验新成员>")` | 是；仅在默认关闭、再次确认的总开关、精确本层规则、新鲜本机队长/目标成员与不变的自己的发布条目/会话/规则门控之后 |
 | 玩家悬停 Dungeon 快速查看中的数值或物品 | 显示已加载的本地 XP 文字或原生 ItemStack Tooltip | 无网络或服务器载荷 |

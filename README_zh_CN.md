@@ -2,7 +2,7 @@
 
 **Skytility**（原 **QCloudy Addition**）是面向 Hypixel SkyBlock 的 Fabric 纯客户端模组，提供地图、简洁的 HUD、宠物信息、背包工具及可选的组队和聊天快捷指令。
 
-- **开发版** · Skytility `0.3.14-alpha23+26.3`，适用于 Minecraft 26.3。
+- **开发版** · Skytility `0.3.14-alpha24+26.3`，适用于 Minecraft 26.3。
 - **[当前稳定版](https://github.com/northwestcloudy/Skytility/releases/tag/v0.3.13)** · QCloudy Addition 0.3.13，适用于 Minecraft 26.2 和 26.3。安装包仍以 `QCloudy_Addition-` 开头。
 
 **从 QCA 升级时**，只需替换 `mods` 中的旧 JAR，保留原位置的 `config/qcloudy_addition.json`。Skytility 沿用 Fabric ID `qcloudy_addition`，继续使用原有设置、HUD 布局和快捷键。`.qca` 和 `.qca.zip` 资源包也无需改名。
@@ -60,6 +60,8 @@ Skytility 可以作为统一的功能与 HUD 编辑入口，直接控制自己�
 - **中键执行 /ld**（**0.3.14-alpha2+26.3** 起）默认关闭。打开「通用 → 指令」里的开关后，在 Hypixel SkyBlock 中关闭菜单和聊天框，按下鼠标滚轮即可执行一次 `/ld`，取代原版选取方块。
 - **手动重连**：在连接失败和断线界面加入一个原版尺寸的“重新连接”按钮。正常连接尝试开始时就记录目标，所以首次加入失败后也能使用。只有玩家点击按钮才会重新连接；没有倒计时、循环、重试计数、命令或自动加入。
 - **Dungeon Player Quick View 与入队规则**：当 Dungeon Finder 的精确消息报告新玩家加入 dungeon group 时，只分析这名新成员并输出彩色 Profile 卡。卡片显示 Catacombs 等级、所选 Profile 的 Secrets/一位小数平均 Secrets、五职业等级与 Class Average、当前发布楼层的完成次数/最快时间、四件护甲、Wither Blade/Terminator、Golden Dragon/Ender Dragon 与历史最高 Magical Power。精确左键点击 `Group Builder` 的绿宝石块 `Confirm Group` 时，Skytility 捕获同一菜单里的 Catacombs 类型与楼层，最多保留为 15 秒候选；只有收到 Hypixel 精确排队成功消息才生效，并立即在聊天显示识别到的 `F/M/E` 或 `Missing`。之后由取消发布控件证明属于本机的 Party Finder 条目可确认或更新楼层；计分板楼层只作展示回退，不能授权自动操作。创建发布时已在队伍里的玩家与普通/手动加入者不会被检查或踢出，只将职业用于 DUPE；精确 Party Finder 新成员在通过前保持待判定。F1–F7 与 M1–M7 共 14 层分别保存、互不继承，Entrance 没有规则。每层可独立开启最低本层完成次数、禁止重复职业、最快完成时间上限、平均 Secrets 下限、历史最高 Magical Power 下限，以及必须拥有 Wither Blade、Terminator、Golden Dragon、Ender Dragon；数值规则各有开关和值。规则与自动操作总开关均默认关闭，开启总开关必须再次确认。关闭 Dungeon Quick View 会同时停止 Profile 与入队流程；自动操作关闭或本层全部规则关闭时仍照常输出 Profile，Entrance 也始终只显示 Profile。全部通过时只输出 Profile，不显示 PASS；只有 UNKNOWN 而无确认失败时，输出 Profile 与具体原因且不踢人。UNKNOWN 规则本身不能授权失败，但可与其他规则的确认失败并存。确认有失败时先完整列出所有失败项与同时存在的证据错误，然后仅在官方 PartyInfo 新鲜快照仍证明本机是队长、目标 UUID 仍在队内，并且同一自己的发布条目、楼层、规则、会话、世界与单次动作仍有效时，才发送一次 `party kick <已校验玩家>`。多人同时加入时，PartyInfo 回包窗口从各请求实际发送时开始；取消且未发出的请求会移除。总开关旁有“右键打开编辑”提示，Profile 卡保留红色下划线手动踢人操作。
+
+**Alpha 24** 为地牢查档增加备用连接池。只有在收到响应头之前明确建连失败，才可能切换连接池重试一次。备用池返回有效档案后，接下来 60 秒优先使用它。响应超时或收到 HTTP 错误时不会重试。查档遵守服务端限流，不额外发送后台探测请求。
 
 Quick View 只连接固定的 `https://api.qcloudy.net`；模组不包含也不会收到私有 Hypixel API Key，并且不直接访问需要认证的 Hypixel 档案端点。服务端用一次有限响应提供整张卡片。客户端会合并相同的并发请求，并把成功结果用于 Profile 展示、缓存 60 秒；已开启的自动判定会绕过这份完成缓存，另用十秒本地证据窗口。服务端对 player/Profile 来源保鲜 2 分钟，技术故障时最多使用 10 分钟旧缓存，使重复加入能够快速显示，同时不会把缺失数据静默当成零。版本 2 证据只用所选 Profile 的 `dungeons.secrets` 除以同一 Profile 明确的 F1–F7/M1–M7 完成次数，排除 Entrance 与聚合数；确认 Mage 新人会跳过该规则。兼容版本 1 响应时，平均 Secrets 规则强制 UNKNOWN。后端独立部署，不会由 Mod 安装自动更新；2026-10-16 的线上业务查询已确认新鲜版本 2 证据及库存覆盖修复，完整的已登录 Hypixel 游戏内 Party Finder、PartyInfo 与自动指令流程仍需单独验收。MP 规则使用所选 Profile 报告的历史最高 MP，因为当前来源没有可信的实时当前总值。
 
@@ -170,7 +172,7 @@ Quick View 只连接固定的 `https://api.qcloudy.net`；模组不包含也不�
 
 ## 安装
 
-下表列出 **QCloudy Addition 0.3.13 正式版**的安装包。Skytility Alpha 23 的安装包为 `Skytility-0.3.14-alpha23+26.3.jar`，依赖版本与下表中的 26.3 一致。
+下表列出 **QCloudy Addition 0.3.13 正式版**的安装包。Skytility Alpha 24 的安装包为 `Skytility-0.3.14-alpha24+26.3.jar`，依赖版本与下表中的 26.3 一致。
 
 | Minecraft | Fabric Loader 最低版本 | Fabric API 最低版本 | 安装 JAR |
 | --- | --- | --- | --- |
